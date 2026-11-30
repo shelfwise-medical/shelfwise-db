@@ -34,8 +34,7 @@ Verified results:
   product 8 = 34
 - Generator shortage check: PASS
 
-The output was saved locally as `generator-small-test.txt`
-in the isolated verification worktree.
+The original test output is archived in the [seed-42 verification receipt](evidence/seed42-small-2026-11-30.txt), captured from an isolated verification worktree.
 Full-dataset figures have not yet been independently verified.
 
 ## Volumes
