@@ -1,12 +1,23 @@
 # Order rules (Sprint 1 draft)
 
-Author: Anshpreet Singh · Status: **proposal, to be agreed at the Monday meeting**
+Author: Anshpreet Singh · Status: **proposal, updated after review of PR #21, to be agreed at the Monday meeting**
 
-Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
+Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md) · [Schema v1](../schema/schema.sql)
+
+## 0. Table names
+
+Existing tables in schema v1, used as they are: `customer_order`, `order_line`, `allocation`, `stock_movement`, `batch`, `location`, `product`.
+
+Relevant existing columns:
+
+- `customer_order.status`: `created`, `allocated`, `picked`, `packed`, `shipped`, `cancelled`
+- `batch.status`: `released`, `quarantined`, `destroyed`; `batch.expiry_date`
+- `stock_movement`: signed `qty`, `kind` (`receipt`, `pick`, `transfer`, `adjustment`, `destruction`), `ts`, `batch_id`, `location_id`, unique `source_ref`
+- `allocation`: `(order_id, product_id, batch_id)` primary key and `qty`
+
+Proposed new table (**new**): `order_status_transition`. Proposed new columns are marked **(proposed addition)** in section 5.
 
 ## 1. Order status transitions
-
-Statuses: `created`, `allocated`, `picked`, `packed`, `shipped`, plus `cancelled`.
 
 **Allowed (one step forward only):**
 
@@ -24,74 +35,79 @@ Statuses: `created`, `allocated`, `picked`, `packed`, `shipped`, plus `cancelled
 | Cancelled from | What must happen |
 |---|---|
 | `created` | nothing to undo |
-| `allocated` | allocations are released |
-| `picked` / `packed` | allocations are released and a compensating movement puts the goods back into stock |
+| `allocated` | allocations are released (they stop counting, see section 7) |
+| `picked` / `packed` | a compensating movement puts the picked goods back into stock (`kind = 'adjustment'`, `source_ref` starting with `cancel:`) |
 
-**How we enforce it:** a small lookup table `order_status_transition(from_status, to_status)` holds the pairs above (including the cancel pairs). A `BEFORE UPDATE OF status` trigger on `order` rejects any change whose pair is not in the table. The rule lives in data, so adding a state later is an `INSERT`, not a new trigger.
+**How we enforce it:** a lookup table `order_status_transition(from_status, to_status)` (**new**) holds the pairs above (including the cancel pairs). A `BEFORE UPDATE OF status` trigger on `customer_order` rejects any change whose pair is not in the table. The rule lives in data, so adding a state later is an `INSERT`, not a new trigger. (The `CHECK` on `status` in v1 only restricts the list of values, not the transitions.)
 
 ## 2. What "allocated" means
 
-An order line is *allocated* when specific batches are reserved for it. One line can be covered by several batches, so allocations live in their own table: `order_line_allocation(order_line_id, batch_id, qty)`.
+An order line is *allocated* when specific batches are reserved for it. Each reservation is one row in `allocation` (order, product, batch, `qty`). The composite foreign key `(order_id, product_id)` links it to its `order_line`.
 
-**A batch may be allocated only if** it is `released` (not quarantined or blocked) and its `expiry_date` is later than the reference date. A stricter variant (minimum remaining shelf life) is an open question for Monday.
+**A batch may be allocated only if** `batch.status = 'released'` (not `quarantined` or `destroyed`) and its `expiry_date` is later than the reference date (section 6). A stricter variant (minimum remaining shelf life) is an open question for Monday.
 
 **Order of allocation (FEFO):** among eligible batches, take the one with the earliest `expiry_date` first; if a batch cannot cover the whole line, take what it has and continue with the next one. Ties are broken by lowest `batch_id` so the result is deterministic.
 
 **Rules:**
 
-- The sum of `qty` over a line's allocations must equal the line's ordered quantity before the order may move `created → allocated`. If stock is insufficient the order stays `created`.
-- Allocated stock counts as *reserved*: available = on hand − reserved.
-- An order may move `allocated → picked` only if every allocation has a matching pick movement.
+- The sum of `allocation.qty` over an order line must equal `order_line.qty` before the order may move `created → allocated`. If stock is insufficient the order stays `created`.
+- The order moves `allocated → picked` in the same transaction that inserts the pick movements for all its allocations (section 7).
 
 ## 3. Stopping negative stock
 
-**Option A: `CHECK` on a stock table.** Keep `stock_balance(batch_id, location_id, qty_on_hand)` with `CHECK (qty_on_hand >= 0)`, updated in the same transaction as each movement.
+In schema v1 stock is not stored; it is `SUM(qty)` of `stock_movement` per batch and location. That decides the options.
 
-- Pros: declarative, one line, and the database refuses the bad row no matter which code writes it.
-- Cons: the balance is a second copy of what the movements say, so the two can drift if something updates one without the other.
+**Option A: stored balance with a `CHECK`.** A table `stock_balance(batch_id, location_id, qty_on_hand)` (**new**) with `CHECK (qty_on_hand >= 0)`, updated by a trigger on each movement.
 
-**Option B: `BEFORE INSERT` trigger on `stock_movement`.** The trigger sums the existing movements for that batch and location and raises an error if the new pick would push the total below zero.
+- Pros: declarative, and the database refuses the bad row no matter which code writes it; fast reads.
+- Cons: a second copy of what the movements say, so it can drift; one more table and trigger; every write costs more.
 
-- Pros: single source of truth (the movement ledger); no balance table to keep in sync.
-- Cons: more code; it recomputes a sum on every insert; and with concurrent writers, two picks can each see enough stock and both succeed unless writes are serialized or rows are locked.
+**Option B: `BEFORE INSERT` trigger on `stock_movement`.** For a movement with `qty < 0`, the trigger sums the existing movements of that batch and location and raises an error if the result would be below zero.
 
-**Proposal:** Option A, with the balance updated by an `AFTER INSERT` trigger on `stock_movement`, so a movement that would break the `CHECK` makes the whole insert fail. We get the simplicity of the `CHECK` and the audit trail of the ledger. If the team prefers fewer tables, Option B is the fallback.
+- Pros: single source of truth (the movement ledger); no new table; matches schema decision 4.
+- Cons: recomputes a sum on every outgoing movement (an index on `batch_id` and `location_id` helps); with concurrent writers two picks could both pass the check. SQLite serializes writers, so this is not a problem in our local-first setup; it would be after a move to PostgreSQL.
+
+**Proposal:** Option B for Sprint 2, because it fits schema v1. Option A is adopted only if Chanbopha's benchmark (calculated vs. stored stock) shows that stored stock is worth its write cost.
 
 ## 4. Duplicated movements
 
-A movement is identified by where it came from, not by its own id. **Natural key: `(source_type, source_ref, source_line_no)`**, e.g. `('delivery', 'DN-2026-0412', 3)` or `('pick', 'ORD-1001', 2)`.
+**Natural key: the existing unique `source_ref`** (schema decision 5). No schema change. Its format carries the source of the movement: `<kind>:<document>:<line>`.
 
-- `UNIQUE (source_type, source_ref, source_line_no)` on `stock_movement`.
-- Loading uses an UPSERT (as in Module 4): `INSERT ... ON CONFLICT (source_type, source_ref, source_line_no) DO NOTHING`, so a re-sent delivery is absorbed instead of counted twice.
-- Corrections are never edits: they are new movements with their own `source_ref` (e.g. `ADJ-...`) and a reason.
-- The ledger is append-only: no `UPDATE` or `DELETE` on `stock_movement`.
+- `receipt:DN-2026-0412:3` (delivery note 0412, line 3)
+- `pick:1001:7:42` (order 1001, product 7, batch 42, which is one allocation row)
+- `cancel:1001:7:42` (compensating movement for that pick)
+
+A re-sent delivery produces the same `source_ref`, so `INSERT ... ON CONFLICT (source_ref) DO NOTHING` absorbs it instead of counting it twice (as in Module 4). Corrections are never edits: they are new movements with their own `source_ref` (`adjustment`). The ledger is append-only: no `UPDATE` or `DELETE` on `stock_movement`.
 
 ## 5. Columns needed from Erick
 
+Everything not listed here already exists in v1.
+
 | Table | Column | Why |
 |---|---|---|
-| `order` | `status` (FK to the allowed statuses), `status_changed_at`, `status_changed_by` | transition rule, audit |
-| `order` | `cancelled_at`, `cancelled_by`, `cancel_reason` | cancellation handling |
-| `order_status_transition` | `from_status`, `to_status` (PK on both) | transition lookup |
-| `order_line_allocation` | `order_line_id`, `batch_id`, `qty` (`qty > 0`) | reservations |
-| `batch` | `expiry_date`, `release_status` (to align with the cold-chain rules, PR #16) | allocation eligibility, FEFO |
-| `stock_movement` | `movement_type`, signed `qty`, `batch_id`, `location_id`, `source_type`, `source_ref`, `source_line_no`, `created_at`, `created_by` | ledger, duplicate protection |
-| `stock_balance` | `batch_id`, `location_id`, `qty_on_hand` (`CHECK >= 0`) | negative-stock rule |
+| `order_status_transition` (**new**) | `from_status`, `to_status` (PK on both) | transition lookup |
+| `customer_order` | `status_changed_at` **(proposed addition)** | audit |
+| `customer_order` | `cancelled_at`, `cancelled_by`, `cancel_reason` **(proposed addition)** | cancellation handling (Erick's open item 2) |
+| `stock_movement` | `created_by` **(proposed addition)** | who did it (Erick's open item 3) |
+
+`allocation` needs no new column: it is reserved while its order has status `allocated` (section 7).
 
 ## 6. Reference date
 
-Rules that depend on "today" (expiry check for allocation, FEFO) must take the date as a parameter, not use the current date. For the seeded demo data, the reference date is 16 March 2026, 08:00 (same as the generator).
+Rules that depend on "today" (expiry check for allocation, FEFO) take the date as a parameter, not the current date. For the seeded demo data, the reference date is 16 March 2026, 08:00 (same as the generator).
 
-## 7. Active allocations and picking
+## 7. Picking and reservations (no double deduction)
 
-- An allocation is *active* while its order is `allocated`, `picked` or `packed`.
-- Active allocations count as reserved stock (available = on hand − reserved).
-- Picking turns the reservation into a pick movement; after the pick, the units must not be counted twice (once as reserved and once as removed).
-- Cancelling releases the allocation (and returns picked goods via a compensating movement, see section 1).
+- A physical pick movement (`kind = 'pick'`, negative `qty`) is inserted for every allocation row when the order moves `allocated → picked`, in the same transaction as the status change.
+- An allocation counts as reserved **only while its order has status `allocated`**. Once the pick movements exist, the stock is already deducted, so the allocation must not be subtracted again. Allocations of `picked`, `packed`, `shipped` and `cancelled` orders never count.
+- Available = on hand (`SUM(qty)` of movements) − reserved (`allocation.qty` of orders with status `allocated`), counting only batches with `status = 'released'` and a later `expiry_date` than the reference date.
+- Sprint 1 picks all allocations of an order together (no partial picks).
+- To be confirmed with Smit: his first query uses the same rule.
 
 ## Open questions for Monday
 
 1. Cancel from `packed`: allowed (as above) or only up to `picked`?
 2. Minimum remaining shelf life when allocating?
-3. Option A or B for negative stock?
-4. Who decides when a batch becomes `released` (cold-chain rules)?
+3. Option A or B for negative stock? (My proposal: B, unless the benchmark says otherwise.)
+4. `allocation` has no location, but a pick movement needs `location_id`. Who chooses the location when picking: the pick step (any location with stock), or a `location_id` on `allocation`?
+5. Compensating movement after cancel: `kind = 'adjustment'` (no schema change) or a new kind `return`?
