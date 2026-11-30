@@ -3,11 +3,12 @@
 -- Question: "Which products have insufficient safe available stock to fulfil
 --            outstanding customer orders, and how much more is needed?"
 --
--- Reference date parameter: :as_of_date (ISO-8601 'YYYY-MM-DD', defaults to date('now'))
+-- Reference date parameter: :as_of_date (ISO-8601 'YYYY-MM-DD', defaults to '2026-03-16'
+-- to match the seeded generator snapshot in generator/README.md)
 -- Definitions & worked example: see queries/definitions.md
 
 WITH params AS (
-    SELECT COALESCE(:as_of_date, date('now')) AS as_of_date
+    SELECT COALESCE(:as_of_date, '2026-03-16') AS as_of_date
 ),
 
 -- 1. Net physical stock on hand per batch from the append-only movement trail,
