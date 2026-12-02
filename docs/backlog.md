@@ -12,7 +12,7 @@ Work packages of **at most half a day**, as the Module 7 brief asks. Each item n
 
 | ID | Delivery | Owner | Work package | Acceptance | Status |
 |---|---|---|---|---|---|
-| T-00 | Slice | Roberto | Generator v1.1: pick movements for picked/packed orders, expiry after the reference date, fresh-clone evidence (closes #9) | Small and full runs from a fresh clone, internal checks PASS, receipts in `generator/evidence/` | review |
+| T-00 | Slice | Roberto | Generator v1.1: pick movements for picked/packed orders, expiry after the reference date, fresh-clone evidence | Small and full runs from a fresh clone, internal checks PASS, receipts in `generator/evidence/` | done (PR #25, closed #9) |
 
 ## Sprint 2: It works (Thu 3 Dec → Mon 7 Dec)
 
