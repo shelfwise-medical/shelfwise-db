@@ -1,224 +1,106 @@
-# Cold Chain Integrity Rules
+# Cold-chain integrity rules (Sprint 1)
 
-**Owner:** Chengpu Li  
-**Sprint:** Sprint 1  
-**Scope:** Sensor readings, temperature excursions, batch quarantine, and audit trail.
+Owner: Chengpu Li
+Status: **Proposed. Not yet team-agreed.** The quarantine decision below is recorded here for confirmation at the Sprint 1 review.
+Scope: rules on paper only. Triggers and constraints are Sprint 2 work.
+Baseline: `schema/schema.sql` (schema v1). Table and column names used below are exactly those of v1; this document asks for no change to v1.
 
-## 1. Sensor Readings
+## 1. Objects this document uses (all v1, unchanged)
 
-### Reading structure
-
-Each temperature reading must contain:
-
-- `location_id`: identifies the cold room.
-- `sensor_id`: identifies the sensor producing the reading.
-- `ts`: timestamp when the measurement was taken.
-- `temperature_c`: measured temperature in Celsius.
-- `received_at`: timestamp when the database received the reading.
-
-All timestamps must be stored in UTC.
-
-### Reading frequency
-
-Sensors should send one temperature reading every 5 minutes.
-
-This frequency provides regular monitoring and helps identify temperature excursions quickly.
-
-If readings stop arriving for more than 15 minutes, the cold room should be flagged for a sensor monitoring alert. A missing reading does not prove that the temperature is safe.
-
-### Duplicate prevention
-
-Use a UNIQUE constraint on:
-
-`(location_id, ts)`
-
-This assumes there is one authoritative reading per cold room per timestamp.
-
-If multiple independent sensors are installed in the same room and may report at the same timestamp, use `(sensor_id, ts)` instead.
-
-When a sensor resends an existing reading, use:
-
-`INSERT ... ON CONFLICT DO NOTHING`
-
-This prevents duplicate measurements from being stored or processed twice.
-
----
-
-## 2. Temperature Excursions
-
-### Safe temperature range
-
-The permitted cold-chain temperature range is:
-
-`2 °C <= temperature_c <= 8 °C`
-
-A temperature reading is an excursion when:
-
-- `temperature_c < 2 °C`, or
-- `temperature_c > 8 °C`.
-
-Readings of exactly 2 °C or 8 °C are considered safe.
-
-### Excursion detection policy
-
-A single valid reading outside the permitted range is sufficient to trigger an excursion.
-
-We do not wait for multiple consecutive readings or a minimum duration.
-
-### Justification
-
-Medical products may be damaged by temperature exposure, and waiting for several readings could delay quarantine.
-
-A conservative approach protects patient safety and prevents potentially compromised products from being picked or allocated.
-
-Sensor readings must be validated before processing. Invalid readings, such as missing temperatures or impossible values, should be rejected and recorded as sensor errors rather than treated as valid temperature measurements.
-
----
-
-## 3. Automatic Batch Quarantine
-
-### Automatic action
-
-When a valid temperature excursion is detected, the database must automatically:
-
-1. Identify the affected cold room using `location_id`.
-2. Find every inventory batch currently stored in that room.
-3. Change the status of all affected batches to `quarantined`.
-4. Record the status changes in the audit trail.
-5. Prevent quarantined batches from being allocated, picked, or shipped.
-
-The quarantine operation must execute in a database transaction so that partial updates do not leave some batches available and others quarantined.
-
-### Quarantine enforcement
-
-A database trigger or equivalent database-level enforcement must ensure that batches in `quarantined` status cannot be used for stock allocation or picking.
-
-This rule must work together with Anshpreet's order lifecycle and allocation rules.
-
-An application-level check alone is not sufficient.
-
-### Releasing quarantined batches
-
-A batch must never return automatically to `released` status simply because the temperature returns to the permitted range.
-
-Only an authorized Quality Manager can approve the release.
-
-Before releasing a batch, the Quality Manager must:
-
-- Review the excursion and its duration.
-- Review relevant sensor readings.
-- Assess the affected products according to the applicable quality procedures.
-- Record the release decision and reason.
-
-The release must be an explicit, audited database operation.
-
-If the products cannot be confirmed as safe, the batch must remain quarantined or be assigned an appropriate blocked or rejected status.
-
----
-
-## 4. Audit Trail
-
-All important integrity-related changes must be recorded.
-
-### Events that must be audited
-
-1. Sensor readings that trigger temperature excursions.
-2. Batch status changes, especially transitions into and out of `quarantined`.
-3. Stock movements associated with affected batches.
-4. Quality Manager release or rejection decisions.
-
-### Audit record structure
-
-Each audit record should contain:
-
-- `audit_id`: unique audit record identifier.
-- `entity_type`: type of affected entity, such as batch or stock movement.
-- `entity_id`: identifier of the affected record.
-- `old_value`: previous value or status.
-- `new_value`: updated value or status.
-- `changed_by`: user or system responsible.
-- `changed_at`: timestamp of the change in UTC.
-- `reason`: explanation for the change.
-- `source_ref`: related sensor reading, excursion, or operation reference.
-
-### Audit enforcement
-
-Use database triggers to record important batch status changes automatically.
-
-The audit trail must be append-only: existing audit records must not be silently edited or deleted.
-
-System-generated quarantine actions should identify the responsible process as the system rather than falsely attributing the action to a human user.
-
-Stock movements must also remain auditable. Corrections should be made through reversal movements rather than deleting historical records.
-
----
-
-## 5. Required Columns for Schema v1 (Erick)
-
-The following columns are required to support the cold-chain integrity rules.
-
-| Table | Required column | Purpose |
+| Concept | v1 object | Note |
 |---|---|---|
-| cold_rooms | location_id | Unique cold room identifier |
-| sensor_readings | location_id | Identifies the monitored cold room |
-| sensor_readings | sensor_id | Identifies the reporting sensor |
-| sensor_readings | ts | Measurement timestamp |
-| sensor_readings | temperature_c | Recorded temperature |
-| sensor_readings | received_at | Database receipt timestamp |
-| inventory_batches | location_id | Current storage location |
-| inventory_batches | batch_status | Released, quarantined, blocked, etc. |
-| temperature_excursions | excursion_id | Unique excursion identifier |
-| temperature_excursions | location_id | Affected cold room |
-| temperature_excursions | started_at | First detected out-of-range reading |
-| temperature_excursions | temperature_c | Triggering temperature |
-| temperature_excursions | status | Open, under_review, resolved |
-| batch_status_history | batch_id | Affected batch |
-| batch_status_history | old_status | Previous status |
-| batch_status_history | new_status | New status |
-| batch_status_history | changed_by | User or system responsible |
-| batch_status_history | changed_at | Status change timestamp |
-| batch_status_history | reason | Explanation for the change |
-| batch_status_history | excursion_id | Related excursion, when applicable |
+| Cold room | `location.location_id`, `location.is_cold_room` | Only `is_cold_room = 1` is temperature controlled |
+| Temperature band | `product.min_temp_c`, `product.max_temp_c`, `product.cold_chain` | Band is per product |
+| Batch state | `batch.status` | v1 domain: `released`, `quarantined`, `destroyed` |
+| Stock position | `stock_movement(batch_id, location_id, qty, kind, ts)` | Signed `qty`; position is derived, never stored on `batch` |
+| Temperature log | `sensor_reading(location_id, ts, temp_c)` | Primary key `(location_id, ts)` |
+| Reservation | `allocation(order_id, product_id, batch_id, qty)` | What a pick consumes |
 
-### Required constraints
+No location column is proposed on `batch`. Where stock sits is read from `stock_movement`, consistent with the existing design.
 
-1. UNIQUE constraint on `(location_id, ts)` for sensor readings, assuming one authoritative reading per room per timestamp.
-2. CHECK constraint to ensure valid temperature values.
-3. Foreign keys linking sensor readings to cold rooms.
-4. Foreign keys linking inventory batches to their cold room.
-5. A reliable relationship between excursions and affected batches.
-6. Database triggers for automatic quarantine and audit logging.
+## 2. Sensor readings
 
-### Request to Erick
+2.1 One reading = one location at one instant: `location_id`, `ts` (UTC), `temp_c`.
+2.2 Natural key `(location_id, ts)` as in v1. Retransmitted or replayed samples for the same location and timestamp are absorbed by this key rather than creating duplicate rows.
+2.3 Sampling interval: 5 minutes per cold room.
+2.4 A gap longer than 30 minutes is reported as a monitoring gap, not treated as a pass.
 
-Please include the columns and relationships above in schema v1.
+## 3. Excursion definition
 
-In particular, I need:
+3.1 A reading is out of band when `temp_c < product.min_temp_c` or `temp_c > product.max_temp_c` for the product in that room's stock. Typical chilled band is 2–8 °C; frozen products are judged against their own limits.
+3.2 A single out-of-band reading is logged only.
+3.3 An **excursion event** is confirmed when readings stay out of band for **30 continuous minutes** — an unbroken run whose first and last timestamps are ≥ 30 minutes apart (≥ 7 consecutive 5-minute samples). One in-band reading ends the run.
+3.4 Justification: door openings, defrost cycles and sensor spikes produce isolated outliers. A duration threshold keeps those out of the quarantine workflow, keeps quarantine events few enough for a human to review, and still catches real failures.
 
-- Sensor readings linked to cold room locations.
-- A timestamp and temperature value for each reading.
-- Batch storage location and batch status.
-- A way to record temperature excursions.
-- Batch status history for auditing.
-- A database-level mechanism to quarantine every batch in an affected room.
+## 4. Decision record: quarantine granularity (Sprint 1)
 
-These fields are needed before the cold-chain triggers can be implemented.
+**Decision:** for Sprint 1, quarantine is applied at **batch level**. If any positive quantity of a batch is present in an affected cold room at the end of a confirmed excursion, the whole batch is set to `batch.status = 'quarantined'`.
 
----
+**Status of this decision:** proposed by the integrity workstream, recorded here for confirmation at the Sprint 1 review. It is not a team agreement until confirmed there.
 
-## 6. Summary of Database Integrity Decisions
+**Why batch level for Sprint 1:**
+- `batch.status` is one value per batch; v1 has nothing that can block part of a batch while leaving the rest usable.
+- It is the conservative choice: when in doubt, block the stock.
+- It keeps Sprint 1 free of schema changes.
 
-| Requirement | Proposed solution |
-|---|---|
-| Regular temperature monitoring | One reading every 5 minutes |
-| Duplicate sensor readings | UNIQUE key and UPSERT |
-| Temperature excursion | Any valid reading below 2 °C or above 8 °C |
-| Automatic quarantine | Database trigger updates all batches in affected room |
-| Prevent picking quarantined stock | Database-level allocation and picking validation |
-| Release quarantined batches | Explicit Quality Manager approval |
-| Audit status changes | Database audit trigger |
-| Preserve historical records | Append-only audit and stock movement records |
+**Accepted consequence:** a batch split across two rooms is fully quarantined even when only one room faulted, so good stock in the healthy room is blocked until a quality manager releases it. This is a deliberate safety-over-availability trade-off, not an oversight.
 
-**Sprint 1 outcome:** The cold-chain rules are documented and agreed upon. Erick's schema v1 must contain the columns and relationships necessary to support automatic temperature excursion detection, batch quarantine, release approval, and audit logging.
+**Status transitions involved:** `released → quarantined` (automatic on confirmed excursion), `quarantined → released` (quality manager release), `quarantined → destroyed` (write-off).
 
-Implementation of database triggers and constraints can follow in the implementation sprint.
+## 5. Sprint 2 extension (proposed, not Sprint 1): location-level quarantine
+
+5.1 Alternative: quarantine only the stock physically in the affected room, leaving the rest of the batch usable.
+5.2 Not expressible in v1 — `batch.status` is per batch, and v1 has no per-location stock balance to attach a location-level block to.
+5.3 Would need one of:
+- `stock_balance(batch_id, location_id, qty)` — materialised on-hand per location, which also makes the position query in section 6 trivial;
+- `quarantine_scope(quarantine_id, batch_id, location_id, from_ts, to_ts)` — explicit blocked batch/location pairs.
+5.4 Would also change downstream logic: available stock could no longer be filtered on `batch.status` alone but must exclude blocked (batch, location) pairs — affects both allocation rules and the available-stock query.
+5.5 Scheduling: evaluate in Sprint 2 alongside the schema v2 discussion. Not required for Sprint 1 sign-off.
+
+## 6. Identify batches present in the affected cold room
+To find which batches were inside the cold room at the end of the temperature excursion (time `T`):
+
+For every combination of `batch_id` and `location_id`, sum all signed quantity values from `stock_movement` with timestamp less than or equal to `T` for that location.
+If the resulting total quantity is greater than zero, that batch was physically present in the affected location at time `T`.
+
+> Note: `stock_movement.qty` is signed: positive for stock entering the location, negative for stock leaving.
+
+## 7. Keeping quarantined stock out of orders
+
+7.1 Allocation must reject any `batch_id` with `batch.status <> 'released'`.
+7.2 The same guard is re-checked at pick time, because a batch can be quarantined after it was allocated; a pick against a no-longer-`released` batch is refused and its allocation released.
+7.3 Available stock = on-hand from `stock_movement` for `batch.status = 'released'`, minus quantities already held in `allocation`.
+7.4 Expiry is separate: it is judged on `batch.expiry_date` and belongs to the order rules. This document only requires that quarantine never re-enables an expired batch.
+
+## 8. Release from quarantine
+
+8.1 Only a quality manager may set `quarantined → released`. Warehouse and sales roles must not have that path.
+8.2 Release requires the excursion event that caused it, a recorded justification, and confirmation that the affected stock was assessed.
+8.3 v1 has no user or role table, so this is a business rule, not an enforceable constraint. It stays a rule on paper for Sprint 2 to enforce.
+
+## 9. Audit trail (gap in v1, deferred)
+
+9.1 Required: `batch.status` changes with their causing excursion, release decisions, and movements of quarantined stock.
+9.2 v1 has no audit table and no actor identity. Columns a future audit table would need: `table_name`, `record_id`, `old_value`, `new_value`, `actor_id`, `change_ts`, `reason`, `excursion_id`.
+9.3 Therefore the audit trail is a **Sprint 2 schema addition**, not a Sprint 1 implementation. Until then, `stock_movement` remains the movement history.
+
+## 10. What this asks of Erick
+
+10.1 Sprint 1: no change to schema v1. All rules above run on existing tables.
+10.2 Please confirm, rather than add:
+- `batch.status` accepts `quarantined` and is not restricted to `released`/`destroyed`;
+- `sensor_reading` primary key is exactly `(location_id, ts)`;
+- `stock_movement.qty` is signed for both receipt and issue.
+10.3 Proposed v2 items (later, not now): audit table per 9.2; `stock_balance` or `quarantine_scope` per 5.3.
+
+## 11. Open points
+
+11.1 Erick: is the 30-minute sustained threshold acceptable, and is the aggregate query in 6.3 acceptable for Sprint 1?
+11.2 Anshpreet: does the pick-time re-check in 7.2 fit the order rules without deadlocking the allocation flow?
+
+## 12. Basis
+
+1. Sprint 1 issue requirements: sensor key and sampling, excursion threshold with justification, quarantine scope decision, allocation guard, audit fields.
+2. Schema v1 / ER diagram: object and column names, `batch.status` domain, `sensor_reading` key, signed `stock_movement.qty`.
+3. Pharmaceutical cold-chain practice: per-product bands, sustained-excursion assessment, traceability for safety-critical status changes.
+4. Team scope: Sprint 1 documentation only; behaviour in Sprint 2.
