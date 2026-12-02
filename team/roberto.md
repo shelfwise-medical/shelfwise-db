@@ -6,6 +6,21 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (your data must fit his schema), Smit (the first query must find your shortages), Chengpu (sensor readings and the excursion).
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-00 | Merge generator v1.1 (closes #9): pick movements for picked/packed orders, expiry after the reference date, fresh-clone evidence | Merged | Thu 3 Dec |
+| T-24 | Merge `docs/requirements.md`, `docs/backlog.md` and this Sprint 2 plan | Merged | Thu 3 Dec |
+| T-23 | `docs/charter.md` as Product Owner: organisation, actors, workflows with states, use cases as named queries, the slice, where the data lives, the cut list | Merged; the team agrees on the cut list | Sat 5 Dec |
+| T-07 | Generator also writes the dataset as CSV files in `data/raw/` | Same seed gives identical files | Sun 6 Dec |
+| T-08 | `ingest.py`: loads `data/raw/` with bound parameters and `UPSERT` on the natural keys | Running it twice gives the same row counts (output committed) | Mon 7 Dec |
+| T-09 | Generator on Erick's schema v2 | Internal checks PASS, small and full | Mon 7 Dec |
+| T-25 | Weekly review of every merged package | Notes in each Sprint 2 issue before Monday | Sun 6 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. You created the **shelfwise-medical** organization, so you already have access.
@@ -19,7 +34,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [x] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 4. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **`uv` project:** run `uv init`, add the dependencies we will need (`datasette`, `duckdb`), commit `pyproject.toml`, `uv.lock` and a `.python-version` with 3.14. Merge this **first**, so everyone can run `uv sync`.
 2. **`.gitignore` additions** (if not there yet): `*.db`, `*.db-wal`, `*.db-shm`, `*.parquet`, `generator/output/`.

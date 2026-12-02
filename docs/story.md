@@ -17,14 +17,14 @@ Their question to us: *"Can the database refuse to ship what is not safe to ship
 | **Jonas Weber**, inventory planner | **Main person** | Which products are short for outstanding orders, and how much to reorder |
 | **Dr. Lena Hoffmann**, quality manager | Releases or blocks quarantined batches, handles recalls | Which batches were in a cold room during an excursion; who received a recalled batch |
 | Receiving clerk | Records deliveries | Every delivery recorded once, with lot number and expiry date |
-| Warehouse picker | Picks orders | The batch to pick (first expired, first out), and never a quarantined or expired batch |
+| Warehouse picker | Picks orders | The batch to pick (first expiring, first out), and never a quarantined or expired batch |
 
 ## What the cold chain adds
 
 | Concept | Meaning |
 |---|---|
 | **Batch (lot) number** | Every delivery of a product has a lot number, so a recall can target exactly the affected units |
-| **Expiry date, FEFO** | *First Expired, First Out*: always pick the batch that expires first |
+| **Expiry date, FEFO** | *First Expiring, First Out*: always pick the batch that expires first |
 | **Cold room sensors** | A temperature reading every few minutes per cold room |
 | **Temperature excursion** | A reading outside 2 to 8 °C; every batch stored in that room goes into **quarantine** automatically |
 | **Quarantine** | A quarantined batch is not available until the quality manager releases it (or it is destroyed) |
