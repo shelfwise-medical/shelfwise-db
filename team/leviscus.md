@@ -6,6 +6,16 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** everyone. You run the Monday meetings.
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-20 | Write `docs/team.md`: roles (proposed: Product Owner Roberto, process keeper you, pod leads Erick and Anshpreet, see [requirements.md](../docs/requirements.md)) and a contributions table per member: built, tested, reviewed, debugged, presented | Merged and confirmed by every member | Fri 4 Dec |
+| T-21 | Put the Sprint 2 issues on the board; record decisions T-01 to T-04 in `docs/decision-record.md` as *agreed* once their owners confirm | Board matches the backlog on Monday | Mon 7 Dec |
+| T-22 | Create `docs/ai-log.md` (what the AI produced, what was wrong, what we changed, evidence) and collect at least one entry per member, including one rejected suggestion. Add your own entry too | Every member has an entry | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -20,7 +30,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [X] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **Protect `main` from accidents:** Settings → Rules → Rulesets → block force pushes and deletion of `main` (no approval required: we merge our own pull requests). You need to be an organization owner for this; ask Roberto to make you one.
 2. **Issues and a project board:** create a GitHub Project (board view: To do / In progress / Review / Done). Create one issue per Sprint 1 task in the [sprint plan](../docs/sprint-plan.md) and assign it to its owner.

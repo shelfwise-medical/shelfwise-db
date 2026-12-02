@@ -6,6 +6,17 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (tables), Roberto (the data must contain shortages for your query to find), Chanbopha (your query is what the benchmark times), Ian (it becomes the main view in Datasette).
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-02 | **Record decision B** (already agreed with Anshpreet): eligible only if `expiry_date > :as_of_date` | Row in `docs/decision-record.md` marked *agreed*; `queries/definitions.md` updated | Thu 3 Dec |
+| T-14 | **Apply decisions A and B** in `queries/first-query.sql` (your 2-line change) once generator v1.1 is merged | Small dataset: product 2 short by 32, product 7 by 50, product 8 by 20 (the generator's answer key; Roberto already checked that your 2-line change gives exactly this) | Fri 4 Dec |
+| T-15 | **Baseline proof:** `EXPLAIN QUERY PLAN` and median of 5 timings of the first query on the **full** dataset (`generate.py --full`), before adding indexes | Output in `docs/benchmarks/` | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -20,7 +31,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [x] I have read this file and the sprint plan, and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **Define "safe available stock" precisely** in `queries/definitions.md`:
    > safe available stock = on hand − allocated to other orders − quarantined − expired

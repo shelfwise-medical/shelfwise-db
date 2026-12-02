@@ -6,6 +6,17 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Smit (the first query becomes the main view), Chengpu (the incident replay), Leviscus (the presentation outline).
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-26 | Tick the setup checkbox below (Step 0) | Merged | Thu 3 Dec |
+| T-18 | **First query in Datasette:** a canned query in `interface/metadata.yml` once Smit's T-14 is merged | `uv run datasette shelfwise.db -m interface/metadata.yml` shows the shortage list; screenshot committed | Sat 5 Dec |
+| T-19 | **Demo plan v0** in `docs/demo-plan.md`: the Module 7 segments (story, live end-to-end, proof, integrity, discussion) and who presents each; every member gets a part | Merged | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -20,7 +31,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [ ] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **Datasette runs:** once Roberto's generator v1 is merged, run `uv run datasette shelfwise.db` and check that every table opens. Write the exact commands in `interface/README.md`.
 2. **Plan the views** in `interface/views.md`: the 3 to 5 screens the demo needs, one per person in the story. For example: Jonas's shortage list (the first query), Dr. Hoffmann's quarantined batches, the picker's FEFO pick list, the excursion timeline of cold room 2.
