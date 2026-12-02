@@ -21,6 +21,22 @@ The data has to be **interesting**: if every product had enough stock, nothing e
 
 One quarter: **1 January to 31 March 2026**. "Today" for queries about expiry and outstanding orders is **Monday 16 March 2026, 08:00**, the morning after the story's incident.
 
+### Independent verification — 30 November 2026
+
+The small dataset was independently regenerated using
+`uv run python generator/generate.py` with seed 42.
+
+Verified results:
+- 174 order lines
+- 6 allocations
+- 0 negative batch/location stock balances
+- Planted shortages: product 2 = 58, product 7 = 50,
+  product 8 = 34
+- Generator shortage check: PASS
+
+The original test output is archived in the [seed-42 verification receipt](evidence/seed42-small-2026-11-30.txt), captured from an isolated verification worktree.
+Full-dataset figures have not yet been independently verified.
+
 ## Volumes
 
 Measured with seed 42:
@@ -34,8 +50,8 @@ Measured with seed 42:
 | `stock_movement` | 1,000 | **117,400** |
 | `customer` | 10 | 120 (pharmacies, clinics, practices, hospitals) |
 | `customer_order` | 50 | 3,000 |
-| `order_line` | 190 | **14,735** |
-| `allocation` | 7 | 907 |
+| `order_line` | 174 | **14,735** |
+| `allocation` | 6 | 907 |
 | `sensor_reading` | 288 (cold room 2, 14 March only) | 64,227 (every 5 minutes, 3 cold rooms, 1 January to 16 March) |
 
 ## The planted cases
@@ -46,8 +62,8 @@ Each case has an owner who must be able to find it with their work.
 |---|---|---|---|
 | 1 | **Shortages** | About 5% of products get less stock than their outstanding orders need; 3 of them are cold-chain products | Smit: the first query lists exactly these products and the missing quantity |
 | 2 | **Hidden shortage** | A product with enough stock **on the shelf** that is still short once allocations, quarantine and expiry are subtracted | Smit: proves the query uses *safe available stock*, not shelf stock |
-| 3 | **Expired with stock left** | ~20 batches expired before 16 March but still have stock | Smit (excluded from available stock), Anshpreet (never allocated) |
-| 4 | **Expiring soon** | ~30 batches expire within 30 days of 16 March | Anshpreet: FEFO picks these first |
+| 3 | **Expired with stock left** | 4 batches expired before 16 March but still have stock (small dataset, seed 42). | Smit (excluded from available stock), Anshpreet (never allocated) |
+| 4 | **Expiring soon** | 4 batches expire within 30 days of 16 March (small dataset, seed 42). | Anshpreet: FEFO picks these first |
 | 5 | **The cold-room excursion** | Cold room 2, **Saturday 14 March 2026, 02:00 to 08:00**: readings rise from 5 °C to a peak of **14 °C**, then return to normal. All other readings stay between 3 and 7 °C | Chengpu: the trigger quarantines every batch in cold room 2 |
 | 6 | **The Monday insulin order** | Monday 16 March: a clinic orders 40 packs of insulin, and the only insulin batch is in cold room 2 | Chengpu and Anshpreet: the database must refuse to allocate or pick it |
 | 7 | **Replayed movements** | ~1% of deliveries are sent twice with the same `source_ref` (as after a network retry) | Anshpreet: `UPSERT` absorbs them, so stock is not counted twice |
