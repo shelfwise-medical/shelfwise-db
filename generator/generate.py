@@ -131,9 +131,9 @@ def generate(size: str) -> None:
     balance, last_ts, floor = {}, {}, {}
     ref = {"RCV": 0, "TRF": 0, "PCK": 0}
 
-    def move(bid, loc, qty, kind, ts, prefix):
-        ref[prefix] += 1
-        movements.append((bid, loc, qty, kind, iso(ts), f"{prefix}-{ref[prefix]:06d}"))
+    def move(bid, loc, qty, kind, ts, prefix, source_ref=None):
+        ref[prefix] = ref.get(prefix, 0) + 1
+        movements.append((bid, loc, qty, kind, iso(ts), source_ref or f"{prefix}-{ref[prefix]:06d}"))
         balance[(bid, loc)] = balance.get((bid, loc), 0) + qty
         last_ts[(bid, loc)] = max(last_ts.get((bid, loc), ts), ts)
 
@@ -179,11 +179,6 @@ def generate(size: str) -> None:
             keys.remove(k)
             continue
         move(bid, loc, -rnd.randint(1, min(10, room)), "pick", ts, "PCK")
-    movements.sort(key=lambda m: m[4])
-
-    # case 7: about 1% of deliveries are re-sent with the same source_ref
-    receipts = [m for m in movements if m[3] == "receipt"]
-    replayed_movements = rnd.sample(receipts, max(1, len(receipts) // 100))
 
     # ── orders ──────────────────────────────────────────────────────────────
     customers = []
@@ -199,15 +194,37 @@ def generate(size: str) -> None:
     outstanding = ("created", "allocated", "picked", "packed")
 
     def safe_batches(pid):
-        return sorted((b for b in stock_of if product_of[b] == pid and expiry[b] >= TODAY), key=lambda b: expiry[b])
+        return sorted((b for b in stock_of if product_of[b] == pid and expiry[b].date() > TODAY.date()),
+                      key=lambda b: expiry[b])
 
-    def allocate(oid, pid, qty):
-        for b in safe_batches(pid):                 # FEFO: first expired, first out
+    def pick_for_order(oid, bid, qty, created):
+        """Physical pick of an allocation: one 'pick' movement per location the stock is taken from."""
+        for loc in sorted(l for (b, l) in balance if b == bid):
+            take = min(qty, balance[(bid, loc)] - floor.get((bid, loc), 0))
+            if take <= 0:
+                continue
+            ts = max(created + timedelta(minutes=rnd.randrange(60, 2880)), last_ts[(bid, loc)] + timedelta(minutes=1))
+            ts = min(ts, TODAY - timedelta(minutes=1))
+            move(bid, loc, -take, "pick", ts, "OPK", source_ref=f"OPK-{oid:05d}-{bid:04d}-{loc:02d}")
+            qty -= take
+            if qty == 0:
+                return
+        raise RuntimeError(f"order {oid}: batch {bid} has no stock left to pick")
+
+    def allocate(oid, pid, qty, status, created):
+        """Reserve qty with FEFO (first expiring, first out). Agreed rule (Sprint 1 review, decision A):
+        only 'allocated' orders reserve stock; 'picked' and 'packed' orders already have their pick
+        movements, so their stock is deducted physically and no longer counted as reserved."""
+        for b in safe_batches(pid):
             free = stock_of[b] - allocated.get(b, 0)
             take = min(free, qty)
             if take > 0:
                 allocations.append((oid, pid, b, take))
-                allocated[b] = allocated.get(b, 0) + take
+                if status == "allocated":
+                    allocated[b] = allocated.get(b, 0) + take
+                else:
+                    stock_of[b] -= take
+                    pick_for_order(oid, b, take, created)
                 qty -= take
             if qty == 0:
                 break
@@ -236,7 +253,7 @@ def generate(size: str) -> None:
                     continue
             lines.append((oid, pid, qty))
             if status in ("allocated", "picked", "packed"):
-                allocate(oid, pid, qty)
+                allocate(oid, pid, qty, status, created)
             elif status == "created":
                 pending[pid] = pending.get(pid, 0) + qty
 
@@ -245,7 +262,7 @@ def generate(size: str) -> None:
         orders.append((oid, rnd.choice(customer_ids), status, iso(created)))
         lines.append((oid, pid, qty))
         if status == "allocated":
-            allocate(oid, pid, qty)
+            allocate(oid, pid, qty, status, created)
         return oid
 
     expected = []
@@ -258,6 +275,11 @@ def generate(size: str) -> None:
         planted_order(pid, free_safe(pid) + missing, TODAY - timedelta(hours=rnd.randint(2, 48)))
         expected.append(("case 1, shortage", pid, missing))
     insulin_order = planted_order(insulin, 40, datetime(2026, 3, 16, 7, 30))      # case 6
+
+    movements.sort(key=lambda m: m[4])
+    # case 7: about 1% of deliveries are re-sent with the same source_ref
+    receipts = [m for m in movements if m[3] == "receipt"]
+    replayed_movements = rnd.sample(receipts, max(1, len(receipts) // 100))
 
     # ── sensor readings (every 5 minutes) ───────────────────────────────────
     days = cfg["sensor_days"] or [START + timedelta(days=d) for d in range((TODAY - START).days + 1)]
@@ -322,7 +344,7 @@ def generate(size: str) -> None:
     print(f"  case 3, expired batches with stock left: "
           f"{q('SELECT COUNT(*) FROM (SELECT b.batch_id FROM batch b JOIN stock_movement m USING (batch_id) WHERE b.expiry_date < ? GROUP BY b.batch_id HAVING SUM(m.qty) > 0)', today)}")
     print(f"  case 4, batches expiring within 30 days: "
-          f"{q('SELECT COUNT(*) FROM batch WHERE expiry_date >= ? AND expiry_date <= ?', TODAY.strftime('%Y-%m-%d'), (TODAY + timedelta(days=30)).strftime('%Y-%m-%d'))}")
+          f"{q('SELECT COUNT(*) FROM batch WHERE expiry_date > ? AND expiry_date <= ?', today, (TODAY + timedelta(days=30)).strftime('%Y-%m-%d'))}")
     print(f"  case 5, cold room 2 readings above 8.0 °C on 14 March: "
           f"{q('SELECT COUNT(*) FROM sensor_reading WHERE location_id = ? AND temp_c > 8.0', room2)} "
           f"(peak {q('SELECT MAX(temp_c) FROM sensor_reading WHERE location_id = ?', room2)} °C)")
@@ -331,26 +353,38 @@ def generate(size: str) -> None:
     print(f"  case 7, replayed deliveries: {len(replayed_movements)} re-sent, {after - before} stored twice")
     print(f"  case 8, replayed sensor readings: {len(replayed_readings)} re-sent, "
           f"{len(readings) + len(replayed_readings) - q('SELECT COUNT(*) FROM sensor_reading')} absorbed")
+    split = q("SELECT COUNT(DISTINCT batch_id) FROM (SELECT batch_id, location_id FROM stock_movement "
+              "GROUP BY batch_id, location_id HAVING SUM(qty) > 0) WHERE location_id <> ? AND batch_id IN "
+              "(SELECT batch_id FROM stock_movement WHERE location_id = ? GROUP BY batch_id HAVING SUM(qty) > 0)",
+              room2, room2)
+    print(f"  quarantine granularity example: cold room 2 batches that also have stock in another room: {split}")
+    print(f"  order picks: {q('SELECT COUNT(*) FROM stock_movement WHERE source_ref LIKE ?', 'OPK-%')} pick movements "
+          f"for the allocations of picked and packed orders (source_ref OPK-<order>-<batch>-<location>)")
     print(f"  cold room 2 batches with stock on 14 March (must go into quarantine): "
           f"{q('SELECT COUNT(*) FROM (SELECT batch_id FROM stock_movement WHERE location_id = ? AND ts < ? GROUP BY batch_id HAVING SUM(qty) > 0)', room2, iso(EXCURSION_START))}")
 
     negative = q("SELECT COUNT(*) FROM (SELECT batch_id, location_id FROM stock_movement "
                  "GROUP BY batch_id, location_id HAVING SUM(qty) < 0)")
     print(f"\nCheck: batch/location pairs with negative stock: {negative}")
-    # Independent SQL check, before any quarantine: demand of outstanding orders not yet allocated,
-    # compared with unexpired stock minus what is already allocated. Only the planted products may appear.
+    running, dipped = {}, 0
+    for bid, loc, qty, *_ in movements:              # movements are sorted by time, as they are inserted
+        running[(bid, loc)] = running.get((bid, loc), 0) + qty
+        dipped += running[(bid, loc)] < 0
+    print(f"Check: movements that push a batch/location below zero when inserted in time order: {dipped}")
+    # Independent SQL check, before any quarantine, with the rules agreed after Sprint 1: eligible stock =
+    # batches expiring after today; reserved = allocations of 'allocated' orders only ('picked'/'packed'
+    # orders already have pick movements); demand = 'created' orders. Only the planted products may appear.
     shortages = con.execute("""
         WITH safe AS (SELECT b.product_id, SUM(m.qty) AS on_hand FROM batch b JOIN stock_movement m USING (batch_id)
-                      WHERE b.expiry_date >= :today GROUP BY b.product_id),
-             open_orders AS (SELECT order_id FROM customer_order WHERE status IN ('created','allocated','picked','packed')),
-             reserved AS (SELECT a.product_id, SUM(a.qty) AS qty FROM allocation a JOIN open_orders USING (order_id)
-                          GROUP BY a.product_id),
-             demand AS (SELECT l.product_id, SUM(l.qty) AS qty FROM order_line l JOIN open_orders USING (order_id)
-                        GROUP BY l.product_id)
+                      WHERE b.expiry_date > :today GROUP BY b.product_id),
+             reserved AS (SELECT a.product_id, SUM(a.qty) AS qty FROM allocation a
+                          JOIN customer_order o USING (order_id) WHERE o.status = 'allocated' GROUP BY a.product_id),
+             demand AS (SELECT l.product_id, SUM(l.qty) AS qty FROM order_line l
+                        JOIN customer_order o USING (order_id) WHERE o.status = 'created' GROUP BY l.product_id)
         SELECT d.product_id,
-               (d.qty - COALESCE(r.qty, 0)) - (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)) AS missing
+               d.qty - (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)) AS missing
         FROM demand d LEFT JOIN safe s USING (product_id) LEFT JOIN reserved r USING (product_id)
-        WHERE (d.qty - COALESCE(r.qty, 0)) > (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0))
+        WHERE d.qty > COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)
         ORDER BY d.product_id""", {"today": today}).fetchall()
     planted_short = sorted((pid, miss) for _, pid, miss in expected)
     print(f"Check: products short in SQL (before quarantine): {shortages}; planted: {planted_short}; "
