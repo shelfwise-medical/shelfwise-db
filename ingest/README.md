@@ -1,0 +1,51 @@
+# Ingestion: raw files into the database
+
+Back to the [README](../README.md) · Owner: Roberto Navia Guillen · Backlog: T-07, T-08
+
+The generator plays the role of the outside world: it writes what the warehouse receives as **raw CSV files** in `data/raw/` (one file per table, deliveries and sensor readings included, re-sent rows included). `ingest/ingest.py` loads those files into `shelfwise.db`. This is the "real-world data ingestion" must-have: reproducible, with bound parameters, and safe to run twice.
+
+## Run it
+
+From the repo root:
+
+```bash
+uv run python generator/generate.py          # writes data/raw/*.csv (and its own shelfwise.db)
+uv run python ingest/ingest.py --rebuild     # fresh shelfwise.db from schema/schema.sql, then load data/raw/
+uv run python ingest/ingest.py               # load again: every row is absorbed, nothing changes
+uv run python ingest/check.py                # the evidence below (add --full for the full dataset)
+```
+
+Options: `--raw <folder>` reads another folder, `--db <file>` writes another database file.
+
+## How it works
+
+| Rule | Why |
+|---|---|
+| Every value is a **bound parameter** (`:name` placeholders, values in a dict) | A value from a file is never pasted into SQL text, so it cannot change the statement (SQL injection) |
+| Every `INSERT` is an **`UPSERT` on the natural key** | Loading the same file twice, or a file with re-sent rows, never stores a row twice |
+| Stock movements and sensor readings: **`ON CONFLICT DO NOTHING`** (keys `source_ref` and `(location_id, ts)`) | They are facts and the audit trail is append-only: a re-sent delivery is absorbed, never overwritten |
+| Master data (names, expiry dates, order quantities): **`DO UPDATE ... WHERE` a value changed** | A corrected file updates the row; an unchanged file reports 0 updates |
+| `batch.status` and `customer_order.status` are **never taken from the files** | They belong to the warehouse workflow and its triggers: a re-load must not release a quarantined batch or move an order back to `created` |
+| Parents before children, `PRAGMA foreign_keys = ON` | A movement for a batch that does not exist is refused |
+| **One transaction per file**; a bad row is **skipped and reported** with its file and line | One broken line does not stop the whole load (start of must-have 7, reliability) |
+| The CSV header must match the expected columns | A file in the wrong format stops the load with a clear message instead of loading wrong columns |
+
+The output table per run: rows **read** from the file, **inserted**, **updated**, **absorbed** (already there, unchanged) and **rejected**, plus the row count of the table afterwards.
+
+## Evidence (3 December 2026, seed 42)
+
+| Check | Small | Full |
+|---|---|---|
+| Generator run twice: raw files byte-identical (SHA-256 of every file) | identical | identical |
+| First load: rows stored | 1,002 movements, 288 readings (1 + 1 re-sent rows absorbed) | 117,993 movements, 64,227 readings (15 + 321 absorbed) |
+| **Second load: inserted / updated / rejected** | **0 / 0 / 0**, same row counts | **0 / 0 / 0**, same row counts |
+| Ingested database = generator's database, every table (`EXCEPT` both ways) | equal | equal |
+| Damaged copy: 1 changed quantity, 1 non-number, 1 unknown batch, 1 re-sent movement | 1 updated, 2 rejected with line numbers, 1 absorbed | same |
+
+Receipts: [seed42-small-2026-12-03.txt](evidence/seed42-small-2026-12-03.txt) · [seed42-full-2026-12-03.txt](evidence/seed42-full-2026-12-03.txt). The full check (two generator runs, two loads, comparison) takes about 20 seconds.
+
+## Next (T-09 and Sprint 3)
+
+- **Schema v2 (Erick, T-05):** new columns go into `TABLES` in `ingest.py` and `RAW_COLUMNS` in the generator; the header check makes a mismatch visible at once.
+- **Triggers (T-10 to T-13):** the movements file is in time order, so the negative-stock trigger sees every receipt before the picks of that batch.
+- **Sprint 3, reliability:** write the rejected rows to a file, and test a missing file and a cut-off last line.
