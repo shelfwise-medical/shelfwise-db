@@ -3,7 +3,7 @@
 **Module 7 — Final Database Project**
 **Work package:** T-20 · [Issue #27](https://github.com/shelfwise-medical/shelfwise-db/issues/27)
 **Prepared:** 3 December 2026
-**Status:** Draft for team confirmation
+**Status:** Team-approved — 3 December 2026
 
 [Project home](../README.md) · [Requirements](requirements.md) · [Backlog](backlog.md) · [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)
 
@@ -11,21 +11,21 @@
 
 ShelfWise Medical combines two Task Pods into one eight-member project team.
 
-| Task Pod | Members | Proposed pod lead |
+| Task Pod | Members | Pod lead |
 |---|---|---|
 | Pod 16 | Leviscus Njeru, Erick Liebisch, Roberto Navia Guillen, Chanbopha Rin, Ian Okach | Erick Liebisch |
 | Pod 06 | Anshpreet Singh, Chengpu Li, Smit Vekariya | Anshpreet Singh |
 
-### Proposed coordination roles
+### Confirmed coordination roles
 
-| Role | Proposed member | Responsibility |
+| Role | Confirmed member | Responsibility |
 |---|---|---|
 | Product Owner | Roberto Navia Guillen | Project story, stakeholder requirements, scope and cut list |
 | Process keeper | Leviscus Njeru | Sprint coordination, GitHub board, documentation and evidence tracking |
 | Pod 16 lead | Erick Liebisch | Coordinate Pod 16 dependencies and technical integration |
 | Pod 06 lead | Anshpreet Singh | Coordinate Pod 06 integrity, query and transaction dependencies |
 
-**Confirmation required:** These coordination appointments follow `docs/requirements.md` and must be confirmed by the team. Technical work ownership is already assigned through the backlog and GitHub issues.
+**Team agreement:** The project coordinator reports that all eight members from Pod 16 and Pod 06 have confirmed their support for the T-20 team structure, coordination roles and contribution record on 3 December 2026.
 
 ## 2. Individual contributions and evidence
 
@@ -74,4 +74,4 @@ Before T-20 is marked Done:
 - Missing or incorrectly attributed contributions are corrected.
 - This document is merged through a PR.
 
-**Confirmation status:** Awaiting team responses; do not infer acceptance from the existence of this draft.
+**Confirmation status:** Team-wide agreement confirmed by the project coordinator on 3 December 2026. Individual technical contributions will continue to be updated as new PRs and evidence are merged. Final presentation assignments remain pending.
