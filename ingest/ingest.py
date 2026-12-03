@@ -25,9 +25,10 @@ SCHEMA = ROOT / "schema" / "schema.sql"
 #    append-only, so a re-sent delivery or reading is absorbed, not overwritten.
 #  - Master data (names, expiry dates, quantities): DO UPDATE, but only when a value really changed
 #    (the WHERE clause), so a second run reports 0 updates.
-#  - Workflow state (batch.status, customer_order.status) is never taken from the files: it belongs
-#    to the warehouse (quarantine, release, picking) and its triggers. A re-load must not release a
-#    quarantined batch or move an order back to 'created'.
+#  - Workflow state (batch.status, customer_order.status and its cancellation columns) is only
+#    set when a row is first inserted, never overwritten by a re-load: it belongs to the warehouse
+#    and its triggers. A re-load must not undo a destruction or move an order back to 'created'.
+#    Quarantine (schema v2) is a quarantine_hold row written by the excursion trigger, not a file.
 TABLES = {
     "product": {
         "columns": {"product_id": int, "name": str, "cold_chain": int, "min_temp_c": float, "max_temp_c": float},
@@ -64,7 +65,8 @@ TABLES = {
         "conflict": "ON CONFLICT(customer_id) DO UPDATE SET name = excluded.name WHERE customer.name IS NOT excluded.name",
     },
     "customer_order": {
-        "columns": {"order_id": int, "customer_id": int, "status": str, "created_at": str},
+        "columns": {"order_id": int, "customer_id": int, "status": str, "created_at": str,
+                    "status_changed_at": str, "cancelled_at": str, "cancelled_by": int, "cancel_reason": str},
         "conflict": """ON CONFLICT(order_id) DO UPDATE SET customer_id = excluded.customer_id, created_at = excluded.created_at
                        WHERE (customer_order.customer_id, customer_order.created_at)
                        IS NOT (excluded.customer_id, excluded.created_at)""",

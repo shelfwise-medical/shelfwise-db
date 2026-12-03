@@ -38,16 +38,17 @@ created ──▶ allocated ──▶ picked ──▶ packed ──▶ shipped
 - `allocated → picked`: the pick movements are written in the same transaction (decision A).
 - `shipped` and `cancelled` are final.
 
-**W2. Batch quality** (`batch.status`, rules from PR #16 and decision C):
+**W2. Quarantine of stock in a cold room** (`quarantine_hold`, schema v2, decisions C and D):
 
 ```
-released ──▶ quarantined ──▶ released   (quality manager releases it)
-                  └────────▶ destroyed  (quality manager destroys it)
+no hold ──▶ open hold ──▶ closed: released   (quality manager releases it)
+                   └────▶ closed: destroyed  (quality manager destroys it; batch.status = 'destroyed')
 ```
 
-- `released → quarantined`: automatic, by a trigger, when a cold-room reading is outside 2 to 8 °C (threshold and duration: decision D).
-- Every status change leaves an audit row (old, new, who, when).
-- A batch is never allocated or picked unless it is `released` and `expiry_date > :as_of_date` (decision B).
+- A hold blocks **one batch in one location**, not the whole lot (decision C): if part of a lot was moved to another cold room, that part stays available.
+- `no hold → open hold`: automatic, by the excursion trigger, when a cold-room reading is outside 2 to 8 °C (threshold and duration: decision D); opened by staff 0 (system).
+- Only a quality manager closes a hold. Every opening and closing leaves an audit row (old, new, who, when) in `audit_log`.
+- Stock is never allocated or picked if its batch is `destroyed`, has an open hold in that location, or has `expiry_date <= :as_of_date` (decision B).
 
 **W3. Stock movement** (`stock_movement.kind`, append-only):
 
@@ -70,7 +71,7 @@ Parameters are bound (`:name`), never pasted into the SQL text.
 | UC3 | `excursion_batches` | Lena | Which batches had stock in this cold room during this time window? | `:location_id`, `:from_ts`, `:to_ts` | Sprint 3 (Chengpu) |
 | UC4 | `recall_trace` | Lena | Which customers received units of this batch, when, and how many? | `:batch_id` | Sprint 3 (Chengpu) |
 | UC5 | `expiring_soon` | Jonas | Which batches with stock left expire within the next N days? | `:as_of_date`, `:days` | Sprint 3 (Smit) |
-| UC6 | `quarantine_queue` | Lena | Which batches are quarantined now, since when, and how much stock is blocked? | none | Sprint 3 (Chengpu) |
+| UC6 | `quarantine_queue` | Lena | Which batch/location pairs have an open hold, since when, and how much stock is blocked? | none | Sprint 3 (Chengpu) |
 | UC7 | `stock_by_location` | Clerk, Jonas | How much of this product is in each location, split by batch and status? | `:product_id` | Sprint 3 (Ian, interface) |
 
 ## 5. The slice we build first

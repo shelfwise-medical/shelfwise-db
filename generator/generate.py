@@ -1,4 +1,4 @@
-"""ShelfWise Medical data generator (v1.2).
+"""ShelfWise Medical data generator (v1.3, schema v2).
 
 Run from the repo root:
     uv run python generator/generate.py           # small test dataset (Sprint 1)
@@ -32,7 +32,8 @@ RAW_COLUMNS = {
     "stock_movement": ["batch_id", "location_id", "qty", "kind", "ts", "source_ref"],
     "sensor_reading": ["location_id", "ts", "temp_c"],
     "customer": ["customer_id", "name"],
-    "customer_order": ["order_id", "customer_id", "status", "created_at"],
+    "customer_order": ["order_id", "customer_id", "status", "created_at",
+                       "status_changed_at", "cancelled_at", "cancelled_by", "cancel_reason"],
     "order_line": ["order_id", "product_id", "qty"],
     "allocation": ["order_id", "product_id", "batch_id", "qty"],
 }
@@ -75,6 +76,12 @@ TOWNS = ["Bielefeld", "Gütersloh", "Herford", "Paderborn", "Detmold", "Minden",
 
 def iso(t: datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def insert_sql(table: str) -> str:
+    """INSERT with named columns and ? placeholders, from RAW_COLUMNS (same order as the raw files)."""
+    cols = RAW_COLUMNS[table]
+    return f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
 
 
 def write_raw(tables: dict) -> str:
@@ -344,6 +351,17 @@ def generate(size: str) -> None:
                 readings.append((loc, iso(ts), round(value, 1)))
     replayed_readings = rnd.sample(readings, max(1, len(readings) // 200))     # case 8
 
+    # ── cancellation data (schema v2) ───────────────────────────────────────
+    # A cancelled order gets cancelled_at, cancelled_by and cancel_reason (schema v2 CHECKs).
+    # Deterministic (no random draw), so all other data stays identical to v1.2:
+    # cancelled one day after it was created, booked by staff 0 (system/import).
+    def order_row(oid, customer_id, status, created):
+        if status != "cancelled":
+            return (oid, customer_id, status, created, None, None, None, None)
+        when = iso(datetime.fromisoformat(created) + timedelta(days=1))
+        return (oid, customer_id, status, created, when, when, 0, "Customer request")
+    orders = [order_row(*o) for o in orders]
+
     # ── raw files (T-07) ────────────────────────────────────────────────────
     print(f"Raw files ({size} dataset, seed {SEED}):")
     fingerprint = write_raw({
@@ -359,25 +377,24 @@ def generate(size: str) -> None:
     con.executescript(SCHEMA.read_text(encoding="utf-8"))
     con.execute("PRAGMA foreign_keys = ON")
     with con:
-        con.executemany("INSERT INTO product VALUES (?, ?, ?, ?, ?)", products)
-        con.executemany("INSERT INTO supplier VALUES (?, ?)", suppliers)
-        con.executemany("INSERT INTO location VALUES (?, ?, ?)", locations)
-        con.executemany("INSERT INTO batch VALUES (?, ?, ?, ?, ?, ?)", batches)
-    move_sql = ("INSERT INTO stock_movement(batch_id, location_id, qty, kind, ts, source_ref) "
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source_ref) DO NOTHING")
+        con.executemany(insert_sql("product"), products)
+        con.executemany(insert_sql("supplier"), suppliers)
+        con.executemany(insert_sql("location"), locations)
+        con.executemany(insert_sql("batch"), batches)
+    move_sql = insert_sql("stock_movement") + " ON CONFLICT(source_ref) DO NOTHING"
     with con:
         con.executemany(move_sql, movements)
     before = con.execute("SELECT COUNT(*) FROM stock_movement").fetchone()[0]
     with con:
         con.executemany(move_sql, replayed_movements)
     after = con.execute("SELECT COUNT(*) FROM stock_movement").fetchone()[0]
-    reading_sql = "INSERT INTO sensor_reading VALUES (?, ?, ?) ON CONFLICT(location_id, ts) DO NOTHING"
+    reading_sql = insert_sql("sensor_reading") + " ON CONFLICT(location_id, ts) DO NOTHING"
     with con:
         con.executemany(reading_sql, readings + replayed_readings)
-        con.executemany("INSERT INTO customer VALUES (?, ?)", customers)
-        con.executemany("INSERT INTO customer_order VALUES (?, ?, ?, ?)", orders)
-        con.executemany("INSERT INTO order_line VALUES (?, ?, ?)", lines)
-        con.executemany("INSERT INTO allocation VALUES (?, ?, ?, ?)", allocations)
+        con.executemany(insert_sql("customer"), customers)
+        con.executemany(insert_sql("customer_order"), orders)
+        con.executemany(insert_sql("order_line"), lines)
+        con.executemany(insert_sql("allocation"), allocations)
 
     # ── report ──────────────────────────────────────────────────────────────
     print(f"shelfwise.db built ({size} dataset, seed {SEED}); today = {iso(TODAY)}")
