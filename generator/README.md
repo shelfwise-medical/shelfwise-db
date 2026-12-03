@@ -28,6 +28,7 @@ One quarter: **1 January to 31 March 2026**. "Today" for queries about expiry an
 | 30 Nov 2026 | v1 | Leviscus (independent rerun) | [seed42-small-2026-11-30.txt](evidence/seed42-small-2026-11-30.txt): 174 order lines, 6 allocations, shortages 58 / 50 / 34, check PASS |
 | 2 Dec 2026 | **v1.1** | Roberto (fresh clone, small run twice with identical output, full run) | [seed42-small-2026-12-02.txt](evidence/seed42-small-2026-12-02.txt), [seed42-full-2026-12-02.txt](evidence/seed42-full-2026-12-02.txt) |
 | 3 Dec 2026 | **v1.2** | Roberto: same data as v1.1, plus the raw CSV files; two runs give byte-identical files (small and full) | [ingest/evidence/](../ingest/evidence/) |
+| 3 Dec 2026 | **v1.3** | Roberto: runs on **schema v2** (Erick, PR #39). Every INSERT names its columns; cancelled orders get `cancelled_at` (one day after `created_at`), `cancelled_by = 0` and a reason. Only `customer_order.csv` changes, every other raw file is byte-identical to v1.2; all checks PASS, same answer keys | [seed42-small-2026-12-03-v2.txt](evidence/seed42-small-2026-12-03-v2.txt), [seed42-full-2026-12-03-v2.txt](evidence/seed42-full-2026-12-03-v2.txt) |
 
 **v1.1 changes the numbers on purpose.** It follows the rules agreed after the Sprint 1 review (Smit and Anshpreet, decisions A and B in [docs/meetings/2026-11-30.md](../docs/meetings/2026-11-30.md)):
 
@@ -76,7 +77,7 @@ Each case has an owner who must be able to find it with their work.
 
 ## Assumptions (v1.1)
 
-- **The generator does not apply the quarantine.** All batches are `released`; putting the cold room 2 batches into quarantine is the job of Chengpu's trigger. The script prints how many batches must be quarantined (11 small, 96 full) and that the insulin becomes short only after the quarantine.
+- **The generator does not apply the quarantine.** All batches are `released` and there are no `quarantine_hold` rows; opening a hold for each cold room 2 batch is the job of Chengpu's excursion trigger (schema v2: a hold per batch and room, not a batch status). The script prints how many batches must be quarantined (11 small, 96 full) and that the insulin becomes short only after the quarantine.
 - **Quarantine granularity example (for Erick and Chengpu):** in the full dataset, **3** cold room 2 batches also have stock in another cold room after a transfer. Batch-wide quarantine would block those units too; location-level quarantine would not. The small dataset has only one cold room, so it has no such case.
 - **Picks of picked/packed orders are linked to their order** through `source_ref` (`OPK-...`). The other picks (`PCK-...`) stand for shipped orders and are not linked yet.
 - **Replays stay in the raw files** (`stock_movement.csv`, `sensor_reading.csv`); `ingest/ingest.py` absorbs them with `ON CONFLICT ... DO NOTHING`. The generator's own database loads them the same way, so both databases are equal (checked in `ingest/check.py`).

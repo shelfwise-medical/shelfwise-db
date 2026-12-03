@@ -1,6 +1,6 @@
-# Ingestion: raw files into the database
+﻿# Ingestion: raw files into the database
 
-Back to the [README](../README.md) · Owner: Roberto Navia Guillen · Backlog: T-07, T-08
+Back to the [README](../README.md) Â· Owner: Roberto Navia Guillen Â· Backlog: T-07, T-08
 
 The generator plays the role of the outside world: it writes what the warehouse receives as **raw CSV files** in `data/raw/` (one file per table, deliveries and sensor readings included, re-sent rows included). `ingest/ingest.py` loads those files into `shelfwise.db`. This is the "real-world data ingestion" must-have: reproducible, with bound parameters, and safe to run twice.
 
@@ -25,7 +25,7 @@ Options: `--raw <folder>` reads another folder, `--db <file>` writes another dat
 | Every `INSERT` is an **`UPSERT` on the natural key** | Loading the same file twice, or a file with re-sent rows, never stores a row twice |
 | Stock movements and sensor readings: **`ON CONFLICT DO NOTHING`** (keys `source_ref` and `(location_id, ts)`) | They are facts and the audit trail is append-only: a re-sent delivery is absorbed, never overwritten |
 | Master data (names, expiry dates, order quantities): **`DO UPDATE ... WHERE` a value changed** | A corrected file updates the row; an unchanged file reports 0 updates |
-| `batch.status` and `customer_order.status` are **never taken from the files** | They belong to the warehouse workflow and its triggers: a re-load must not release a quarantined batch or move an order back to `created` |
+| `batch.status` and the order status columns are **set only on the first insert**, never overwritten by a re-load | They belong to the warehouse workflow and its triggers: a re-load must not undo a destruction or move an order back to `created`. Quarantine is a `quarantine_hold` row written by the excursion trigger (schema v2), not a raw file |
 | Parents before children, `PRAGMA foreign_keys = ON` | A movement for a batch that does not exist is refused |
 | **One transaction per file**; a bad row is **skipped and reported** with its file and line | One broken line does not stop the whole load (start of must-have 7, reliability) |
 | The CSV header must match the expected columns | A file in the wrong format stops the load with a clear message instead of loading wrong columns |
@@ -42,10 +42,10 @@ The output table per run: rows **read** from the file, **inserted**, **updated**
 | Ingested database = generator's database, every table (`EXCEPT` both ways) | equal | equal |
 | Damaged copy: 1 changed quantity, 1 non-number, 1 unknown batch, 1 re-sent movement | 1 updated, 2 rejected with line numbers, 1 absorbed | same |
 
-Receipts: [seed42-small-2026-12-03.txt](evidence/seed42-small-2026-12-03.txt) · [seed42-full-2026-12-03.txt](evidence/seed42-full-2026-12-03.txt). The full check (two generator runs, two loads, comparison) takes about 20 seconds.
+Receipts: [seed42-small-2026-12-03.txt](evidence/seed42-small-2026-12-03.txt) Â· [seed42-full-2026-12-03.txt](evidence/seed42-full-2026-12-03.txt). The full check (two generator runs, two loads, comparison) takes about 20 seconds.
 
 ## Next (T-09 and Sprint 3)
 
-- **Schema v2 (Erick, T-05):** new columns go into `TABLES` in `ingest.py` and `RAW_COLUMNS` in the generator; the header check makes a mismatch visible at once.
+- **Schema v2 (Erick, T-05): done in T-09.** The cancellation columns of `customer_order` are in the raw file and in `TABLES`; `staff` row 0 comes from the schema, and `stock_movement.created_by` takes its default 0 (system/import). Evidence: [seed42-small-2026-12-03-v2.txt](evidence/seed42-small-2026-12-03-v2.txt) Â· [seed42-full-2026-12-03-v2.txt](evidence/seed42-full-2026-12-03-v2.txt).
 - **Triggers (T-10 to T-13):** the movements file is in time order, so the negative-stock trigger sees every receipt before the picks of that batch.
 - **Sprint 3, reliability:** write the rejected rows to a file, and test a missing file and a cut-off last line.
