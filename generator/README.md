@@ -13,7 +13,7 @@ uv run python generator/generate.py          # small test dataset (about 1 secon
 uv run python generator/generate.py --full   # full dataset (about 3 seconds, ~14 MB)
 ```
 
-It prints the rows per table, the expected result of every planted case, and three checks: no batch has negative stock, inserting the movements in time order never goes below zero, and the products that are short in an independent SQL query are exactly the planted ones. Sample output of the small dataset: [sample-output-small.txt](sample-output-small.txt). (On Windows, add `PYTHONIOENCODING=utf-8` in front if the `°C` in the output gives an encoding error.)
+It also writes the same dataset as **raw CSV files** in `data/raw/` (one per table, git-ignored), which [`ingest/ingest.py`](../ingest/README.md) loads; the same seed gives byte-identical files (T-07). It prints the rows per table, the expected result of every planted case, and three checks: no batch has negative stock, inserting the movements in time order never goes below zero, and the products that are short in an independent SQL query are exactly the planted ones. Sample output of the small dataset: [sample-output-small.txt](sample-output-small.txt). (On Windows, add `PYTHONIOENCODING=utf-8` in front if the `°C` in the output gives an encoding error.)
 
 The data has to be **interesting**: if every product had enough stock, nothing expired and no fridge ever failed, the first query would return nothing and the triggers would never fire. So the shortages, expiring batches and the excursion below are planted on purpose, and each one is something a teammate's work must find.
 
@@ -27,6 +27,7 @@ One quarter: **1 January to 31 March 2026**. "Today" for queries about expiry an
 |---|---|---|---|
 | 30 Nov 2026 | v1 | Leviscus (independent rerun) | [seed42-small-2026-11-30.txt](evidence/seed42-small-2026-11-30.txt): 174 order lines, 6 allocations, shortages 58 / 50 / 34, check PASS |
 | 2 Dec 2026 | **v1.1** | Roberto (fresh clone, small run twice with identical output, full run) | [seed42-small-2026-12-02.txt](evidence/seed42-small-2026-12-02.txt), [seed42-full-2026-12-02.txt](evidence/seed42-full-2026-12-02.txt) |
+| 3 Dec 2026 | **v1.2** | Roberto: same data as v1.1, plus the raw CSV files; two runs give byte-identical files (small and full) | [ingest/evidence/](../ingest/evidence/) |
 
 **v1.1 changes the numbers on purpose.** It follows the rules agreed after the Sprint 1 review (Smit and Anshpreet, decisions A and B in [docs/meetings/2026-11-30.md](../docs/meetings/2026-11-30.md)):
 
@@ -78,7 +79,7 @@ Each case has an owner who must be able to find it with their work.
 - **The generator does not apply the quarantine.** All batches are `released`; putting the cold room 2 batches into quarantine is the job of Chengpu's trigger. The script prints how many batches must be quarantined (11 small, 96 full) and that the insulin becomes short only after the quarantine.
 - **Quarantine granularity example (for Erick and Chengpu):** in the full dataset, **3** cold room 2 batches also have stock in another cold room after a transfer. Batch-wide quarantine would block those units too; location-level quarantine would not. The small dataset has only one cold room, so it has no such case.
 - **Picks of picked/packed orders are linked to their order** through `source_ref` (`OPK-...`). The other picks (`PCK-...`) stand for shipped orders and are not linked yet.
-- **Replays are loaded with `ON CONFLICT ... DO NOTHING`**, so the database shows that they are absorbed. Anshpreet and Chengpu will replace this with their own `UPSERT` rules.
+- **Replays stay in the raw files** (`stock_movement.csv`, `sensor_reading.csv`); `ingest/ingest.py` absorbs them with `ON CONFLICT ... DO NOTHING`. The generator's own database loads them the same way, so both databases are equal (checked in `ingest/check.py`).
 - Random open orders never ask for more than the free stock, so **only the planted products are short**. The script checks this in SQL.
 
 ## Answered by schema v1

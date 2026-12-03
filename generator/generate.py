@@ -1,14 +1,17 @@
-"""ShelfWise Medical data generator (v1).
+"""ShelfWise Medical data generator (v1.2).
 
 Run from the repo root:
     uv run python generator/generate.py           # small test dataset (Sprint 1)
     uv run python generator/generate.py --full    # full dataset (~120,000 movements, ~15,000 order lines)
 
 Builds shelfwise.db from schema/schema.sql and fills it with a reproducible dataset:
-the same seed gives the same data on every machine. The planted test cases are
+the same seed gives the same data on every machine. It also writes the same dataset as
+CSV files in data/raw/ (one per table): the raw input that ingest/ingest.py loads. The planted test cases are
 described in generator/README.md; the script prints the expected result of each one.
 """
 import argparse
+import csv
+import hashlib
 import random
 import sqlite3
 from datetime import datetime, timedelta
@@ -17,6 +20,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "schema.sql"
 DB = ROOT / "shelfwise.db"
+RAW = ROOT / "data" / "raw"                       # T-07: the raw files that ingest.py loads (git-ignored)
+
+# Column order of every raw file = column order of the table in schema/schema.sql.
+# stock_movement has no movement_id: the database assigns it, source_ref is the natural key.
+RAW_COLUMNS = {
+    "product": ["product_id", "name", "cold_chain", "min_temp_c", "max_temp_c"],
+    "supplier": ["supplier_id", "name"],
+    "location": ["location_id", "name", "is_cold_room"],
+    "batch": ["batch_id", "product_id", "supplier_id", "lot_no", "expiry_date", "status"],
+    "stock_movement": ["batch_id", "location_id", "qty", "kind", "ts", "source_ref"],
+    "sensor_reading": ["location_id", "ts", "temp_c"],
+    "customer": ["customer_id", "name"],
+    "customer_order": ["order_id", "customer_id", "status", "created_at"],
+    "order_line": ["order_id", "product_id", "qty"],
+    "allocation": ["order_id", "product_id", "batch_id", "qty"],
+}
 
 SEED = 42
 START = datetime(2026, 1, 1)
@@ -56,6 +75,29 @@ TOWNS = ["Bielefeld", "Gütersloh", "Herford", "Paderborn", "Detmold", "Minden",
 
 def iso(t: datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def write_raw(tables: dict) -> str:
+    """Write one CSV per table into data/raw/ and return a fingerprint of all files.
+
+    Byte-identical for the same seed: fixed column order, UTF-8 without BOM, '\\n' line endings,
+    NULL written as an empty field. The re-sent deliveries and sensor readings (cases 7 and 8)
+    stay in the files on purpose: absorbing them is the job of ingest.py.
+    """
+    RAW.mkdir(parents=True, exist_ok=True)
+    for old in RAW.glob("*.csv"):
+        old.unlink()
+    total = hashlib.sha256()
+    for table, rows in tables.items():
+        path = RAW / f"{table}.csv"
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(RAW_COLUMNS[table])
+            w.writerows(rows)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        total.update(f"{table}.csv {digest}\n".encode())
+        print(f"  {path.relative_to(ROOT).as_posix():28s} {len(rows):>8,} rows  sha256 {digest[:16]}")
+    return total.hexdigest()
 
 
 def generate(size: str) -> None:
@@ -301,6 +343,15 @@ def generate(size: str) -> None:
                         value = 14.0 - 9.0 * (ts - EXCURSION_PEAK) / (EXCURSION_END - EXCURSION_PEAK)
                 readings.append((loc, iso(ts), round(value, 1)))
     replayed_readings = rnd.sample(readings, max(1, len(readings) // 200))     # case 8
+
+    # ── raw files (T-07) ────────────────────────────────────────────────────
+    print(f"Raw files ({size} dataset, seed {SEED}):")
+    fingerprint = write_raw({
+        "product": products, "supplier": suppliers, "location": locations, "batch": batches,
+        "stock_movement": movements + replayed_movements, "sensor_reading": readings + replayed_readings,
+        "customer": customers, "customer_order": orders, "order_line": lines, "allocation": allocations,
+    })
+    print(f"  fingerprint of all raw files: {fingerprint}\n")
 
     # ── load into shelfwise.db ──────────────────────────────────────────────
     DB.unlink(missing_ok=True)

@@ -63,6 +63,7 @@ shelfwise-db/
 ├── team/          ← one instruction file per team member
 ├── schema/        ← tables, constraints, ER diagram (Erick)
 ├── generator/     ← seeded data generator (Roberto)
+├── ingest/        ← raw CSV files into the database, idempotent (Roberto)
 ├── integrity/     ← triggers, UPSERT, order lifecycle, cold chain (Anshpreet, Chengpu)
 ├── queries/       ← first query, indexes, query plans (Smit)
 ├── benchmark/     ← calculated vs. stored stock (Chanbopha)
@@ -71,4 +72,12 @@ shelfwise-db/
 
 ## Rebuild everything
 
-_Filled in during Sprint 2, once the schema and the generator exist._
+From a fresh clone (Python 3.14 and `uv` installed):
+
+```bash
+uv sync
+uv run python generator/generate.py          # raw files in data/raw/ (add --full for ~118,000 movements)
+uv run python ingest/ingest.py --rebuild     # shelfwise.db from schema/schema.sql + data/raw/
+```
+
+Running `ingest/ingest.py` again changes nothing (see [ingest/README.md](ingest/README.md)). _The triggers, queries and interface steps are added here as they are merged._

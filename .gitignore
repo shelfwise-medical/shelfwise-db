@@ -12,6 +12,7 @@ __pycache__/
 *.duckdb
 *.parquet
 generator/output/
+data/
 
 # Editors and OS
 .vscode/
