@@ -57,3 +57,71 @@ These results verify the small dataset and current implementation assumptions, n
 - [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1): outstanding issue statuses and named owners.
 
 **Conclusion:** Sprint 1 is closed for reporting purposes, with unfinished work explicitly carried forward. The unresolved decisions remain open until the responsible team members document their agreement and supporting evidence.
+
+
+---
+
+## Sprint 2 — Team decision updates (1–3 December 2026)
+
+**Evidence source:** Team WhatsApp discussions reported by the project coordinator. These decisions are documented with their participants and dates. Agreement on a rule does not imply that its implementation has been merged or independently verified.
+
+### Decision A — Picking and reservation accounting
+
+**Status:** Agreed in team discussion; implementation alignment pending.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed alignment with Anshpreet's order rules. Roberto confirmed on 2 December that generator v1.1 implements the agreed rules.
+
+**Agreed rule:**
+- Only orders with status `allocated` reserve physical stock.
+- On `allocated → picked`, negative `stock_movement` pick rows are inserted atomically with the status transition.
+- `picked`, `packed`, `shipped` and `cancelled` orders are not counted as active reservations.
+
+**Implementation:** Generator v1.1 merged in PR #25. Smit's query and definitions still require updating under T-14, followed by verification against the new seed-42 answer key.
+
+### Decision B — Expiry-date eligibility
+
+**Status:** Agreed in team discussion; query alignment pending.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed agreement with Anshpreet. Roberto incorporated the rule in generator v1.1.
+
+**Agreed rule:** A batch is eligible only when `expiry_date > :as_of_date`. A batch expiring on the reference date is excluded.
+
+**Implementation:** Generator v1.1 uses this boundary. Smit must update `queries/first-query.sql` and `queries/definitions.md`. The seed-42 dataset contains no batch expiring exactly on 16 March 2026, so a separate boundary test is needed.
+
+### Decision C — Room-level quarantine
+
+**Status:** Agreed by Erick and Chengpu on 3 December; schema and downstream implementation pending.
+
+**Evidence:** Erick proposed room-level quarantine at 09:05. Chengpu explicitly accepted at 09:20.
+
+**Agreed rule:** Quarantine only stock belonging to the affected batch and location. Units of the same batch stored in an unaffected room remain eligible, subject to all other safety rules.
+
+**Proposed schema v2 implementation:**
+
+`quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, decided_by)`
+
+Erick also proposes restricting `batch.status` to `released` and `destroyed`, with quarantine represented by active holds.
+
+**Acceptance evidence:** The full dataset contains three batches split between cold room 2 and another room. Tests must verify that unaffected stock remains eligible.
+
+**Integration dependency:** Erick, Anshpreet and Smit must confirm how allocations identify a stock location and how the first query excludes active room-level holds without double-counting.
+
+### Decision D — Temperature excursion and release
+
+**Status:** The 30-minute threshold has team support; the complete release and audit contract remains pending.
+
+**Evidence:** Erick accepted Chengpu's proposed 30-minute sustained excursion threshold on 3 December. Chengpu accepted Erick's related proposal.
+
+**Threshold:** A confirmed excursion requires an uninterrupted 30-minute out-of-range interval, evaluated against the relevant product temperature limits.
+
+**Still to specify and verify:**
+- Exact trigger logic for a sequence of sensor readings.
+- Opening and closing room-level quarantine holds.
+- Quality-manager release conditions and authorization.
+- Audit fields and tests for hold creation, release and repeated readings.
+
+**Implementation owners:** Chengpu and Erick, with Anshpreet and Smit consulted on downstream stock eligibility.
+
+### Sprint 2 coordination follow-up
+
+The coordinator will link these decisions to Issues #28–#32, ensure their implementation status is accurately reflected in the backlog, and request confirmation on GitHub where needed. Rules agreed in discussion are not marked as technically implemented until the corresponding changes and tests are verified.

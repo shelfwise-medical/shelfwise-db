@@ -1,0 +1,77 @@
+# ShelfWise Medical — Team Roles and Contribution Record
+
+**Module 7 — Final Database Project**
+**Work package:** T-20 · [Issue #27](https://github.com/shelfwise-medical/shelfwise-db/issues/27)
+**Prepared:** 3 December 2026
+**Status:** Draft for team confirmation
+
+[Project home](../README.md) · [Requirements](requirements.md) · [Backlog](backlog.md) · [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)
+
+## 1. Team structure
+
+ShelfWise Medical combines two Task Pods into one eight-member project team.
+
+| Task Pod | Members | Proposed pod lead |
+|---|---|---|
+| Pod 16 | Leviscus Njeru, Erick Liebisch, Roberto Navia Guillen, Chanbopha Rin, Ian Okach | Erick Liebisch |
+| Pod 06 | Anshpreet Singh, Chengpu Li, Smit Vekariya | Anshpreet Singh |
+
+### Proposed coordination roles
+
+| Role | Proposed member | Responsibility |
+|---|---|---|
+| Product Owner | Roberto Navia Guillen | Project story, stakeholder requirements, scope and cut list |
+| Process keeper | Leviscus Njeru | Sprint coordination, GitHub board, documentation and evidence tracking |
+| Pod 16 lead | Erick Liebisch | Coordinate Pod 16 dependencies and technical integration |
+| Pod 06 lead | Anshpreet Singh | Coordinate Pod 06 integrity, query and transaction dependencies |
+
+**Confirmation required:** These coordination appointments follow `docs/requirements.md` and must be confirmed by the team. Technical work ownership is already assigned through the backlog and GitHub issues.
+
+## 2. Individual contributions and evidence
+
+This table records contributions visible in the repository as of 3 December 2026. A merged PR proves a contribution was delivered; testing or team acceptance is stated separately.
+
+| Member | Built or documented | Tested, reviewed or debugged | Evidence |
+|---|---|---|---|
+| **Leviscus Njeru** | Repository governance, sprint coordination, decision records and Sprint 1 close-out | Independently verified generator counts, shortage query and Datasette endpoints; reviewed cold-chain integration | [PR #15](https://github.com/shelfwise-medical/shelfwise-db/pull/15), [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23), [PR #24](https://github.com/shelfwise-medical/shelfwise-db/pull/24) |
+| **Erick Liebisch** | Schema v1, ER diagram and model notes | Identified the split-batch quarantine design issue; proposed location-specific holds | [PR #4](https://github.com/shelfwise-medical/shelfwise-db/pull/4), [Schema notes](../schema/notes.md) |
+| **Roberto Navia Guillen** | Seeded generator, raw CSV pipeline, idempotent ingestion, Sprint 2 plan and charter | Recorded fresh-clone generator evidence, ingestion replay checks and malformed-row tests | [PR #25](https://github.com/shelfwise-medical/shelfwise-db/pull/25), [PR #26](https://github.com/shelfwise-medical/shelfwise-db/pull/26), [PR #36](https://github.com/shelfwise-medical/shelfwise-db/pull/36), [PR #37](https://github.com/shelfwise-medical/shelfwise-db/pull/37) |
+| **Anshpreet Singh** | Order lifecycle, FEFO and allocation rules | Reviewed reservation/picking semantics; agreed accounting approach with Smit | [PR #21](https://github.com/shelfwise-medical/shelfwise-db/pull/21), [Order rules](../integrity/order-rules.md) |
+| **Chengpu Li** | Cold-chain excursion, quarantine and release proposal | Revised the proposal for schema compatibility; agreed in discussion with Erick on location-specific quarantine | [PR #16 — under review](https://github.com/shelfwise-medical/shelfwise-db/pull/16) |
+| **Smit Vekariya** | Safe-stock definitions, first shortage query and reference-date handling | Tested and reviewed expiry and reservation accounting assumptions | [PR #18](https://github.com/shelfwise-medical/shelfwise-db/pull/18), [PR #22](https://github.com/shelfwise-medical/shelfwise-db/pull/22), [Query definitions](../queries/definitions.md) |
+| **Chanbopha Rin** | Calculated-versus-stored stock benchmark methodology and numerical prediction | Designed a comparison of read time, write cost and storage; actual project measurements still pending | [PR #19](https://github.com/shelfwise-medical/shelfwise-db/pull/19), [PR #35 — under review](https://github.com/shelfwise-medical/shelfwise-db/pull/35) |
+| **Ian Okach** | Datasette startup instructions and proposed interface views | Startup and ten table endpoints independently verified by Leviscus; Ian's setup confirmation subsequently merged | [PR #20](https://github.com/shelfwise-medical/shelfwise-db/pull/20), [PR #38](https://github.com/shelfwise-medical/shelfwise-db/pull/38) |
+
+**Evidence boundary:** Proposed rules, pending PRs and reported team discussions are not described as independently tested implementations.
+
+## 3. Sprint 2 accountability
+
+| Responsibility | Owner | GitHub issue |
+|---|---|---|
+| Coordination, role confirmation, decision record, AI log | Leviscus | [#27](https://github.com/shelfwise-medical/shelfwise-db/issues/27) |
+| Schema v2 and constraint tests | Erick | [#28](https://github.com/shelfwise-medical/shelfwise-db/issues/28) |
+| Generator, ingestion, charter and weekly review | Roberto | [#29](https://github.com/shelfwise-medical/shelfwise-db/issues/29) |
+| Order and stock-integrity triggers | Anshpreet | [#30](https://github.com/shelfwise-medical/shelfwise-db/issues/30) |
+| Cold-chain triggers and audit trail | Chengpu | [#31](https://github.com/shelfwise-medical/shelfwise-db/issues/31) |
+| Safe-stock query and index evidence | Smit | [#32](https://github.com/shelfwise-medical/shelfwise-db/issues/32) |
+| Calculated-versus-stored benchmark | Chanbopha | [#33](https://github.com/shelfwise-medical/shelfwise-db/issues/33) |
+| Datasette interface and demo plan | Ian | [#34](https://github.com/shelfwise-medical/shelfwise-db/issues/34) |
+
+## 4. Final demonstration and individual contributions
+
+**Presentation:** 17 December 2026.
+
+Every member must be able to identify a real contribution they built, tested, reviewed, debugged or presented, with supporting evidence. The final live-demonstration speaking roles will be coordinated through Ian's `docs/demo-plan.md` (T-19).
+
+**Presentation assignments:** Pending. No individual speaking segment is represented as confirmed.
+
+## 5. Team confirmation
+
+Before T-20 is marked Done:
+
+- Each member confirms their role and contribution entry.
+- The Product Owner, process keeper and pod leads are confirmed.
+- Missing or incorrectly attributed contributions are corrected.
+- This document is merged through a PR.
+
+**Confirmation status:** Awaiting team responses; do not infer acceptance from the existence of this draft.
