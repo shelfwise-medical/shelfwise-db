@@ -10,7 +10,9 @@ Back to the [README](../README.md) · [Story](story.md) · [Requirements](requir
 
 **The decision the data changes:** what to reorder, and what may be allocated, picked and shipped. Today an unsafe batch (expired, or too warm during a fridge failure) can still be shipped, and a shortage is found only when the picker sees an empty shelf.
 
-**Why it matters:** to the clinic at the end of the chain, insulin that was stored at 14 °C may not work, and nobody can see it from the outside. To us: _(each member who wants to adds one line here)_.
+**Why it matters:** to the clinic at the end of the chain, insulin that was stored at 14 °C may not work, and nobody can see it from the outside. To us (each member who wants to adds one line):
+
+- **Roberto:** we are building a scenario very close to reality, and I think it prepares me well for my future as an industrial engineer.
 
 ## 2. Actors
 
