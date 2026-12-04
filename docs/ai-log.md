@@ -50,13 +50,15 @@ I rejected any implication that Chanbopha's chosen directory was incorrect. The 
 
 The remaining duplication concern is administrative: we should designate `docs/benchmarks/` as the canonical location and update references to the older plan as appropriate.
 
-**Outcome:** AI recommendation corrected following source verification. PR #35 remains subject to normal acceptance and merge checks; no completed merge is claimed here.
+**Outcome:** AI recommendation corrected following source verification. At the time of this entry (3 December 2026), PR #35 was still awaiting review and merge.
+
+**Follow-up — 4 December 2026:** PR #35 was reviewed and merged. The benchmark plan was moved to `docs/benchmarks/benchmark_plan.md`, establishing the required documentation location without maintaining a duplicate plan. The numerical predictions were accepted as pre-measurement estimates; actual benchmark measurements remain pending under T-17.
 
 **Verification evidence:**
 
 - [Official Module 7 project brief](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/07-final-project-studio.md)
 - [PR #35 — Chanbopha's benchmark prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
-- [Original benchmark plan](benchmark.md)
+- [Benchmark plan](benchmarks/benchmark_plan.md)
 
 **Lesson:** A plausible AI recommendation about repository organization must be checked against the instructor's requirements before it influences acceptance decisions.
 
