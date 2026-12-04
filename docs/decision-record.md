@@ -4,7 +4,8 @@
 
 **Purpose:** Make the design choices for the final database project inspectable and revisable. Record evidence from *this project* as it becomes available; do not substitute benchmark numbers from individual portfolios for project results.
 
-**Status:** Updated following the asynchronous Sprint 1 review compiled on 1 December 2026. Project test evidence has been recorded, but business-rule choices remain proposed until the relevant team members confirm them. No in-person review took place on 30 November.
+**Status:** This record includes the asynchronous Sprint 1 review compiled on 1 December 2026 and subsequent Sprint 2 decisions. Decisions A (picking and reservation), B (expiry eligibility) and C (room-level quarantine) were agreed during 1–3 December 2026, as documented below. Agreement does not imply that all associated queries, constraints or triggers have been implemented and verified. Decision D (temperature excursion and release) remains partially agreed, with implementation and validation pending. No in-person Sprint 1 review took place on 30 November.
+
 
 | Decision | Options | Choice | Evidence | Cost accepted |
 | --- | --- | --- | --- | --- |
@@ -41,20 +42,20 @@
 
 These results verify the small dataset and current implementation assumptions, not full-scale performance or final agreement on every operational policy.
 
-### Open design decisions
+### Design decisions open at Sprint 1 close-out
 
 | Decision | Current position | Required agreement |
 | --- | --- | --- |
 | Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
 | Expiry-date eligibility | Query currently allows expiry on the reference date; order rules propose strictly later expiry | Smit, Anshpreet, Erick, Chengpu |
-| Cold-chain quarantine granularity | **Agreed 3 Dec 2026:** location-specific quarantine (`quarantine_hold`), see decision C above | Erick, Chengpu ✔ |
+| Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
 | Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
 | Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
 
-### Pending review and follow-up
+### Pending review at Sprint 1 close-out
 
 - [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16): cold-chain schema compatibility and quarantine decision.
-- [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23): generator documentation correction and archived seed-42 receipt; Roberto's review requested.
+- [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23): generator documentation correction and archived seed-42 verification receipt. Awaiting review at Sprint 1 close-out; subsequently merged on 2 December 2026.
 - [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1): outstanding issue statuses and named owners.
 
 **Conclusion:** Sprint 1 is closed for reporting purposes, with unfinished work explicitly carried forward. The unresolved decisions remain open until the responsible team members document their agreement and supporting evidence.
