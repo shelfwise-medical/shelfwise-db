@@ -91,21 +91,25 @@ These results verify the small dataset and current implementation assumptions, n
 
 ### Decision C — Room-level quarantine
 
-**Status:** Agreed by Erick and Chengpu on 3 December; schema and downstream implementation pending.
+**Status:** Agreed by Erick and Chengpu on 3 December 2026. The schema v2 implementation was merged in PR #39. Downstream query, allocation and trigger integration remain pending.
 
 **Evidence:** Erick proposed room-level quarantine at 09:05. Chengpu explicitly accepted at 09:20.
 
 **Agreed rule:** Quarantine only stock belonging to the affected batch and location. Units of the same batch stored in an unaffected room remain eligible, subject to all other safety rules.
 
-**Proposed schema v2 implementation:**
+**Schema v2 implementation (merged in PR #39):**
 
-`quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, decided_by)`
+`quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`
 
-Erick also proposes restricting `batch.status` to `released` and `destroyed`, with quarantine represented by active holds.
+The partial unique index `ux_hold_open` prevents more than one open hold for the same batch and location.
 
-**Acceptance evidence:** The full dataset contains three batches split between cold room 2 and another room. Tests must verify that unaffected stock remains eligible.
+Schema v2 also restricts `batch.status` to `released` and `destroyed`. Room-level quarantine is represented by active records in `quarantine_hold`, rather than by changing the entire batch's status.
+
+**Acceptance evidence:** The full dataset contains three batches split between cold room 2 and another room. Tests must verify that stock in an unaffected room remains eligible when another location holding the same batch is quarantined.
 
 **Integration dependency:** Erick, Anshpreet and Smit must confirm how allocations identify a stock location and how the first query excludes active room-level holds without double-counting.
+
+**Pending implementation:** Excursion detection, role-based release enforcement and audit triggers remain outstanding under Chengpu's Sprint 2 tasks (T-12 and T-13).
 
 ### Decision D — Temperature excursion and release
 
