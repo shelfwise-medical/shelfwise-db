@@ -123,6 +123,38 @@ The English query returns the same three products as the generator's answer key 
 
 **Lesson learned:** The language I use with the AI leaks into what it produces. Every output that may end up in the project has to be checked for language as well as for correctness.
 
+### Entry 004 — Aligning safe-stock rules and diagnosing first-query baseline bottlenecks
+
+**Date:** 5 December 2026
+**Member:** Smit Vekariya
+**AI tool:** Gemini
+**Task:** T-02, T-14, and T-15 (Sprint 2 — Queries & indexes)
+
+**What AI produced:**
+
+Updated `queries/first-query.sql` and `queries/definitions.md` to enforce strict expiry eligibility (`expiry_date > :as_of_date`, Decision B) and count only `customer_order.status = 'allocated'` as reserved stock (Decision A). Also generated a Python `sqlite3` benchmark script to capture `EXPLAIN QUERY PLAN` and 5 timed runs (after 1 warm-up) on `generate.py --full`, plus candidate covering indexes for T-17.
+
+**What was wrong, uncertain or incomplete:**
+
+The initial draft of `docs/decision-record.md` updated the Sprint 1 close-out table on a branch behind `origin/main`, causing a merge conflict with `main`'s Decision C update. In addition, the first PowerShell command had an escaped quote (`\"`) syntax error inside a Python here-string before it was corrected and executed.
+
+**What I accepted, corrected or rejected:**
+
+I resolved the `docs/decision-record.md` conflict cleanly on GitHub, keeping both Decision B (`T-02`) and `main`'s Decision C reference. I accepted the updated `first-query.sql` and `definitions.md` changes, ran the fixed benchmark script locally on the full dataset, and recorded the measured baseline (`236.078 ms` median) in `docs/benchmarks/first-query-baseline.md`.
+
+**How I verified the result:**
+
+I ran `py generator/generate.py` (small dataset, seed 42) and executed `queries/first-query.sql` with both `NULL` and `'2026-03-16'`, confirming exact agreement with the planted shortage key `[(7, 50), (2, 32), (8, 20)]`. I then ran `py generator/generate.py --full` (`117,993` stock movements, `14,755` order lines) and verified that all 11 shortage rows match `[(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]` while capturing `EXPLAIN QUERY PLAN` and 5 timings (`215.512 ms`–`307.855 ms`, median `236.078 ms`).
+
+**Evidence links:**
+
+- [`queries/first-query.sql`](../queries/first-query.sql)
+- [`queries/definitions.md`](../queries/definitions.md)
+- [`docs/decision-record.md`](decision-record.md)
+- [`docs/benchmarks/first-query-baseline.md`](benchmarks/first-query-baseline.md)
+
+**Lesson learned:** Always pull `origin/main` right before editing shared tracking files (`docs/decision-record.md`, `docs/ai-log.md`), and inspect `EXPLAIN QUERY PLAN` on `--full` scale before designing indexes so every index targets a verified table scan or temp B-tree.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -134,7 +166,7 @@ Each member should contribute at least one genuine example from their own projec
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Pending |
 | Chengpu Li | Cold-chain integrity | Pending |
-| Smit Vekariya | Queries and indexes | Pending |
+| Smit Vekariya | Queries and indexes | Entry 004 |
 | Chanbopha Rin | Benchmarking | Pending |
 | Ian Okach | Interface and demonstration | Pending |
 
