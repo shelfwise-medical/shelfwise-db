@@ -1,0 +1,166 @@
+# ShelfWise Medical — AI Assistance and Verification Log
+
+**Module 7 — Final Database Project**
+**Work package:** T-22 · [Issue #27](https://github.com/shelfwise-medical/shelfwise-db/issues/27)
+**Started:** 3 December 2026
+**Coordinator:** Leviscus Njeru
+
+[Project home](../README.md) · [Requirements](requirements.md) · [Team responsibilities](team.md)
+
+## 1. Purpose
+
+This log documents how the team uses AI tools during the project and, more importantly, how we evaluate their suggestions.
+
+AI-generated material is treated as a proposal, not as verified evidence. Each entry should identify:
+
+1. The task and AI tool used.
+2. What the AI produced or recommended.
+3. What was incorrect, incomplete or uncertain.
+4. What the team accepted, corrected or rejected.
+5. The evidence used to verify the final decision.
+
+Only actual AI interactions and verification activities should be recorded. Team members remain responsible for their own contributions.
+
+## 2. Recorded AI interactions
+
+### Entry 001 — Benchmark documentation review
+
+**Date:** 3 December 2026
+**Member:** Leviscus Njeru
+**AI tool:** ChatGPT
+**Task:** Review Sprint 2 repository progress and Chanbopha's PR #35 against the course requirements.
+
+**What AI produced:**
+
+ChatGPT identified a possible documentation-maintenance concern: PR #35 introduced a benchmark plan under `docs/benchmarks/`, while the existing plan remained at `docs/benchmark.md`. It recommended establishing one canonical source before merging.
+
+**What was challenged:**
+
+The review risked treating the new directory as an obstacle to accepting Chanbopha's valid contribution without first giving sufficient weight to the professor's explicit evidence checklist.
+
+**Human verification:**
+
+I checked the official Module 7 workbook and identified its requirement for benchmark evidence under `docs/benchmarks/`.
+
+I also examined the actual PR changes, including the numerical prediction and the existing benchmark plan.
+
+**Correction and decision:**
+
+I rejected any implication that Chanbopha's chosen directory was incorrect. The professor's guidance takes precedence over our earlier repository layout.
+
+The remaining duplication concern is administrative: we should designate `docs/benchmarks/` as the canonical location and update references to the older plan as appropriate.
+
+**Outcome:** AI recommendation corrected following source verification. At the time of this entry (3 December 2026), PR #35 was still awaiting review and merge.
+
+**Follow-up — 4 December 2026:** PR #35 was reviewed and merged. The benchmark plan was moved to `docs/benchmarks/benchmark_plan.md`, establishing the required documentation location without maintaining a duplicate plan. The numerical predictions were accepted as pre-measurement estimates; actual benchmark measurements remain pending under T-17.
+
+**Verification evidence:**
+
+- [Official Module 7 project brief](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/07-final-project-studio.md)
+- [PR #35 — Chanbopha's benchmark prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
+- [Benchmark plan](benchmarks/benchmark_plan.md)
+
+**Lesson:** A plausible AI recommendation about repository organization must be checked against the instructor's requirements before it influences acceptance decisions.
+
+### Entry 002: Generator INSERTs that broke on schema v2
+
+**Date:** 3 December 2026
+**Member:** Roberto Navia Guillen
+**AI tool:** Claude (Claude Code)
+**Task:** Write the data generator (T-00, T-07) and adapt it to schema v2 (T-09).
+
+**What AI produced:**
+
+The generator code loaded every table with positional inserts, for example `INSERT INTO customer_order VALUES (?, ?, ?, ?)`, without naming the columns. It worked on schema v1 and passed all its own checks.
+
+**What was wrong, uncertain or incomplete:**
+
+A positional insert depends on the exact number and order of the table's columns. When Erick added four columns to `customer_order` in schema v2 (PR #39), the generator stopped working. The AI's checks could not catch this, because they only ran against schema v1. Erick found it while testing his schema and told me in the group chat.
+
+**What I accepted, corrected or rejected:**
+
+I rejected positional inserts. Every INSERT in the generator now names its columns, built from the same column list as the raw CSV files. I applied this to all ten tables, not only `customer_order`, so the next new column cannot break the generator the same way. I also used Erick's notes to add the cancellation data (`cancelled_at`, `cancelled_by`, `cancel_reason`) that schema v2 expects for cancelled orders.
+
+**How I verified the result:**
+
+I ran the generator on schema v2, small and full: all internal checks PASS and the answer keys are unchanged (product 2 short by 32, product 7 by 50, product 8 by 20). Only `customer_order.csv` changed; the other nine raw files are byte-identical to the previous version. `ingest/check.py` shows a second load with 0 inserted, 0 updated and 0 rejected rows, and an ingested database equal to the generator's database.
+
+**Evidence links:**
+
+- [PR #41: generator and ingest.py on schema v2](https://github.com/shelfwise-medical/shelfwise-db/pull/41)
+- [Schema v2 notes, "Effect on teammates"](../schema/notes.md)
+- [Generator evidence on schema v2 (small)](../generator/evidence/seed42-small-2026-12-03-v2.txt) · [(full)](../generator/evidence/seed42-full-2026-12-03-v2.txt)
+- [Ingestion evidence on schema v2 (small)](../ingest/evidence/seed42-small-2026-12-03-v2.txt) · [(full)](../ingest/evidence/seed42-full-2026-12-03-v2.txt)
+
+**Lesson learned:** Code that passes its own checks can still break when another part of the system changes. Name the columns in every INSERT, and test against the teammates' newest version, not only against your own.
+
+### Entry 003: Spanish column names in an AI-written query
+
+**Date:** 3 December 2026
+**Member:** Roberto Navia Guillen
+**AI tool:** Claude (Claude Code)
+**Task:** Explore the generated data in Datasette and run the shortage query by hand.
+
+**What AI produced:**
+
+A correct shortage query, but with Spanish column aliases (`pedido`, `disponible`, `faltan`), because I was talking to the AI in Spanish.
+
+**What was wrong, uncertain or incomplete:**
+
+The project language is English. The query was only used in Datasette and was never committed, but the same mistake in a committed file would break the consistency of the repository and the presentation.
+
+**What I accepted, corrected or rejected:**
+
+I rejected the Spanish aliases and asked for the query in English (`ordered`, `available`, `missing`). I set the rule that everything in the project (code, SQL, column names, documents) is in English, and Spanish is only for explanations to me.
+
+**How I verified the result:**
+
+The English query returns the same three products as the generator's answer key (32, 50 and 20 missing). I had the repository searched for Spanish words (`pedido`, `disponible`, `faltan`, `lote`, `cantidad`, `producto`): no matches.
+
+**Evidence links:**
+
+- [Generator answer key (small dataset)](../generator/evidence/seed42-small-2026-12-03-v2.txt)
+
+**Lesson learned:** The language I use with the AI leaks into what it produces. Every output that may end up in the project has to be checked for language as well as for correctness.
+
+## 3. Team contributions — awaiting individual entries
+
+Each member should contribute at least one genuine example from their own project work.
+
+| Member | Workstream | AI-log entry |
+|---|---|---|
+| Leviscus Njeru | Coordination and documentation | Entry 001 |
+| Erick Liebisch | Schema and constraints | Pending |
+| Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
+| Anshpreet Singh | Order and stock integrity | Pending |
+| Chengpu Li | Cold-chain integrity | Pending |
+| Smit Vekariya | Queries and indexes | Pending |
+| Chanbopha Rin | Benchmarking | Pending |
+| Ian Okach | Interface and demonstration | Pending |
+
+**Target:** Monday, 7 December 2026.
+
+## 4. Template for additional entries
+
+### Entry NNN — Short descriptive title
+
+**Date:**
+**Member:**
+**AI tool:**
+**Task:**
+
+**What AI produced:**
+
+**What was wrong, uncertain or incomplete:**
+
+**What I accepted, corrected or rejected:**
+
+**How I verified the result:**
+
+**Evidence links:**
+
+**Lesson learned:**
+
+---
+
+**Completion rule:** An AI entry is accepted only when it describes an actual interaction and a real verification action. Do not invent mistakes, test results or conversations to fill the log.

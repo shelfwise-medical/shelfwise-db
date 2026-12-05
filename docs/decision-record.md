@@ -4,13 +4,15 @@
 
 **Purpose:** Make the design choices for the final database project inspectable and revisable. Record evidence from *this project* as it becomes available; do not substitute benchmark numbers from individual portfolios for project results.
 
-**Status:** Updated following the asynchronous Sprint 1 review compiled on 1 December 2026. Project test evidence has been recorded, but business-rule choices remain proposed until the relevant team members confirm them. No in-person review took place on 30 November.
+**Status:** This record includes the asynchronous Sprint 1 review compiled on 1 December 2026 and subsequent Sprint 2 decisions. Decisions A (picking and reservation), B (expiry eligibility) and C (room-level quarantine) were agreed during 1–3 December 2026, as documented below. Agreement does not imply that all associated queries, constraints or triggers have been implemented and verified. Decision D (temperature excursion and release) remains partially agreed, with implementation and validation pending. No in-person Sprint 1 review took place on 30 November.
+
 
 | Decision | Options | Choice | Evidence | Cost accepted |
 | --- | --- | --- | --- | --- |
 | Operational database location and engine | Local SQLite; cloud database; on-premises PostgreSQL | **Proposed:** one local SQLite file on the warehouse machine | [Story and offline requirement](story.md); [team architecture starting point](../README.md). **Project concurrency, load and recovery tests pending.** Prior module tests are background only. | Single-machine availability, backup/recovery design, coordination of concurrent writers and local security controls |
 | What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **To decide with Smit, Erick, Anshpreet and Chengpu:** exclude expired/quarantined lots and quantities already reserved, without double-counting overlapping exclusions | [Story's stock requirement](story.md); [Safe-stock definitions](../queries/definitions.md) and [first shortage query](../queries/first-query.sql). Independently tested on the seed-42 small dataset: shortages `(2, 58)`, `(7, 50)` and `(8, 34)` reproduced using both explicit and fallback reference dates. **Reservation/picking semantics and expiry eligibility still require team agreement.** | More complex lot-level accounting and reservation state changes |
 | How to handle cold-room excursions? | Alert only; automatically quarantine affected lots until documented release | **Proposed:** quarantine affected lots and reject allocation/picking while quarantined; approval and precise excursion threshold TBD | [Incident story](story.md); [Chengpu's cold-chain proposal (PR #16)](https://github.com/shelfwise-medical/shelfwise-db/pull/16) remains under review, pending schema alignment and agreement on quarantine granularity. **No cold-chain trigger has been independently verified.** | False positives, audit/release workflow, validation and recovery effort |
+| Quarantine granularity (decision C, T-03) | Whole batch (`batch.status`); only the stock in the affected room | **Agreed (Erick Liebisch, Chengpu Li, 3 Dec 2026):** quarantine only the stock of a batch **in the room that had the excursion**, stored in `quarantine_hold(batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`; open hold = `to_ts IS NULL`. `batch.status` keeps only whole-batch facts (`released`, `destroyed`), so the quarantine fact lives in one place. Moving held stock is a normal `transfer`. | Generator v1.1, full dataset: cold room 2 was out of 2-8 °C on 14 March 03:05-06:55 (47 readings, peak 14.0 °C); batches 511, 216 and 1470 had moved part of their stock to cold room 1 on 4, 6 and 8 March, before the excursion, so batch-wide quarantine would block good stock. 96 cold room 2 batches → 96 holds (11 small); the Monday insulin order is still short by 40 (its only batch is in cold room 2). Schema change merged in [PR #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39); details in [schema notes](../schema/notes.md). | One more table and join in every availability query; the excursion trigger must find the stock per batch and location at the reading time; release is per hold, not per batch |
 | Historical reporting and backups | Report directly on operational file; scheduled snapshot/export; remote operational DB | **Proposed:** report export (Parquet/DuckDB) only if workload justifies it; independent backup/recovery procedure required | [Sprint 3 plan](sprint-plan.md). **Export/backup not implemented or measured.** | Stale snapshots, refresh validation and monitoring; reporting export is not a backup by itself |
 
 ## How to add or change a decision
@@ -40,20 +42,92 @@
 
 These results verify the small dataset and current implementation assumptions, not full-scale performance or final agreement on every operational policy.
 
-### Open design decisions
+### Design decisions open at Sprint 1 close-out
 
 | Decision | Current position | Required agreement |
 | --- | --- | --- |
 | Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
 | Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
-| Cold-chain quarantine granularity | Batch-wide status exists in schema v1; location-specific quarantine remains an alternative | Erick, Chengpu |
-| Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
+| Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
 | Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
+| Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
 
-### Pending review and follow-up
+### Pending review at Sprint 1 close-out
 
 - [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16): cold-chain schema compatibility and quarantine decision.
-- [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23): generator documentation correction and archived seed-42 receipt; Roberto's review requested.
+- [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23): generator documentation correction and archived seed-42 verification receipt. Awaiting review at Sprint 1 close-out; subsequently merged on 2 December 2026.
 - [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1): outstanding issue statuses and named owners.
 
 **Conclusion:** Sprint 1 is closed for reporting purposes, with unfinished work explicitly carried forward. The unresolved decisions remain open until the responsible team members document their agreement and supporting evidence.
+
+
+---
+
+## Sprint 2 — Team decision updates (1–3 December 2026)
+
+**Evidence source:** Team WhatsApp discussions reported by the project coordinator. These decisions are documented with their participants and dates. Agreement on a rule does not imply that its implementation has been merged or independently verified.
+
+### Decision A — Picking and reservation accounting
+
+**Status:** Agreed in team discussion; implementation alignment pending.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed alignment with Anshpreet's order rules. Roberto confirmed on 2 December that generator v1.1 implements the agreed rules.
+
+**Agreed rule:**
+- Only orders with status `allocated` reserve physical stock.
+- On `allocated → picked`, negative `stock_movement` pick rows are inserted atomically with the status transition.
+- `picked`, `packed`, `shipped` and `cancelled` orders are not counted as active reservations.
+
+**Implementation:** Generator v1.1 merged in PR #25. Smit's query and definitions still require updating under T-14, followed by verification against the new seed-42 answer key.
+
+### Decision B — Expiry-date eligibility
+
+**Status:** Agreed in team discussion; query alignment pending.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed agreement with Anshpreet. Roberto incorporated the rule in generator v1.1.
+
+**Agreed rule:** A batch is eligible only when `expiry_date > :as_of_date`. A batch expiring on the reference date is excluded.
+
+**Implementation:** Generator v1.1 uses this boundary. Smit must update `queries/first-query.sql` and `queries/definitions.md`. The seed-42 dataset contains no batch expiring exactly on 16 March 2026, so a separate boundary test is needed.
+
+### Decision C — Room-level quarantine
+
+**Status:** Agreed by Erick and Chengpu on 3 December 2026. The schema v2 implementation was merged in PR #39. Downstream query, allocation and trigger integration remain pending.
+
+**Evidence:** Erick proposed room-level quarantine at 09:05. Chengpu explicitly accepted at 09:20.
+
+**Agreed rule:** Quarantine only stock belonging to the affected batch and location. Units of the same batch stored in an unaffected room remain eligible, subject to all other safety rules.
+
+**Schema v2 implementation (merged in PR #39):**
+
+`quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`
+
+The partial unique index `ux_hold_open` prevents more than one open hold for the same batch and location.
+
+Schema v2 also restricts `batch.status` to `released` and `destroyed`. Room-level quarantine is represented by active records in `quarantine_hold`, rather than by changing the entire batch's status.
+
+**Acceptance evidence:** The full dataset contains three batches split between cold room 2 and another room. Tests must verify that stock in an unaffected room remains eligible when another location holding the same batch is quarantined.
+
+**Integration dependency:** Erick, Anshpreet and Smit must confirm how allocations identify a stock location and how the first query excludes active room-level holds without double-counting.
+
+**Pending implementation:** Excursion detection, role-based release enforcement and audit triggers remain outstanding under Chengpu's Sprint 2 tasks (T-12 and T-13).
+
+### Decision D — Temperature excursion and release
+
+**Status:** The 30-minute threshold has team support; the complete release and audit contract remains pending.
+
+**Evidence:** Erick accepted Chengpu's proposed 30-minute sustained excursion threshold on 3 December. Chengpu accepted Erick's related proposal.
+
+**Threshold:** A confirmed excursion requires an uninterrupted 30-minute out-of-range interval, evaluated against the relevant product temperature limits.
+
+**Still to specify and verify:**
+- Exact trigger logic for a sequence of sensor readings.
+- Opening and closing room-level quarantine holds.
+- Quality-manager release conditions and authorization.
+- Audit fields and tests for hold creation, release and repeated readings.
+
+**Implementation owners:** Chengpu and Erick, with Anshpreet and Smit consulted on downstream stock eligibility.
+
+### Sprint 2 coordination follow-up
+
+The coordinator will link these decisions to Issues #28–#32, ensure their implementation status is accurately reflected in the backlog, and request confirmation on GitHub where needed. Rules agreed in discussion are not marked as technically implemented until the corresponding changes and tests are verified.
