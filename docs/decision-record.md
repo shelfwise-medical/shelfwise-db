@@ -45,7 +45,7 @@ These results verify the small dataset and current implementation assumptions, n
 | Decision | Current position | Required agreement |
 | --- | --- | --- |
 | Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
-| Expiry-date eligibility | Query currently allows expiry on the reference date; order rules propose strictly later expiry | Smit, Anshpreet, Erick, Chengpu |
+| Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
 | Cold-chain quarantine granularity | Batch-wide status exists in schema v1; location-specific quarantine remains an alternative | Erick, Chengpu |
 | Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
 | Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |

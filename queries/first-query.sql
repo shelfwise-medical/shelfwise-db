@@ -1,4 +1,4 @@
--- ShelfWise Medical: First Query Draft (Sprint 1, Issue #12)
+-- ShelfWise Medical: First Query (Sprint 2, T-14 / Issue #12)
 -- Owner: Smit Vekariya (Queries & indexes)
 -- Question: "Which products have insufficient safe available stock to fulfil
 --            outstanding customer orders, and how much more is needed?"
@@ -12,7 +12,7 @@ WITH params AS (
 ),
 
 -- 1. Net physical stock on hand per batch from the append-only movement trail,
---    filtered strictly to eligible (released and unexpired) batches.
+--    filtered strictly to eligible (released and strictly unexpired) batches.
 eligible_batch_stock AS (
     SELECT
         b.product_id,
@@ -23,7 +23,7 @@ eligible_batch_stock AS (
     LEFT JOIN stock_movement AS sm
         ON sm.batch_id = b.batch_id
     WHERE b.status = 'released'
-      AND b.expiry_date >= p.as_of_date
+      AND b.expiry_date > p.as_of_date
     GROUP BY b.product_id, b.batch_id
 ),
 
@@ -35,7 +35,8 @@ eligible_product_stock AS (
     GROUP BY product_id
 ),
 
--- 2. Active reservations on eligible batches for orders not yet shipped/cancelled.
+-- 2. Active reservations on eligible batches for orders in 'allocated' status
+--    (picked/packed orders are already deducted via stock_movement).
 --    Joining batch with the same eligibility filter ensures quarantined/expired
 --    batches are never double-counted against eligible stock.
 active_allocations AS (
@@ -48,9 +49,9 @@ active_allocations AS (
     JOIN batch AS b
         ON b.batch_id = a.batch_id
     CROSS JOIN params AS p
-    WHERE co.status IN ('allocated', 'picked', 'packed')
+    WHERE co.status = 'allocated'
       AND b.status = 'released'
-      AND b.expiry_date >= p.as_of_date
+      AND b.expiry_date > p.as_of_date
     GROUP BY a.product_id
 ),
 
