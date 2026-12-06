@@ -59,16 +59,35 @@ We will **measure concurrent writes** (sensors, clerks, pickers). If `database i
 ```
 shelfwise-db/
 ├── README.md
-├── docs/          ← story, sprint plan, decision record, meeting notes (Leviscus)
-├── team/          ← one instruction file per team member
-├── schema/        ← tables, constraints, ER diagram (Erick)
-├── generator/     ← seeded data generator (Roberto)
-├── ingest/        ← raw CSV files into the database, idempotent (Roberto)
-├── integrity/     ← triggers, UPSERT, order lifecycle, cold chain (Anshpreet, Chengpu)
-├── queries/       ← first query, indexes, query plans (Smit)
-├── benchmark/     ← calculated vs. stored stock (Chanbopha)
-└── interface/     ← Datasette setup and demo (Ian)
+├── docs/                 ← project documentation
+│   ├── ai-log.md         ← shared AI verification log
+│   └── benchmarks/       ← benchmark implementation and evidence
+│       ├── Implementation/ ← Python and SQL scripts
+│       ├── Evidence/       ← raw results and verification outputs
+│       └── Plan&Report/    ← plans, baselines and reports
+├── team/                 ← individual team responsibilities
+├── schema/               ← tables, constraints and ER diagram
+├── generator/            ← seeded data generator
+├── ingest/               ← idempotent data ingestion
+├── integrity/            ← triggers and integrity rules
+├── queries/              ← shortage query and indexes
+└── interface/            ← Datasette setup and demo
 ```
+
+### Benchmark documentation
+
+Following the professor's Module 7 workbook, `docs/benchmarks/` is the canonical location for benchmark implementation, plans, timings, reports and verification evidence.
+
+See the [benchmark folder](docs/benchmarks/) and the [preliminary benchmark report](docs/benchmarks/Plan%26Report/benchmark_report.md).
+
+### Shared AI assistance and verification log
+
+All team members contribute their own dated and individually attributed entries to the shared [AI log](docs/ai-log.md).
+
+Each entry documents the AI suggestion, what was wrong or uncertain, what was corrected or rejected, and the evidence used to verify the result.
+
+Personal learning reflections remain in individual portfolios.
+
 
 ## Rebuild everything
 
