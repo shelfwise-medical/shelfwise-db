@@ -11,34 +11,44 @@ WITH params AS (
     SELECT COALESCE(:as_of_date, '2026-03-16') AS as_of_date
 ),
 
--- 1. Net physical stock on hand per batch from the append-only movement trail,
---    filtered strictly to eligible (released and strictly unexpired) batches.
-eligible_batch_stock AS (
+-- 1. Net physical stock on hand per (batch, location) from the append-only movement trail,
+--    filtered strictly to eligible batches (status = 'released', expiry_date > :as_of_date,
+--    Decision B) and locations without an active room-level hold in quarantine_hold
+--    (to_ts IS NULL, Decision C).
+eligible_batch_location_stock AS (
     SELECT
         b.product_id,
         b.batch_id,
-        COALESCE(SUM(sm.qty), 0) AS batch_on_hand_qty
+        sm.location_id,
+        COALESCE(SUM(sm.qty), 0) AS location_on_hand_qty
     FROM batch AS b
     CROSS JOIN params AS p
-    LEFT JOIN stock_movement AS sm
+    JOIN stock_movement AS sm
         ON sm.batch_id = b.batch_id
     WHERE b.status = 'released'
       AND b.expiry_date > p.as_of_date
-    GROUP BY b.product_id, b.batch_id
+      AND NOT EXISTS (
+          SELECT 1
+          FROM quarantine_hold AS qh
+          WHERE qh.batch_id = b.batch_id
+            AND qh.location_id = sm.location_id
+            AND qh.to_ts IS NULL
+      )
+    GROUP BY b.product_id, b.batch_id, sm.location_id
 ),
 
 eligible_product_stock AS (
     SELECT
         product_id,
-        COALESCE(SUM(batch_on_hand_qty), 0) AS eligible_stock_qty
-    FROM eligible_batch_stock
+        COALESCE(SUM(location_on_hand_qty), 0) AS eligible_stock_qty
+    FROM eligible_batch_location_stock
     GROUP BY product_id
 ),
 
--- 2. Active reservations on eligible batches for orders in 'allocated' status
---    (picked/packed orders are already deducted via stock_movement).
---    Joining batch with the same eligibility filter ensures quarantined/expired
---    batches are never double-counted against eligible stock.
+-- 2. Active reservations on eligible stock for orders in 'allocated' status
+--    (picked/packed orders are already deducted via stock_movement, Decision A).
+--    Requiring an eligible (unquarantined) location on the batch ensures stock
+--    blocked by a room-level hold is never double-counted against remaining stock.
 active_allocations AS (
     SELECT
         a.product_id,
@@ -52,6 +62,18 @@ active_allocations AS (
     WHERE co.status = 'allocated'
       AND b.status = 'released'
       AND b.expiry_date > p.as_of_date
+      AND EXISTS (
+          SELECT 1
+          FROM stock_movement AS sm
+          WHERE sm.batch_id = b.batch_id
+            AND NOT EXISTS (
+                SELECT 1
+                FROM quarantine_hold AS qh
+                WHERE qh.batch_id = b.batch_id
+                  AND qh.location_id = sm.location_id
+                  AND qh.to_ts IS NULL
+            )
+      )
     GROUP BY a.product_id
 ),
 
