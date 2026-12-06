@@ -58,7 +58,7 @@ The remaining duplication concern is administrative: we should designate `docs/b
 
 - [Official Module 7 project brief](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/07-final-project-studio.md)
 - [PR #35 — Chanbopha's benchmark prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
-- [Benchmark plan](benchmarks/benchmark_plan.md)
+- [Benchmark plan](benchmarks/Plan%26Report/benchmark_plan.md)
 
 **Lesson:** A plausible AI recommendation about repository organization must be checked against the instructor's requirements before it influences acceptance decisions.
 
@@ -151,7 +151,7 @@ I ran `py generator/generate.py` (small dataset, seed 42) and executed `queries/
 - [`queries/first-query.sql`](../queries/first-query.sql)
 - [`queries/definitions.md`](../queries/definitions.md)
 - [`docs/decision-record.md`](decision-record.md)
-- [`docs/benchmarks/first-query-baseline.md`](benchmarks/first-query-baseline.md)
+- [`docs/benchmarks/first-query-baseline.md`](benchmarks/Plan%26Report/first-query-baseline.md)
 
 **Lesson learned:** Always pull `origin/main` right before editing shared tracking files (`docs/decision-record.md`, `docs/ai-log.md`), and inspect `EXPLAIN QUERY PLAN` on `--full` scale before designing indexes so every index targets a verified table scan or temp B-tree.
 ### Entry 005: Challenging Benchmark Predictions and Operational Trade-offs
