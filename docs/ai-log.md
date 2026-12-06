@@ -154,7 +154,42 @@ I ran `py generator/generate.py` (small dataset, seed 42) and executed `queries/
 - [`docs/benchmarks/first-query-baseline.md`](benchmarks/first-query-baseline.md)
 
 **Lesson learned:** Always pull `origin/main` right before editing shared tracking files (`docs/decision-record.md`, `docs/ai-log.md`), and inspect `EXPLAIN QUERY PLAN` on `--full` scale before designing indexes so every index targets a verified table scan or temp B-tree.
+### Entry 005: Challenging Benchmark Predictions and Operational Trade-offs
 
+**Date:** 3 December 2026
+**Member:** Chanbopha Rin
+**AI tool:** ChatGPT
+**Task:** T-16, T-17 and T-22 (Sprint 2 — Benchmarking)
+
+**What AI produced:**
+
+ChatGPT proposed numerical predictions for Design B relative to Design A: 50% read time, 120% write time and 105% storage. It recommended testing whether a trigger-maintained stock summary could improve shortage-query performance while retaining the stock movement ledger.
+
+**What was wrong, uncertain or incomplete:**
+
+I questioned the reasoning behind the predicted percentages because they were estimates, not measured results. I also asked whether the additional trigger updates could delay sales or stock controllers, particularly when recording individual sales or bulk incoming and outgoing stock movements. The initial explanation did not sufficiently distinguish the extra cost of a stock movement from the response time of the entire sales workflow or possible SQLite write-lock contention.
+
+**What I accepted, corrected or rejected:**
+
+I accepted the numerical predictions as pre-measurement hypotheses, not guaranteed improvements. I clarified that Design B updates the stock summary when a stock movement is recorded, rather than for every item in its quantity. I rejected the assumption that a 20% increase in benchmark write time automatically means a 20% delay in the sales process. Concurrent writes may still have to wait for SQLite's write lock, so the operational impact cannot be guaranteed without further testing.
+
+**How I verified the result:**
+
+I implemented and tested both designs on the full dataset containing 117,993 stock movements. Stock verification returned 1,547 matching batch-location groups with no differences, and both shortage queries returned the same 11 rows. The trigger tests passed for receipts, outgoing stock, duplicate receipts and transaction rollback.
+
+I completed five benchmark executions, each containing five interleaved measured runs per design. In the second execution, median read time decreased from 185.204 ms to 4.358 ms (97.65% reduction), while median write time for 10,000 movements increased from 67.458 ms to 83.303 ms (23.49% increase). Allocated storage increased by 0.31%. These measurements support the expected trade-off, but do not establish end-to-end sales latency or concurrent-user performance. The results remain preliminary until location-level quarantine and expiry boundary correctness are verified.
+
+**Evidence links:**
+
+- [PR #35  T-16 numerical prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
+- [PR #49  T-17 preliminary benchmark](https://github.com/shelfwise-medical/shelfwise-db/pull/49)
+- [Benchmark report](benchmarks/Plan%26Report/benchmark_report.md)
+- [Second benchmark execution](benchmarks/Evidence/benchmark_2nd_Run_results.txt)
+- [Stock verification](benchmarks/Evidence/benchmark_verification.txt)
+- [Trigger test evidence](benchmarks/Evidence/benchmark_trigger_evidence.txt)
+- [Query equivalence evidence](benchmarks/Evidence/benchmark_query_evidence.txt)
+
+**Lesson learned:** AI predictions must be justified and verified through measurements before making a database design decision. Faster reads and acceptable bulk-write overhead do not automatically guarantee that sales and stock-control workflows will be unaffected under concurrent use.
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -167,7 +202,7 @@ Each member should contribute at least one genuine example from their own projec
 | Anshpreet Singh | Order and stock integrity | Pending |
 | Chengpu Li | Cold-chain integrity | Pending |
 | Smit Vekariya | Queries and indexes | Entry 004 |
-| Chanbopha Rin | Benchmarking | Pending |
+| Chanbopha Rin | Benchmarking | Entry 005 |
 | Ian Okach | Interface and demonstration | Pending |
 
 **Target:** Monday, 7 December 2026.
