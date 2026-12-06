@@ -20,7 +20,7 @@ Full story and cast: [docs/story.md](docs/story.md)
 
 > *"Which products have insufficient **safe available stock** to fulfil outstanding customer orders, and how much more is needed?"*
 >
-> **Working definition (under review in [Issue #12](https://github.com/shelfwise-medical/shelfwise-db/issues/12)):** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. The exact formula and worked example await the query/integrity owners.
+> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement the first two; room-level hold filtering and integrated verification are still outstanding ([Issue #32](https://github.com/shelfwise-medical/shelfwise-db/issues/32)).
 
 ## Architecture decision
 
