@@ -3,7 +3,7 @@
 Owner: Chengpu Li
 Status: **Proposed. Not yet team-agreed.** The quarantine decision below is recorded here for confirmation at the Sprint 1 review.
 Scope: rules on paper only. Triggers and constraints are Sprint 2 work.
-Baseline: `schema/schema.sql` (schema v1). Table and column names used below are exactly those of v1; this document asks for no change to v1.
+Baseline: `schema/schema.sql` (schema v1). Table and column names used below are exactly those of v1; this document asks for no changes to v1.
 
 ## 1. Objects this document uses (all v1, unchanged)
 
@@ -34,7 +34,7 @@ No location column is proposed on `batch`. Where stock sits is read from `stock_
 
 ## 4. Decision record: quarantine granularity (Sprint 1)
 
-**Decision:** for Sprint 1, quarantine is applied at **batch level**. If any positive quantity of a batch is present in an affected cold room at the end of a confirmed excursion, the whole batch is set to `batch.status = 'quarantined'`.
+**Decision:** for Sprint 1, quarantine is applied at **batch level**. If any positive quantity of a batch is present in the affected cold room at the end of a confirmed excursion, the whole batch is set to `batch.status = 'quarantined'`.
 
 **Status of this decision:** proposed by the integrity workstream, recorded here for confirmation at the Sprint 1 review. It is not a team agreement until confirmed there.
 
@@ -52,12 +52,13 @@ No location column is proposed on `batch`. Where stock sits is read from `stock_
 5.1 Alternative: quarantine only the stock physically in the affected room, leaving the rest of the batch usable.
 5.2 Not expressible in v1 — `batch.status` is per batch, and v1 has no per-location stock balance to attach a location-level block to.
 5.3 Would need one of:
-- `stock_balance(batch_id, location_id, qty)` — materialised on-hand per location, which also makes the position query in section 6 trivial;
+- `stock_balance(batch_id, location_id, qty)` — materialised on-hand per location, which also makes the position query trivial;
 - `quarantine_scope(quarantine_id, batch_id, location_id, from_ts, to_ts)` — explicit blocked batch/location pairs.
 5.4 Would also change downstream logic: available stock could no longer be filtered on `batch.status` alone but must exclude blocked (batch, location) pairs — affects both allocation rules and the available-stock query.
 5.5 Scheduling: evaluate in Sprint 2 alongside the schema v2 discussion. Not required for Sprint 1 sign-off.
 
 ## 6. Identify batches present in the affected cold room
+
 To find which batches were inside the cold room at the end of the temperature excursion (time `T`):
 
 For every combination of `batch_id` and `location_id`, sum all signed quantity values from `stock_movement` with timestamp less than or equal to `T` for that location.
@@ -91,16 +92,11 @@ If the resulting total quantity is greater than zero, that batch was physically 
 - `batch.status` accepts `quarantined` and is not restricted to `released`/`destroyed`;
 - `sensor_reading` primary key is exactly `(location_id, ts)`;
 - `stock_movement.qty` is signed for both receipt and issue.
-10.3 Proposed v2 items (later, not now): audit table per 9.2; `stock_balance` or `quarantine_scope` per 5.3.
+10.3 Proposed v2 items (later, not now): audit table; `stock_balance` or `quarantine_scope` for location-level quarantine.
 
-## 11. Open points
-
-11.1 Erick: is the 30-minute sustained threshold acceptable, and is the aggregate query in 6.3 acceptable for Sprint 1?
-11.2 Anshpreet: does the pick-time re-check in 7.2 fit the order rules without deadlocking the allocation flow?
-
-## 12. Basis
+## 11. Basis
 
 1. Sprint 1 issue requirements: sensor key and sampling, excursion threshold with justification, quarantine scope decision, allocation guard, audit fields.
 2. Schema v1 / ER diagram: object and column names, `batch.status` domain, `sensor_reading` key, signed `stock_movement.qty`.
 3. Pharmaceutical cold-chain practice: per-product bands, sustained-excursion assessment, traceability for safety-critical status changes.
-4. Team scope: Sprint 1 documentation only; behaviour in Sprint 2.
+4. Team scope: Sprint 1 documentation only; behaviour implementation in Sprint 2.
