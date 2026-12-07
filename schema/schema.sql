@@ -221,3 +221,16 @@ CREATE INDEX ix_order_line_product    ON order_line(product_id);
 CREATE INDEX ix_allocation_batch      ON allocation(batch_id);
 CREATE INDEX ix_hold_location         ON quarantine_hold(location_id);   -- v2
 CREATE INDEX ix_audit_record          ON audit_log(table_name, record_id); -- v2
+
+-- T-10: no negative stock (integrity/order-rules.md, section 3, option B)
+CREATE TRIGGER trg_no_negative_stock
+BEFORE INSERT ON stock_movement
+WHEN NEW.qty < 0
+ AND NOT EXISTS (SELECT 1 FROM stock_movement WHERE source_ref = NEW.source_ref)
+BEGIN
+  SELECT RAISE(ABORT, 'Negative stock: movement exceeds stock of this batch in this location')
+  WHERE (SELECT COALESCE(SUM(qty), 0)
+         FROM stock_movement
+         WHERE batch_id = NEW.batch_id
+           AND location_id = NEW.location_id) + NEW.qty < 0;
+END;
