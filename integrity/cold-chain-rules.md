@@ -1,19 +1,20 @@
 # Cold-chain integrity rules (Sprint 1)
 
 Owner: Chengpu Li
-Status: **Proposed. Not yet team-agreed.** The quarantine decision below is recorded here for confirmation at the Sprint 1 review.
-Scope: rules on paper only. Triggers and constraints are Sprint 2 work.
-Baseline: `schema/schema.sql` (schema v1). Table and column names used below are exactly those of v1; this document asks for no changes to v1.
+Status: **Room-level quarantine adopted** (agreed with Erick Liebisch, 2026-12-07). It supersedes the batch-level approach recorded in earlier revisions of this document.
+Scope: rules on paper only. Excursion trigger and audit trigger are the next increments.
+Baseline: schema v1 for everything except quarantine, which needs one new v2 table, `quarantine_hold` (defined by Erick). No other change to v1 is requested.
 
-## 1. Objects this document uses (all v1, unchanged)
+## 1. Objects this document uses
 
-| Concept | v1 object | Note |
+| Concept | Object | Note |
 |---|---|---|
 | Cold room | `location.location_id`, `location.is_cold_room` | Only `is_cold_room = 1` is temperature controlled |
 | Temperature band | `product.min_temp_c`, `product.max_temp_c`, `product.cold_chain` | Band is per product |
-| Batch state | `batch.status` | v1 domain: `released`, `quarantined`, `destroyed` |
+| Batch state | `batch.status` | v1 domain is `released`, `quarantined`, `destroyed`; under the adopted design quarantine is **not** written to `batch.status`, and v2 reduces the domain to `released`, `destroyed` |
 | Stock position | `stock_movement(batch_id, location_id, qty, kind, ts)` | Signed `qty`; position is derived, never stored on `batch` |
 | Temperature log | `sensor_reading(location_id, ts, temp_c)` | Primary key `(location_id, ts)` |
+| Quarantine record | `quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, decided_by)` | New v2 table; granularity is (batch, location) |
 | Reservation | `allocation(order_id, product_id, batch_id, qty)` | What a pick consumes |
 
 No location column is proposed on `batch`. Where stock sits is read from `stock_movement`, consistent with the existing design.
@@ -31,72 +32,77 @@ No location column is proposed on `batch`. Where stock sits is read from `stock_
 3.2 A single out-of-band reading is logged only.
 3.3 An **excursion event** is confirmed when readings stay out of band for **30 continuous minutes** — an unbroken run whose first and last timestamps are ≥ 30 minutes apart (≥ 7 consecutive 5-minute samples). One in-band reading ends the run.
 3.4 Justification: door openings, defrost cycles and sensor spikes produce isolated outliers. A duration threshold keeps those out of the quarantine workflow, keeps quarantine events few enough for a human to review, and still catches real failures.
+3.5 The threshold was reviewed by Erick and accepted.
 
-## 4. Decision record: quarantine granularity (Sprint 1)
+## 4. Decision record: quarantine granularity
 
-**Decision:** for Sprint 1, quarantine is applied at **batch level**. If any positive quantity of a batch is present in the affected cold room at the end of a confirmed excursion, the whole batch is set to `batch.status = 'quarantined'`.
+### 4.1 Superseded decision (do not implement)
 
-**Status of this decision:** proposed by the integrity workstream, recorded here for confirmation at the Sprint 1 review. It is not a team agreement until confirmed there.
+Recorded for traceability only. Earlier revisions of this document proposed **batch-level** quarantine: set `batch.status = 'quarantined'` for the whole batch whenever any quantity of it sat in an affected cold room. **This is superseded as of 2026-12-07 and must not be implemented.** Section 4.2 replaces it.
 
-**Why batch level for Sprint 1:**
-- `batch.status` is one value per batch; v1 has nothing that can block part of a batch while leaving the rest usable.
-- It is the conservative choice: when in doubt, block the stock.
-- It keeps Sprint 1 free of schema changes.
+Reason for superseding: batch-level blocking is too coarse for the actual data. In the seeded history, cold room 2 is out of band on 14 March 03:05–06:55, but batches 511, 216 and 1470 had already moved part of their stock into cold room 1 during 4–8 March. That stock never experienced the excursion, yet batch-level blocking would have frozen it as well.
 
-**Accepted consequence:** a batch split across two rooms is fully quarantined even when only one room faulted, so good stock in the healthy room is blocked until a quality manager releases it. This is a deliberate safety-over-availability trade-off, not an oversight.
+### 4.2 Adopted decision: room-level quarantine
 
-**Status transitions involved:** `released → quarantined` (automatic on confirmed excursion), `quarantined → released` (quality manager release), `quarantined → destroyed` (write-off).
+Quarantine is applied per **(batch, location)** pair, not per batch.
 
-## 5. Sprint 2 extension (proposed, not Sprint 1): location-level quarantine
+4.2.1 On a confirmed excursion, one `quarantine_hold` row is inserted for each batch that has positive on-hand quantity in the affected cold room at the end of the excursion window. `from_ts` is the start of the confirmed excursion; `to_ts` is null while the hold is active.
 
-5.1 Alternative: quarantine only the stock physically in the affected room, leaving the rest of the batch usable.
-5.2 Not expressible in v1 — `batch.status` is per batch, and v1 has no per-location stock balance to attach a location-level block to.
-5.3 Would need one of:
-- `stock_balance(batch_id, location_id, qty)` — materialised on-hand per location, which also makes the position query trivial;
-- `quarantine_scope(quarantine_id, batch_id, location_id, from_ts, to_ts)` — explicit blocked batch/location pairs.
-5.4 Would also change downstream logic: available stock could no longer be filtered on `batch.status` alone but must exclude blocked (batch, location) pairs — affects both allocation rules and the available-stock query.
-5.5 Scheduling: evaluate in Sprint 2 alongside the schema v2 discussion. Not required for Sprint 1 sign-off.
+4.2.2 Only the stock in the affected room is blocked. The same batch's stock in other, unaffected rooms stays usable and allocatable.
 
-## 6. Identify batches present in the affected cold room
+4.2.3 `quarantine_hold` fields: `hold_id`, `batch_id`, `location_id`, `from_ts`, `to_ts`, `reason`, `decided_by`.
 
-To find which batches were inside the cold room at the end of the temperature excursion (time `T`):
+4.2.4 `batch.status` is not used to express quarantine. Under v2 its domain is only `released`, `destroyed`.
+
+4.2.5 Accepted consequence: the same batch can be simultaneously blocked in one room and sellable from another. Any query or report that summarises stock per batch must therefore resolve holds per location, not per batch. This is the cost of the finer granularity and is accepted.
+
+## 5. Identify batches present in the affected cold room
+
+To find which batches were inside the cold room at the end of the excursion (time `T`):
 
 For every combination of `batch_id` and `location_id`, sum all signed quantity values from `stock_movement` with timestamp less than or equal to `T` for that location.
-If the resulting total quantity is greater than zero, that batch was physically present in the affected location at time `T`.
+If the resulting total quantity is greater than zero, that batch was physically present in the affected location at time `T`, and gets one `quarantine_hold` row.
 
 > Note: `stock_movement.qty` is signed: positive for stock entering the location, negative for stock leaving.
 
-## 7. Keeping quarantined stock out of orders
+Expected scale of the result, per Erick: 11 holds on the small fixture, 96 holds on the full dataset, and the insulin order remains short by 40.
 
-7.1 Allocation must reject any `batch_id` with `batch.status <> 'released'`.
-7.2 The same guard is re-checked at pick time, because a batch can be quarantined after it was allocated; a pick against a no-longer-`released` batch is refused and its allocation released.
-7.3 Available stock = on-hand from `stock_movement` for `batch.status = 'released'`, minus quantities already held in `allocation`.
-7.4 Expiry is separate: it is judged on `batch.expiry_date` and belongs to the order rules. This document only requires that quarantine never re-enables an expired batch.
+## 6. Keeping quarantined stock out of orders
 
-## 8. Release from quarantine
+6.1 Allocation must exclude any `(batch_id, location_id)` pair with an active hold (`to_ts IS NULL`).
+6.2 The guard is re-checked at pick time: a batch-location can be held after the allocation was made, so a pick against a held pair is refused and its allocation released.
+6.3 Available stock = on-hand from `stock_movement`, excluding quantities under an active hold and quantities already held in `allocation`.
+6.4 Expiry is separate: it is judged on `batch.expiry_date` and belongs to the order rules. This document only requires that a hold never re-enables an expired batch.
 
-8.1 Only a quality manager may set `quarantined → released`. Warehouse and sales roles must not have that path.
-8.2 Release requires the excursion event that caused it, a recorded justification, and confirmation that the affected stock was assessed.
-8.3 v1 has no user or role table, so this is a business rule, not an enforceable constraint. It stays a rule on paper for Sprint 2 to enforce.
+## 7. Release from quarantine
 
-## 9. Audit trail (gap in v1, deferred)
+7.1 Only a quality manager may close a hold, by setting `to_ts` and recording the assessment outcome and `decided_by`. Warehouse and sales roles must not have that path.
+7.2 Closing a hold requires the assessment outcome to be linked to the excursion that opened it.
+7.3 v1 has no user or role table, so role enforcement is a business rule; database enforcement is deferred.
 
-9.1 Required: `batch.status` changes with their causing excursion, release decisions, and movements of quarantined stock.
-9.2 v1 has no audit table and no actor identity. Columns a future audit table would need: `table_name`, `record_id`, `old_value`, `new_value`, `actor_id`, `change_ts`, `reason`, `excursion_id`.
-9.3 Therefore the audit trail is a **Sprint 2 schema addition**, not a Sprint 1 implementation. Until then, `stock_movement` remains the movement history.
+## 8. Audit trail
+
+8.1 Audited events: a hold being opened, and a hold being closed. Both are written by the audit trigger, not by application code.
+8.2 Audit row fields: `table_name`, `record_id`, `old_value`, `new_value`, `actor_id`, `change_ts`, `reason`, plus the excursion reference.
+8.3 v1 has no audit table, so this is a v2 addition.
+
+## 9. Next increments, in priority order
+
+9.1 **First: excursion trigger (T-12).** Detects a confirmed excursion from `sensor_reading` and inserts the corresponding `quarantine_hold` rows per section 5. Verification: 11 holds on the small fixture, 96 on the full dataset.
+9.2 **Second: audit trigger (T-13).** Captures hold open and hold close events per section 8, with tests.
+9.3 After that: allocation and pick guards from section 6, then release path from section 7.
+9.4 Rationale for this order: the excursion trigger produces the holds that everything else consumes, so it unblocks Smit's available-stock query and Anshpreet's allocation guard. The audit trigger follows immediately because hold lifecycle changes are safety-critical and must not exist unlogged.
 
 ## 10. What this asks of Erick
 
-10.1 Sprint 1: no change to schema v1. All rules above run on existing tables.
-10.2 Please confirm, rather than add:
-- `batch.status` accepts `quarantined` and is not restricted to `released`/`destroyed`;
-- `sensor_reading` primary key is exactly `(location_id, ts)`;
-- `stock_movement.qty` is signed for both receipt and issue.
-10.3 Proposed v2 items (later, not now): audit table; `stock_balance` or `quarantine_scope` for location-level quarantine.
+10.1 Confirm `quarantine_hold` as specified in 4.2.3, including `to_ts` nullable while active.
+10.2 Confirm `batch.status` is reduced to `released`, `destroyed`, and that no constraint expects `quarantined`.
+10.3 Confirm `sensor_reading` primary key is exactly `(location_id, ts)` and `stock_movement.qty` is signed.
+10.4 No change to the rest of v1.
 
 ## 11. Basis
 
-1. Sprint 1 issue requirements: sensor key and sampling, excursion threshold with justification, quarantine scope decision, allocation guard, audit fields.
-2. Schema v1 / ER diagram: object and column names, `batch.status` domain, `sensor_reading` key, signed `stock_movement.qty`.
-3. Pharmaceutical cold-chain practice: per-product bands, sustained-excursion assessment, traceability for safety-critical status changes.
-4. Team scope: Sprint 1 documentation only; behaviour implementation in Sprint 2.
+1. Sprint 1 issue requirements: sensor key and sampling, excursion threshold with justification, quarantine scope, allocation guard, audit fields.
+2. Schema v1 / ER diagram: object and column names, `sensor_reading` key, signed `stock_movement.qty`.
+3. Erick's design note on the seeded data (cold room 2, 14 March 03:05–06:55; batches 511, 216, 1470 moved stock to cold room 1 on 4–8 March) and the resulting `quarantine_hold` table.
+4. Pharmaceutical cold-chain practice: per-product bands, sustained-excursion assessment, traceability for safety-critical status changes.
