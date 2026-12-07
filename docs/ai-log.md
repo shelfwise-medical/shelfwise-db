@@ -225,13 +225,51 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Follow-up — 7 December 2026:** After pulling the room-level quarantine update to `queries/first-query.sql`, I synchronized the SQL in `interface/metadata.yml`. I generated a fresh small schema-v2 database in a temporary directory, confirmed the three planted shortages still matched, and inserted a temporary open hold to verify that the held batch-location quantity was excluded. The metadata SQL now matches the query source.
 
+### Entry 007 — Independent interface verification and Windows cleanup failure
+
+**Date:** 7 December 2026
+**Member:** Leviscus Njeru
+**AI tool:** ChatGPT
+**Task:** Review PR #55 before merge and independently check the merged integration.
+
+**What AI produced:** Temporary-checkout Python verification scripts for the current main and Ian's Datasette PR, intended to avoid changing the working database.
+
+**What was wrong, uncertain or incomplete:** The interface smoke-test script passed the functional checks but failed to remove its temporary database on Windows with `PermissionError: [WinError 32]`. A file handle was still open at cleanup. The process did not exit cleanly, so it would be incorrect to claim the entire script passed.
+
+**What I accepted, corrected or rejected:** I distinguished the functional results from the cleanup failure; accepted the three observed interface checks, not a clean script exit. The temporary-file cleanup needs explicit connection/process closure before deletion in a future version. PR #55 was merged after the tested revision was confirmed unchanged.
+
+**How I verified the result:** Executed the scripts locally. At `68c830e`, the supplied output contained 16 PASS checks, plus observations on atomic picking, reservation coverage and an invalid expiry CHECK. At PR head `0c8c5d4`, Datasette root and canned query both returned HTTP 200 and JSON equaled direct SQL: (7, 50), (2, 32), (8, 20). Cleanup failed after those checks. The review did not demonstrate automatic excursion-trigger-generated holds.
+
+**Evidence:** [PR #55](https://github.com/shelfwise-medical/shelfwise-db/pull/55), [Issue #34 review comment](https://github.com/shelfwise-medical/shelfwise-db/issues/34), [Sprint 2 evidence review](meetings/2026-12-07.md).
+
+**Lesson:** A test harness can fail independently of the functionality it tests. Report the exact observed result, its limits and any harness failure rather than collapsing everything into a single success claim.
+
+### Entry 008 — Collaborative SQLite adaptation and regression testing
+
+**Date:** 7 December 2026
+**Member:** Leviscus Njeru
+**AI tool:** ChatGPT
+**Task:** Move beyond repeated review comments by helping Chengpu, Erick and Anshpreet resolve focused integration defects.
+
+**What AI produced:** A candidate SQLite adaptation of Chengpu’s cold-chain design using schema v2, a disposable fixture/seeded replay test, and a separate date/time and standalone negative-stock replay correction with regression tests.
+
+**What was uncertain or incomplete:** A syntactically plausible trigger was not sufficient proof of continuous excursions or the expected shortage. Installing triggers on a populated database would not replay existing readings. Changing the normal baseline could invalidate the generator answer key and earlier performance comparisons. Role-field checks do not authenticate the caller. The date CHECKs originally allowed invalid text through SQL NULL semantics; the standalone trigger lacked the canonical replay guard.
+
+**What I accepted, corrected or rejected:** I kept the original baseline unchanged and tested an explicit replay on disposable copies. I used separate PRs rather than modifying Chengpu’s branch directly or presenting the work as already merged. I preserved existing tables, policy and contribution ownership. The narrower date/replay correction targets main, with both owners invited to review. I did not treat the combined count of checks as proof of full-system acceptance.
+
+**How I verified:** SQLite 3.53.1: `uv run python integrity/test_cold_chain.py --seeded` returned 31/31 PASS, including 11/96 holds and 40-unit insulin shortage on both datasets. `uv run python integrity/test_integrity_corrections.py` returned 100/100 PASS. Small generation and two ingestion runs succeeded with unchanged shortages, zero rejected rows and zero FK problems. Full regression of the second PR and combined integration still need testing.
+
+**Evidence:** [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56), [cold-chain receipt](https://github.com/shelfwise-medical/shelfwise-db/blob/29553b7a2833b14c29435843f80834d9f9ba81b4/integrity/tests-cold-chain.out), [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [integrity receipt](https://github.com/shelfwise-medical/shelfwise-db/blob/2358cf833461521806f90b4f51b577a0849af5e8/integrity/tests-integrity-corrections.out).
+
+**Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
 
 | Member | Workstream | AI-log entry |
 |---|---|---|
-| Leviscus Njeru | Coordination and documentation | Entry 001 |
+| Leviscus Njeru | Coordination and documentation | Entries 001, 007, 008 |
 | Erick Liebisch | Schema and constraints | Pending |
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Pending |
