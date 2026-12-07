@@ -23,7 +23,7 @@ uv run python generator/generate.py --full
 ## Start Datasette
 
 ```powershell
-uv run datasette shelfwise.db --host 127.0.0.1 --port 8001
+uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001
 ```
 
 Open:
@@ -31,6 +31,10 @@ Open:
 - `http://127.0.0.1:8001/` - Datasette database index
 - `http://127.0.0.1:8001/shelfwise` - ShelfWise database
 - `http://127.0.0.1:8001/shelfwise/product` - example table
+- `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16` - canned shortage query
+
+The screenshot for the verified small-dataset result is at
+[`evidence/T-18-shortage-list.png`](evidence/T-18-shortage-list.png).
 
 Stop the server with `Ctrl+C`.
 
@@ -55,5 +59,6 @@ HTTP 200 for the root page, and JSON API requests successfully opened every tabl
 | `order_line` | accessible |
 | `allocation` | accessible |
 
-No interface views are implemented at this stage. Sprint 2 will replace the
-generic table pages with the agreed canned queries in `views.md`.
+The first Sprint 2 canned view is implemented in `metadata.yml` as
+`shortage_list`. `views.md` remains the proposal and presentation index for
+additional demo views.
