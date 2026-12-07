@@ -54,6 +54,12 @@ Nothing else is built on a rule that is still open. Each decision is recorded as
 | T-25 | Docs | Roberto | **Weekly review:** check every merged package against its acceptance line | Review notes posted in each Sprint 2 issue before the Monday meeting | Sun 6 Dec |
 | T-26 | Docs | Everyone | **Setup checkboxes:** Ian, Chanbopha and Chengpu tick the box in their `team/*.md` | All 8 boxes ticked | Thu 3 Dec |
 
-## Sprint 3 and final sprint (to be detailed on Monday 7 December)
+## Sprint 2 close-out (7 December)
+
+See the [evidence review](meetings/2026-12-07.md) for package-level outcomes and outstanding work. Original acceptance criteria and planned dates above are preserved. Incomplete work carries into Sprint 3; no unresolved package is treated as accepted solely because the sprint period ended.
+
+[PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) (T-04/T-12/T-13, 31 checks) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (T-06/T-10, 100 checks) are tested review candidates, not accepted work packages. Roberto has received the detailed planning handover; refinement with the pod leads remains pending.
+
+## Sprint 3 and final sprint (planned priorities; team confirmation pending)
 
 Already planned, from [requirements.md](requirements.md): the index proof (before/after plan and timing), the injection self-test, the parameterized interface (`app.py` or Datasette), recovery from a corrupt or missing row, the nightly export, `docs/report.md` (Projektbericht), the fallback video, `Reflections/ref07.md` in each portfolio, and two rehearsals.

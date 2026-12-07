@@ -63,6 +63,8 @@ Back to the [README](../README.md)
 - Every trigger and constraint has a test that shows it rejecting bad data, with the exact error committed.
 - `docs/team.md`, `docs/charter.md`, `docs/requirements.md`, `docs/backlog.md` and `docs/ai-log.md` are merged.
 
+**Sprint 2 outcome (7 December):** reporting period closed with carry-over; full definition of done not met. See the [Sprint 2 evidence review](meetings/2026-12-07.md) for independent tests, issue statuses and proposed integration priorities.
+
 ## Sprint 3: It is measured (Mon 7 Dec → Mon 14 Dec)
 
 **Goal:** every decision has a number behind it, and the story's incident can be replayed in the demo.

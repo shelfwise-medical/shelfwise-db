@@ -63,7 +63,7 @@ This table records contributions visible in the repository as of 3 December 2026
 
 Every member must be able to identify a real contribution they built, tested, reviewed, debugged or presented, with supporting evidence. The final live-demonstration speaking roles will be coordinated through Ian's `docs/demo-plan.md` (T-19).
 
-**Presentation assignments:** Pending. No individual speaking segment is represented as confirmed.
+**Presentation assignments:** [Demo plan v0](demo-plan.md) merged in PR #55 with proposed speaking segments for all eight members. Final assignments and rehearsal acceptance remain pending.
 
 ## 5. Team confirmation
 
@@ -75,3 +75,18 @@ Before T-20 is marked Done:
 - This document is merged through a PR.
 
 **Confirmation status:** Team-wide agreement confirmed by the project coordinator on 3 December 2026. Individual technical contributions will continue to be updated as new PRs and evidence are merged. Final presentation assignments remain pending.
+
+## Sprint 2 contribution evidence — 7 December 2026
+
+This dated update supersedes earlier pending-status descriptions in the contribution table; it does not claim final acceptance. See the [Sprint 2 review](meetings/2026-12-07.md) for evidence and limitations.
+
+| Member | Additional contribution / evidence |
+|---|---|
+| Leviscus | [PR #50](https://github.com/shelfwise-medical/shelfwise-db/pull/50), [PR #51](https://github.com/shelfwise-medical/shelfwise-db/pull/51), independent verification, PR #16 review, issue #30/#34 evidence comments, board reconciliation; collaborative [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (131 checks across separate candidates, awaiting review); private Sprint 3 planning handover to Roberto |
+| Erick | [Schema v2 #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39), [room-level decision #43](https://github.com/shelfwise-medical/shelfwise-db/pull/43); focused date correction and tests proposed in PR #57; broader constraint suite pending |
+| Roberto | [Schema-v2 adaptation #41](https://github.com/shelfwise-medical/shelfwise-db/pull/41), [AI log #42](https://github.com/shelfwise-medical/shelfwise-db/pull/42); weekly review pending |
+| Anshpreet | [Negative-stock trigger #53](https://github.com/shelfwise-medical/shelfwise-db/pull/53), [status trigger #54](https://github.com/shelfwise-medical/shelfwise-db/pull/54); independent targeted tests passed |
+| Chengpu | [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16) revised policy and proposed triggers; SQLite adaptation proposed in PR #56 and locally verified; Chengpu remains owner; review and operational integration pending |
+| Smit | [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47), [baseline #48](https://github.com/shelfwise-medical/shelfwise-db/pull/48), [room-level filter #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52); independent manual-hold and answer-key checks passed |
+| Chanbopha | [Prediction #35](https://github.com/shelfwise-medical/shelfwise-db/pull/35), [preliminary benchmark #49](https://github.com/shelfwise-medical/shelfwise-db/pull/49); final equivalent comparison pending |
+| Ian | [PR #55](https://github.com/shelfwise-medical/shelfwise-db/pull/55): canned query, demo plan v0, AI log; independent HTTP and JSON checks passed |
