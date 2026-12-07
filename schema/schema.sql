@@ -234,3 +234,17 @@ BEGIN
          WHERE batch_id = NEW.batch_id
            AND location_id = NEW.location_id) + NEW.qty < 0;
 END;
+
+-- T-11: only the order status steps listed in order_status_transition are allowed
+-- (integrity/order-rules.md section 1). shipped and cancelled have no outgoing pair,
+-- so an order can never leave them.
+CREATE TRIGGER trg_order_status_transition
+BEFORE UPDATE OF status ON customer_order
+WHEN OLD.status <> NEW.status
+BEGIN
+  SELECT RAISE(ABORT, 'Invalid order status transition')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM order_status_transition
+    WHERE from_status = OLD.status AND to_status = NEW.status
+  );
+END;
