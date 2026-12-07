@@ -66,3 +66,36 @@ CREATE OR REPLACE TRIGGER trg_sensor_excursion
 AFTER INSERT ON sensor_reading
 FOR EACH ROW
 EXECUTE FUNCTION detect_cold_excursion();
+
+-- T‑13 audit table for quarantine hold lifecycle
+CREATE TABLE IF NOT EXISTS quarantine_audit (
+    audit_id BIGSERIAL PRIMARY KEY,
+    hold_id BIGINT NOT NULL,
+    action TEXT NOT NULL, -- 'INSERT', 'UPDATE'
+    old_to_ts TIMESTAMPTZ,
+    new_to_ts TIMESTAMPTZ,
+    reason TEXT,
+    actor_id TEXT,
+    change_ts TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Audit function
+CREATE OR REPLACE FUNCTION audit_quarantine_hold()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO quarantine_audit (hold_id, action, old_to_ts, new_to_ts, reason, actor_id)
+        VALUES (NEW.hold_id, 'INSERT', NULL, NEW.to_ts, NEW.reason, NEW.decided_by);
+    ELSIF TG_OP = 'UPDATE' THEN
+        INSERT INTO quarantine_audit (hold_id, action, old_to_ts, new_to_ts, reason, actor_id)
+        VALUES (NEW.hold_id, 'UPDATE', OLD.to_ts, NEW.to_ts, NEW.reason, NEW.decided_by);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger on quarantine_hold
+CREATE OR REPLACE TRIGGER trg_quarantine_audit
+AFTER INSERT OR UPDATE ON quarantine_hold
+FOR EACH ROW
+EXECUTE FUNCTION audit_quarantine_hold();
