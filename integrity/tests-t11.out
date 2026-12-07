@@ -1,0 +1,4 @@
+﻿Using order 12 (status created)
+OK, created -> shipped rejected: Invalid order status transition
+OK, created -> allocated accepted
+OK, allocated -> created rejected: Invalid order status transition
