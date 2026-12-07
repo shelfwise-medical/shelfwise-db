@@ -52,7 +52,7 @@ The remaining duplication concern is administrative: we should designate `docs/b
 
 **Outcome:** AI recommendation corrected following source verification. At the time of this entry (3 December 2026), PR #35 was still awaiting review and merge.
 
-**Follow-up — 4 December 2026:** PR #35 was reviewed and merged. The benchmark plan was moved to `docs/benchmarks/benchmark_plan.md`, establishing the required documentation location without maintaining a duplicate plan. The numerical predictions were accepted as pre-measurement estimates; actual benchmark measurements remain pending under T-17.
+**Follow-up — 4 December 2026:** PR #35 was reviewed and merged. The benchmark plan is at `docs/benchmarks/Plan&Report/benchmark_plan.md`, establishing the required documentation location without maintaining a duplicate plan. The numerical predictions were accepted as pre-measurement estimates; actual benchmark measurements were still pending under T-17 at that time.
 
 **Verification evidence:**
 
@@ -140,7 +140,7 @@ The initial draft of `docs/decision-record.md` updated the Sprint 1 close-out ta
 
 **What I accepted, corrected or rejected:**
 
-I resolved the `docs/decision-record.md` conflict cleanly on GitHub, keeping both Decision B (`T-02`) and `main`'s Decision C reference. I accepted the updated `first-query.sql` and `definitions.md` changes, ran the fixed benchmark script locally on the full dataset, and recorded the measured baseline (`236.078 ms` median) in `docs/benchmarks/first-query-baseline.md`.
+I resolved the `docs/decision-record.md` conflict cleanly on GitHub, keeping both Decision B (`T-02`) and `main`'s Decision C reference. I accepted the updated `first-query.sql` and `definitions.md` changes, ran the fixed benchmark script locally on the full dataset, and recorded the measured baseline (`236.078 ms` median) in `docs/benchmarks/Plan&Report/first-query-baseline.md`.
 
 **How I verified the result:**
 
@@ -151,7 +151,7 @@ I ran `py generator/generate.py` (small dataset, seed 42) and executed `queries/
 - [`queries/first-query.sql`](../queries/first-query.sql)
 - [`queries/definitions.md`](../queries/definitions.md)
 - [`docs/decision-record.md`](decision-record.md)
-- [`docs/benchmarks/first-query-baseline.md`](benchmarks/Plan%26Report/first-query-baseline.md)
+- [`docs/benchmarks/Plan&Report/first-query-baseline.md`](benchmarks/Plan%26Report/first-query-baseline.md)
 
 **Lesson learned:** Always pull `origin/main` right before editing shared tracking files (`docs/decision-record.md`, `docs/ai-log.md`), and inspect `EXPLAIN QUERY PLAN` on `--full` scale before designing indexes so every index targets a verified table scan or temp B-tree.
 ### Entry 005: Challenging Benchmark Predictions and Operational Trade-offs
@@ -190,6 +190,41 @@ I completed five benchmark executions, each containing five interleaved measured
 - [Query equivalence evidence](benchmarks/Evidence/benchmark_query_evidence.txt)
 
 **Lesson learned:** AI predictions must be justified and verified through measurements before making a database design decision. Faster reads and acceptable bulk-write overhead do not automatically guarantee that sales and stock-control workflows will be unaffected under concurrent use.
+
+### Entry 006 — Canned Datasette query and demo-plan structure
+
+**Date:** 6 December 2026
+**Member:** Ian Okach
+**AI tool:** GitHub Copilot (VS Code)
+**Task:** T-18 and T-19 — add the shortage list to Datasette and prepare the Module 7 presentation plan.
+
+**What AI produced:**
+
+Copilot proposed a `databases.shelfwise.queries` entry in `interface/metadata.yml` containing the shortage SQL and a `docs/demo-plan.md` with timed speaking segments for all eight team members.
+
+**What was wrong, uncertain or incomplete:**
+
+The proposal was not yet enough evidence that Datasette would load the metadata or execute the canned query. It also needed the repository's actual start command and parameter conventions checked rather than assumed.
+
+**What I accepted, corrected or rejected:**
+
+I kept the SQL structure aligned with `queries/first-query.sql`, retained the `:as_of_date` default and divided the presentation into the Module 7 segments required by the backlog. I accepted the interface configuration after starting Datasette and confirming the shortage endpoint and HTTP response.
+
+**How I verified the result:**
+
+I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001`, confirmed HTTP 200 for both the root and canned-query pages, and fetched the JSON response for `as_of_date=2026-03-16`. The result contained 3 rows: products 7 (shortage 50), 2 (shortage 32) and 8 (shortage 20). I also saved the rendered Datasette page as a screenshot.
+
+**Evidence links:**
+
+- [Interface setup](../interface/README.md)
+- [First shortage query](../queries/first-query.sql)
+- [Demo plan](demo-plan.md)
+- [T-18 Datasette screenshot](../interface/evidence/T-18-shortage-list.png)
+
+**Lesson learned:** AI-generated configuration and presentation text must be compared with executable project evidence; a configuration draft is not complete until it starts successfully and returns the verified result.
+
+**Follow-up — 7 December 2026:** After pulling the room-level quarantine update to `queries/first-query.sql`, I synchronized the SQL in `interface/metadata.yml`. I generated a fresh small schema-v2 database in a temporary directory, confirmed the three planted shortages still matched, and inserted a temporary open hold to verify that the held batch-location quantity was excluded. The metadata SQL now matches the query source.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -203,7 +238,7 @@ Each member should contribute at least one genuine example from their own projec
 | Chengpu Li | Cold-chain integrity | Pending |
 | Smit Vekariya | Queries and indexes | Entry 004 |
 | Chanbopha Rin | Benchmarking | Entry 005 |
-| Ian Okach | Interface and demonstration | Pending |
+| Ian Okach | Interface and demonstration | Entry 006 |
 
 **Target:** Monday, 7 December 2026.
 
