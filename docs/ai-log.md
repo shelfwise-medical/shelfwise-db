@@ -1,0 +1,268 @@
+# ShelfWise Medical — AI Assistance and Verification Log
+
+**Module 7 — Final Database Project**
+**Work package:** T-22 · [Issue #27](https://github.com/shelfwise-medical/shelfwise-db/issues/27)
+**Started:** 3 December 2026
+**Coordinator:** Leviscus Njeru
+
+[Project home](../README.md) · [Requirements](requirements.md) · [Team responsibilities](team.md)
+
+## 1. Purpose
+
+This log documents how the team uses AI tools during the project and, more importantly, how we evaluate their suggestions.
+
+AI-generated material is treated as a proposal, not as verified evidence. Each entry should identify:
+
+1. The task and AI tool used.
+2. What the AI produced or recommended.
+3. What was incorrect, incomplete or uncertain.
+4. What the team accepted, corrected or rejected.
+5. The evidence used to verify the final decision.
+
+Only actual AI interactions and verification activities should be recorded. Team members remain responsible for their own contributions.
+
+## 2. Recorded AI interactions
+
+### Entry 001 — Benchmark documentation review
+
+**Date:** 3 December 2026
+**Member:** Leviscus Njeru
+**AI tool:** ChatGPT
+**Task:** Review Sprint 2 repository progress and Chanbopha's PR #35 against the course requirements.
+
+**What AI produced:**
+
+ChatGPT identified a possible documentation-maintenance concern: PR #35 introduced a benchmark plan under `docs/benchmarks/`, while the existing plan remained at `docs/benchmark.md`. It recommended establishing one canonical source before merging.
+
+**What was challenged:**
+
+The review risked treating the new directory as an obstacle to accepting Chanbopha's valid contribution without first giving sufficient weight to the professor's explicit evidence checklist.
+
+**Human verification:**
+
+I checked the official Module 7 workbook and identified its requirement for benchmark evidence under `docs/benchmarks/`.
+
+I also examined the actual PR changes, including the numerical prediction and the existing benchmark plan.
+
+**Correction and decision:**
+
+I rejected any implication that Chanbopha's chosen directory was incorrect. The professor's guidance takes precedence over our earlier repository layout.
+
+The remaining duplication concern is administrative: we should designate `docs/benchmarks/` as the canonical location and update references to the older plan as appropriate.
+
+**Outcome:** AI recommendation corrected following source verification. At the time of this entry (3 December 2026), PR #35 was still awaiting review and merge.
+
+**Follow-up — 4 December 2026:** PR #35 was reviewed and merged. The benchmark plan is at `docs/benchmarks/Plan&Report/benchmark_plan.md`, establishing the required documentation location without maintaining a duplicate plan. The numerical predictions were accepted as pre-measurement estimates; actual benchmark measurements were still pending under T-17 at that time.
+
+**Verification evidence:**
+
+- [Official Module 7 project brief](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/07-final-project-studio.md)
+- [PR #35 — Chanbopha's benchmark prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
+- [Benchmark plan](benchmarks/Plan%26Report/benchmark_plan.md)
+
+**Lesson:** A plausible AI recommendation about repository organization must be checked against the instructor's requirements before it influences acceptance decisions.
+
+### Entry 002: Generator INSERTs that broke on schema v2
+
+**Date:** 3 December 2026
+**Member:** Roberto Navia Guillen
+**AI tool:** Claude (Claude Code)
+**Task:** Write the data generator (T-00, T-07) and adapt it to schema v2 (T-09).
+
+**What AI produced:**
+
+The generator code loaded every table with positional inserts, for example `INSERT INTO customer_order VALUES (?, ?, ?, ?)`, without naming the columns. It worked on schema v1 and passed all its own checks.
+
+**What was wrong, uncertain or incomplete:**
+
+A positional insert depends on the exact number and order of the table's columns. When Erick added four columns to `customer_order` in schema v2 (PR #39), the generator stopped working. The AI's checks could not catch this, because they only ran against schema v1. Erick found it while testing his schema and told me in the group chat.
+
+**What I accepted, corrected or rejected:**
+
+I rejected positional inserts. Every INSERT in the generator now names its columns, built from the same column list as the raw CSV files. I applied this to all ten tables, not only `customer_order`, so the next new column cannot break the generator the same way. I also used Erick's notes to add the cancellation data (`cancelled_at`, `cancelled_by`, `cancel_reason`) that schema v2 expects for cancelled orders.
+
+**How I verified the result:**
+
+I ran the generator on schema v2, small and full: all internal checks PASS and the answer keys are unchanged (product 2 short by 32, product 7 by 50, product 8 by 20). Only `customer_order.csv` changed; the other nine raw files are byte-identical to the previous version. `ingest/check.py` shows a second load with 0 inserted, 0 updated and 0 rejected rows, and an ingested database equal to the generator's database.
+
+**Evidence links:**
+
+- [PR #41: generator and ingest.py on schema v2](https://github.com/shelfwise-medical/shelfwise-db/pull/41)
+- [Schema v2 notes, "Effect on teammates"](../schema/notes.md)
+- [Generator evidence on schema v2 (small)](../generator/evidence/seed42-small-2026-12-03-v2.txt) · [(full)](../generator/evidence/seed42-full-2026-12-03-v2.txt)
+- [Ingestion evidence on schema v2 (small)](../ingest/evidence/seed42-small-2026-12-03-v2.txt) · [(full)](../ingest/evidence/seed42-full-2026-12-03-v2.txt)
+
+**Lesson learned:** Code that passes its own checks can still break when another part of the system changes. Name the columns in every INSERT, and test against the teammates' newest version, not only against your own.
+
+### Entry 003: Spanish column names in an AI-written query
+
+**Date:** 3 December 2026
+**Member:** Roberto Navia Guillen
+**AI tool:** Claude (Claude Code)
+**Task:** Explore the generated data in Datasette and run the shortage query by hand.
+
+**What AI produced:**
+
+A correct shortage query, but with Spanish column aliases (`pedido`, `disponible`, `faltan`), because I was talking to the AI in Spanish.
+
+**What was wrong, uncertain or incomplete:**
+
+The project language is English. The query was only used in Datasette and was never committed, but the same mistake in a committed file would break the consistency of the repository and the presentation.
+
+**What I accepted, corrected or rejected:**
+
+I rejected the Spanish aliases and asked for the query in English (`ordered`, `available`, `missing`). I set the rule that everything in the project (code, SQL, column names, documents) is in English, and Spanish is only for explanations to me.
+
+**How I verified the result:**
+
+The English query returns the same three products as the generator's answer key (32, 50 and 20 missing). I had the repository searched for Spanish words (`pedido`, `disponible`, `faltan`, `lote`, `cantidad`, `producto`): no matches.
+
+**Evidence links:**
+
+- [Generator answer key (small dataset)](../generator/evidence/seed42-small-2026-12-03-v2.txt)
+
+**Lesson learned:** The language I use with the AI leaks into what it produces. Every output that may end up in the project has to be checked for language as well as for correctness.
+
+### Entry 004 — Aligning safe-stock rules and diagnosing first-query baseline bottlenecks
+
+**Date:** 5 December 2026
+**Member:** Smit Vekariya
+**AI tool:** Gemini
+**Task:** T-02, T-14, and T-15 (Sprint 2 — Queries & indexes)
+
+**What AI produced:**
+
+Updated `queries/first-query.sql` and `queries/definitions.md` to enforce strict expiry eligibility (`expiry_date > :as_of_date`, Decision B) and count only `customer_order.status = 'allocated'` as reserved stock (Decision A). Also generated a Python `sqlite3` benchmark script to capture `EXPLAIN QUERY PLAN` and 5 timed runs (after 1 warm-up) on `generate.py --full`, plus candidate covering indexes for T-17.
+
+**What was wrong, uncertain or incomplete:**
+
+The initial draft of `docs/decision-record.md` updated the Sprint 1 close-out table on a branch behind `origin/main`, causing a merge conflict with `main`'s Decision C update. In addition, the first PowerShell command had an escaped quote (`\"`) syntax error inside a Python here-string before it was corrected and executed.
+
+**What I accepted, corrected or rejected:**
+
+I resolved the `docs/decision-record.md` conflict cleanly on GitHub, keeping both Decision B (`T-02`) and `main`'s Decision C reference. I accepted the updated `first-query.sql` and `definitions.md` changes, ran the fixed benchmark script locally on the full dataset, and recorded the measured baseline (`236.078 ms` median) in `docs/benchmarks/Plan&Report/first-query-baseline.md`.
+
+**How I verified the result:**
+
+I ran `py generator/generate.py` (small dataset, seed 42) and executed `queries/first-query.sql` with both `NULL` and `'2026-03-16'`, confirming exact agreement with the planted shortage key `[(7, 50), (2, 32), (8, 20)]`. I then ran `py generator/generate.py --full` (`117,993` stock movements, `14,755` order lines) and verified that all 11 shortage rows match `[(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]` while capturing `EXPLAIN QUERY PLAN` and 5 timings (`215.512 ms`–`307.855 ms`, median `236.078 ms`).
+
+**Evidence links:**
+
+- [`queries/first-query.sql`](../queries/first-query.sql)
+- [`queries/definitions.md`](../queries/definitions.md)
+- [`docs/decision-record.md`](decision-record.md)
+- [`docs/benchmarks/Plan&Report/first-query-baseline.md`](benchmarks/Plan%26Report/first-query-baseline.md)
+
+**Lesson learned:** Always pull `origin/main` right before editing shared tracking files (`docs/decision-record.md`, `docs/ai-log.md`), and inspect `EXPLAIN QUERY PLAN` on `--full` scale before designing indexes so every index targets a verified table scan or temp B-tree.
+### Entry 005: Challenging Benchmark Predictions and Operational Trade-offs
+
+**Date:** 3 December 2026
+**Member:** Chanbopha Rin
+**AI tool:** ChatGPT
+**Task:** T-16, T-17 and T-22 (Sprint 2 — Benchmarking)
+
+**What AI produced:**
+
+ChatGPT proposed numerical predictions for Design B relative to Design A: 50% read time, 120% write time and 105% storage. It recommended testing whether a trigger-maintained stock summary could improve shortage-query performance while retaining the stock movement ledger.
+
+**What was wrong, uncertain or incomplete:**
+
+I questioned the reasoning behind the predicted percentages because they were estimates, not measured results. I also asked whether the additional trigger updates could delay sales or stock controllers, particularly when recording individual sales or bulk incoming and outgoing stock movements. The initial explanation did not sufficiently distinguish the extra cost of a stock movement from the response time of the entire sales workflow or possible SQLite write-lock contention.
+
+**What I accepted, corrected or rejected:**
+
+I accepted the numerical predictions as pre-measurement hypotheses, not guaranteed improvements. I clarified that Design B updates the stock summary when a stock movement is recorded, rather than for every item in its quantity. I rejected the assumption that a 20% increase in benchmark write time automatically means a 20% delay in the sales process. Concurrent writes may still have to wait for SQLite's write lock, so the operational impact cannot be guaranteed without further testing.
+
+**How I verified the result:**
+
+I implemented and tested both designs on the full dataset containing 117,993 stock movements. Stock verification returned 1,547 matching batch-location groups with no differences, and both shortage queries returned the same 11 rows. The trigger tests passed for receipts, outgoing stock, duplicate receipts and transaction rollback.
+
+I completed five benchmark executions, each containing five interleaved measured runs per design. In the second execution, median read time decreased from 185.204 ms to 4.358 ms (97.65% reduction), while median write time for 10,000 movements increased from 67.458 ms to 83.303 ms (23.49% increase). Allocated storage increased by 0.31%. These measurements support the expected trade-off, but do not establish end-to-end sales latency or concurrent-user performance. The results remain preliminary until location-level quarantine and expiry boundary correctness are verified.
+
+**Evidence links:**
+
+- [PR #35  T-16 numerical prediction](https://github.com/shelfwise-medical/shelfwise-db/pull/35)
+- [PR #49  T-17 preliminary benchmark](https://github.com/shelfwise-medical/shelfwise-db/pull/49)
+- [Benchmark report](benchmarks/Plan%26Report/benchmark_report.md)
+- [Second benchmark execution](benchmarks/Evidence/benchmark_2nd_Run_results.txt)
+- [Stock verification](benchmarks/Evidence/benchmark_verification.txt)
+- [Trigger test evidence](benchmarks/Evidence/benchmark_trigger_evidence.txt)
+- [Query equivalence evidence](benchmarks/Evidence/benchmark_query_evidence.txt)
+
+**Lesson learned:** AI predictions must be justified and verified through measurements before making a database design decision. Faster reads and acceptable bulk-write overhead do not automatically guarantee that sales and stock-control workflows will be unaffected under concurrent use.
+
+### Entry 006 — Canned Datasette query and demo-plan structure
+
+**Date:** 6 December 2026
+**Member:** Ian Okach
+**AI tool:** GitHub Copilot (VS Code)
+**Task:** T-18 and T-19 — add the shortage list to Datasette and prepare the Module 7 presentation plan.
+
+**What AI produced:**
+
+Copilot proposed a `databases.shelfwise.queries` entry in `interface/metadata.yml` containing the shortage SQL and a `docs/demo-plan.md` with timed speaking segments for all eight team members.
+
+**What was wrong, uncertain or incomplete:**
+
+The proposal was not yet enough evidence that Datasette would load the metadata or execute the canned query. It also needed the repository's actual start command and parameter conventions checked rather than assumed.
+
+**What I accepted, corrected or rejected:**
+
+I kept the SQL structure aligned with `queries/first-query.sql`, retained the `:as_of_date` default and divided the presentation into the Module 7 segments required by the backlog. I accepted the interface configuration after starting Datasette and confirming the shortage endpoint and HTTP response.
+
+**How I verified the result:**
+
+I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001`, confirmed HTTP 200 for both the root and canned-query pages, and fetched the JSON response for `as_of_date=2026-03-16`. The result contained 3 rows: products 7 (shortage 50), 2 (shortage 32) and 8 (shortage 20). I also saved the rendered Datasette page as a screenshot.
+
+**Evidence links:**
+
+- [Interface setup](../interface/README.md)
+- [First shortage query](../queries/first-query.sql)
+- [Demo plan](demo-plan.md)
+- [T-18 Datasette screenshot](../interface/evidence/T-18-shortage-list.png)
+
+**Lesson learned:** AI-generated configuration and presentation text must be compared with executable project evidence; a configuration draft is not complete until it starts successfully and returns the verified result.
+
+**Follow-up — 7 December 2026:** After pulling the room-level quarantine update to `queries/first-query.sql`, I synchronized the SQL in `interface/metadata.yml`. I generated a fresh small schema-v2 database in a temporary directory, confirmed the three planted shortages still matched, and inserted a temporary open hold to verify that the held batch-location quantity was excluded. The metadata SQL now matches the query source.
+
+## 3. Team contributions — awaiting individual entries
+
+Each member should contribute at least one genuine example from their own project work.
+
+| Member | Workstream | AI-log entry |
+|---|---|---|
+| Leviscus Njeru | Coordination and documentation | Entry 001 |
+| Erick Liebisch | Schema and constraints | Pending |
+| Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
+| Anshpreet Singh | Order and stock integrity | Pending |
+| Chengpu Li | Cold-chain integrity | Pending |
+| Smit Vekariya | Queries and indexes | Entry 004 |
+| Chanbopha Rin | Benchmarking | Entry 005 |
+| Ian Okach | Interface and demonstration | Entry 006 |
+
+**Target:** Monday, 7 December 2026.
+
+## 4. Template for additional entries
+
+### Entry NNN — Short descriptive title
+
+**Date:**
+**Member:**
+**AI tool:**
+**Task:**
+
+**What AI produced:**
+
+**What was wrong, uncertain or incomplete:**
+
+**What I accepted, corrected or rejected:**
+
+**How I verified the result:**
+
+**Evidence links:**
+
+**Lesson learned:**
+
+---
+
+**Completion rule:** An AI entry is accepted only when it describes an actual interaction and a real verification action. Do not invent mistakes, test results or conversations to fill the log.

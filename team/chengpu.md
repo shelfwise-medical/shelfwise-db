@@ -6,6 +6,19 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (tables), Roberto (sensor readings and the excursion in the data), Anshpreet (a quarantined batch can never be allocated).
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-26 | Tick the setup checkbox below (Step 0) | Merged | Thu 3 Dec |
+| T-04 | **Decision D with Erick:** update PR #16 to the schema v1 table names, describe the rules as *proposed*, agree threshold, minimum duration and release with Erick, then merge | PR #16 merged; row in `docs/decision-record.md` marked *agreed* | Fri 4 Dec |
+| T-03 | **Decision C with Erick:** whole batch or only the stock in the affected room (see Erick's file) | Row marked *agreed* | Fri 4 Dec |
+| T-12 | **Excursion trigger:** an `INSERT` into `sensor_reading` outside the agreed range quarantines the affected stock | On the generated data: 11 batches quarantined (small), 96 (full); the Monday insulin order becomes short by 40 | Mon 7 Dec |
+| T-13 | **Audit trail:** every batch status change writes an audit row (old, new, who, when) | Test: quarantine and release each leave one audit row | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -20,7 +33,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [X] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 Sprint 1 is about **rules on paper**. Write `integrity/cold-chain-rules.md` with:
 

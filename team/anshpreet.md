@@ -6,6 +6,17 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (your rules run on his tables), Chengpu (the same trigger style), Smit (allocations feed the first query).
 
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-01 | **Record decision A** (already agreed with Smit): only `allocated` orders reserve stock; `allocated → picked` writes the pick movements in the same transaction. The generator v1.1 already follows it | Row in `docs/decision-record.md` marked *agreed*, with the names of Smit, Roberto and Erick | Thu 3 Dec |
+| T-10 | **No negative stock:** `BEFORE INSERT` trigger on `stock_movement` that rejects a pick larger than the stock of that batch in that location (option B of your rules) | Test with the trigger's error committed; the generated data still loads (the generator checks that no movement goes below zero in time order) | Sun 6 Dec |
+| T-11 | **Status transitions:** trigger that only allows the transitions in `integrity/order-rules.md` | Test: `created → shipped` rejected, `created → allocated` accepted | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -17,15 +28,15 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    ```
 3. Install [uv](https://docs.astral.sh/uv/) if you don't have it (same tool as in our portfolios).
 4. **Your first commit:** tick the checkbox below in *this* file, commit it from your own account, push your branch and open a pull request. This proves your access works and starts your commit history.
-   - [ ] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
+   - [x] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 Sprint 1 is about **rules on paper**, so the schema can support them. Write `integrity/order-rules.md` with:
 
 1. **The allowed status transitions:** `created → allocated → picked → packed → shipped`. Which jumps are forbidden (e.g. `created → shipped`)? Can an order be cancelled, and from which states?
-2. **What "allocated" means:** stock from specific batches is reserved for an order line. Which batches may be allocated (released, not expired), and in which order (FEFO: first expired, first out)?
+2. **What "allocated" means:** stock from specific batches is reserved for an order line. Which batches may be allocated (released, not expired), and in which order (FEFO: first expiring, first out)?
 3. **Negative stock:** how will we stop it? A `CHECK` on a stock table, or a `BEFORE INSERT` trigger on `stock_movement` that rejects a pick larger than what is there? Write down both options and their trade-off.
 4. **Duplicated movements:** which natural key identifies one movement (for example `source_ref`), so a re-sent delivery is absorbed by `UPSERT` instead of counted twice (as in Module 4)?
 5. Give Erick any column these rules need **by Saturday**.

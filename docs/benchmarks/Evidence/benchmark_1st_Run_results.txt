@@ -1,0 +1,166 @@
+T-17: ShelfWise Medical Benchmark
+PRELIMINARY - before location-level quarantine
+Operating system: Windows-11-10.0.26300-SP0
+Python: 3.14.10 (main, Oct 26 2026, 14:10:46) [MSC v.1944 64 bit (AMD64)]
+SQLite: 3.53.1
+Processor: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+Runs per design: 5
+Write rows per run: 10000
+Reference date: 2026-03-16
+Query A SHA256: d22b7d0a1ada738cc1028eba2c5b167cb31aa77c9530ed3f591757663103e63d
+Query B SHA256: 80d201d5354bcfdff161702e5373fd44335b33872ae8c4c733195589ad9c29d5
+
+--- CORRECTNESS ---
+Query equivalence: PASS
+Shortage rows: 11
+
+--- READ PERFORMANCE ---
+Read A, run 1: 202.006 ms
+Read B, run 1: 4.620 ms
+Read B, run 2: 5.357 ms
+Read A, run 2: 212.998 ms
+Read A, run 3: 198.699 ms
+Read B, run 3: 4.576 ms
+Read B, run 4: 5.839 ms
+Read A, run 4: [not visible in screenshot]
+Read A, run 5: [not visible in screenshot]
+Read B, run 5: [not visible in screenshot]
+
+--- WRITE PERFORMANCE ---
+Write A, run 1: 91.049 ms
+Write B, run 1: 104.598 ms
+Write B, run 2: 85.283 ms
+Write A, run 2: 70.858 ms
+Write A, run 3: 69.629 ms
+Write B, run 3: 87.726 ms
+Write B, run 4: 86.966 ms
+Write A, run 4: 70.445 ms
+Write A, run 5: 68.302 ms
+Write B, run 5: 87.661 ms
+
+--- STORAGE ---
+Database: benchmark_a.db
+Allocated bytes: 16936960
+Allocated MiB: 16.1523
+  stock_movement: 6193152 bytes
+  sqlite_autoindex_stock_movement_1: 2478080 bytes
+  sensor_reading: 2396160 bytes
+  sqlite_autoindex_sensor_reading_1: 2179072 bytes
+  ix_movement_batch: 1388544 bytes
+  ix_movement_location: 1277952 bytes
+  sqlite_autoindex_order_line_1: 212992 bytes
+  order_line: 204800 bytes
+  ix_order_line_product: 155648 bytes
+  customer_order: 131072 bytes
+  batch: 65536 bytes
+  ix_order_customer: 36864 bytes
+  sqlite_autoindex_batch_1: 32768 bytes
+  sqlite_autoindex_allocation_1: 20480 bytes
+  ix_batch_product: 20480 bytes
+  allocation: 20480 bytes
+  sqlite_autoindex_product_1: 16384 bytes
+  product: 16384 bytes
+  ix_allocation_batch: 16384 bytes
+  sqlite_schema: 12288 bytes
+  ux_hold_open: 4096 bytes
+  supplier: 4096 bytes
+  staff: 4096 bytes
+  sqlite_autoindex_supplier_1: 4096 bytes
+  sqlite_autoindex_staff_1: 4096 bytes
+  sqlite_autoindex_order_status_transition_1: 4096 bytes
+  sqlite_autoindex_location_1: 4096 bytes
+  sqlite_autoindex_customer_1: 4096 bytes
+  quarantine_hold: 4096 bytes
+  order_status_transition: 4096 bytes
+  location: 4096 bytes
+  ix_hold_location: 4096 bytes
+  ix_audit_record: 4096 bytes
+  customer: 4096 bytes
+  audit_log: 4096 bytes
+Database: benchmark_b.db
+Allocated bytes: 16990208
+Allocated MiB: 16.2031
+  stock_movement: 6193152 bytes
+  sqlite_autoindex_stock_movement_1: 2478080 bytes
+  sensor_reading: 2396160 bytes
+  sqlite_autoindex_sensor_reading_1: 2179072 bytes
+  ix_movement_batch: 1388544 bytes
+  ix_movement_location: 1277952 bytes
+  sqlite_autoindex_order_line_1: 212992 bytes
+  order_line: 204800 bytes
+  ix_order_line_product: 155648 bytes
+  customer_order: 131072 bytes
+  batch: 65536 bytes
+  ix_order_customer: 36864 bytes
+  sqlite_autoindex_batch_1: 32768 bytes
+  stock_summary: 24576 bytes
+  sqlite_autoindex_stock_summary_1: 24576 bytes
+  sqlite_autoindex_allocation_1: 20480 bytes
+  ix_batch_product: 20480 bytes
+  allocation: 20480 bytes
+  sqlite_schema: 16384 bytes
+  sqlite_autoindex_product_1: 16384 bytes
+  product: 16384 bytes
+  ix_allocation_batch: 16384 bytes
+  ux_hold_open: 4096 bytes
+  supplier: 4096 bytes
+  staff: 4096 bytes
+  sqlite_autoindex_supplier_1: 4096 bytes
+  sqlite_autoindex_staff_1: 4096 bytes
+  sqlite_autoindex_order_status_transition_1: 4096 bytes
+  sqlite_autoindex_location_1: 4096 bytes
+  sqlite_autoindex_customer_1: 4096 bytes
+  quarantine_hold: 4096 bytes
+  order_status_transition: 4096 bytes
+  location: 4096 bytes
+  ix_hold_location: 4096 bytes
+  ix_audit_record: 4096 bytes
+  customer: 4096 bytes
+  audit_log: 4096 bytes
+
+--- STATISTICAL RESULTS ---
+
+READ PERFORMANCE
+
+Design A
+Median: 198.699 ms
+Minimum: 185.733 ms
+Maximum: 212.998 ms
+Range: 27.265 ms
+
+Design B
+Median: 4.620 ms
+Minimum: 4.576 ms
+Maximum: 5.839 ms
+Range: 1.263 ms
+
+Design A baseline: 100%
+Design B relative time: 2.33%
+Time change: -97.67%
+
+WRITE PERFORMANCE
+
+Design A
+Median: 70.445 ms
+Minimum: 68.302 ms
+Maximum: 91.049 ms
+Range: 22.747 ms
+
+Design B
+Median: 87.661 ms
+Minimum: 85.283 ms
+Maximum: 104.598 ms
+Range: 19.316 ms
+
+Design A baseline: 100%
+Design B relative time: 124.44%
+Time change: +24.44%
+
+--- PREDICTION VS ACTUAL ---
+Read: predicted 50%, actual 2.33%
+Write: predicted 120%, actual 124.44%
+Storage: predicted 105%, actual 100.31%
+
+BENCHMARK COMPLETED
+
+Transcription note: Reconstructed from screenshots of the first execution. Three individual read timings are not visible; their values have not been invented. The reported statistical summary is preserved as displayed.
