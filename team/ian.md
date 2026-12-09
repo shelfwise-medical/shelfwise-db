@@ -6,6 +6,17 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Smit (the first query becomes the main view), Chengpu (the incident replay), Leviscus (the presentation outline).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-41 | Final Datasette: canned queries UC1, UC3, UC4, UC6, UC7 with parameters, screenshots | Sun 13 |
+| T-43 | Final demo plan: Appendix E relay order, one part per member, table setup, fallback | Sun 13 |
+| T-46 | Rehearsal 1 and the recorded fallback video | Mon 14 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).

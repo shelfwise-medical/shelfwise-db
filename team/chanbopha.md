@@ -12,6 +12,16 @@ This is Module 5 (normalized vs. denormalized) and Module 4 (trigger cost) appli
 
 **You work with:** Smit (his first query is what you time), Roberto (data volume), Anshpreet (the trigger in design B).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-33 | Final benchmark of both stock designs under the final rules (after T-29), with a recommendation | Sun 13 |
+| Report | Benchmark part of the evaluation section | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).

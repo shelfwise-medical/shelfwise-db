@@ -6,6 +6,20 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (your data must fit his schema), Smit (the first query must find your shortages), Chengpu (sensor readings and the excursion).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-28 | Integrated build: `ingest.py --rebuild` with every trigger; `ingest/check.py` small and full | Fri 11 |
+| T-34 | Concurrency test and engine decision with numbers | Sat 12 |
+| T-35 | Reliability: missing file, corrupt row, cut-off line | Sat 12 |
+| T-45 | Mid-sprint review Sun 13, acceptance review Mon 14, cut list confirmation, Appendix B sentence | Sun 13 / Mon 14 |
+| Report | Story and contributions (with Leviscus), ingestion, concurrency and reliability | Sun 13 |
+| T-47 | Fresh-clone verification of the frozen `main` | Tue 15 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
