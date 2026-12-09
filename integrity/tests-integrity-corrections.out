@@ -1,0 +1,102 @@
+SQLite 3.53.1
+PASS | batch.expiry_date: valid leap-day value | accepted
+PASS | batch.expiry_date: NULL | NOT NULL constraint failed: batch.expiry_date
+PASS | batch.expiry_date: 'not-a-date' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-02-29' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-02-30' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-2-03' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-03-16T00:00:00' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | stock_movement.ts: valid leap-day value | accepted
+PASS | stock_movement.ts: NULL | NOT NULL constraint failed: stock_movement.ts
+PASS | stock_movement.ts: 'not-a-time' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: valid leap-day value | accepted
+PASS | sensor_reading.ts: NULL | NOT NULL constraint failed: sensor_reading.ts
+PASS | sensor_reading.ts: 'not-a-time' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: valid leap-day value | accepted
+PASS | quarantine_hold.from_ts: NULL | NOT NULL constraint failed: quarantine_hold.from_ts
+PASS | quarantine_hold.from_ts: 'not-a-time' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: valid leap-day value | accepted
+PASS | quarantine_hold.to_ts: NULL | accepted
+PASS | quarantine_hold.to_ts: 'not-a-time' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | customer_order.created_at: valid leap-day value | accepted
+PASS | customer_order.created_at: NULL | NOT NULL constraint failed: customer_order.created_at
+PASS | customer_order.created_at: 'not-a-time' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.status_changed_at: valid leap-day value | accepted
+PASS | customer_order.status_changed_at: NULL | accepted
+PASS | customer_order.status_changed_at: 'not-a-time' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.cancelled_at: valid leap-day value | accepted
+PASS | customer_order.cancelled_at: NULL | accepted
+PASS | customer_order.cancelled_at: 'not-a-time' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | audit_log.change_ts: valid leap-day value | accepted
+PASS | audit_log.change_ts: NULL | NOT NULL constraint failed: audit_log.change_ts
+PASS | audit_log.change_ts: 'not-a-time' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | date fixture foreign keys intact
+PASS | schema: oversized pick rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | schema: exact pick leaves zero | (2, 0)
+PASS | schema: duplicate replay absorbed | (2, 0)
+PASS | schema: new negative pick still rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | schema: foreign keys intact
+PASS | schema: integrity ok
+PASS | standalone: oversized pick rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | standalone: exact pick leaves zero | (2, 0)
+PASS | standalone: duplicate replay absorbed | (2, 0)
+PASS | standalone: new negative pick still rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | standalone: foreign keys intact
+PASS | standalone: integrity ok
+Checks: 100/100 PASS; failed: 0
