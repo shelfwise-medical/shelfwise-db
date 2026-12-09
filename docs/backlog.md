@@ -58,8 +58,103 @@ Nothing else is built on a rule that is still open. Each decision is recorded as
 
 See the [evidence review](meetings/2026-12-07.md) for package-level outcomes and outstanding work. Original acceptance criteria and planned dates above are preserved. Incomplete work carries into Sprint 3; no unresolved package is treated as accepted solely because the sprint period ended.
 
-[PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) (T-04/T-12/T-13, 31 checks) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (T-06/T-10, 100 checks) are tested review candidates, not accepted work packages. Roberto has received the detailed planning handover; refinement with the pod leads remains pending.
+[PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) (T-04/T-12/T-13, 31 checks) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (T-06/T-10, 100 checks) are tested review candidates, not accepted work packages. Roberto has received the detailed planning handover; the refined Sprint 3 plan is below (set by the Product Owner on 9 December; owners raise needed changes in their issue).
 
-## Sprint 3 and final sprint (planned priorities; team confirmation pending)
+## Sprint 2 acceptance review (T-25, 9 December)
 
-Already planned, from [requirements.md](requirements.md): the index proof (before/after plan and timing), the injection self-test, the parameterized interface (`app.py` or Datasette), recovery from a corrupt or missing row, the nightly export, `docs/report.md` (Projektbericht), the fallback video, `Reflections/ref07.md` in each portfolio, and two rehearsals.
+Roberto checked every Sprint 2 package against its acceptance line, using the [evidence review of 7 December](meetings/2026-12-07.md) and new runs on a **fresh clone of `main` at `70916b5`** (generator, `ingest.py --rebuild`, `ingest.py` again, small and full). A package is `done` only if its acceptance line is met on `main`; everything else is carried into Sprint 3 under its **original ID**, or replaced by a new package where the scope changed.
+
+| ID | Status | Evidence | In Sprint 3 |
+|---|---|---|---|
+| T-00, T-07, T-08, T-09 | done | PRs #25, #36, #41; fresh clone 9 Dec: answer key 2:32, 7:50, 8:20, FK check 0, `integrity_check` ok | T-28 (integrated build) |
+| T-01, T-02, T-03 | done | Decisions A, B, C agreed in the [decision record](decision-record.md); #43, #47 | |
+| T-04 | **open** | Decision D partly agreed (30 minutes); release and audit contract open; PR #16 not merged | carried, Thu 10 |
+| T-05 | done | PR #39; date/time `CHECK` corrections still open in PR #57 | T-27 |
+| T-06 | **open** | no `schema/tests.sql` on `main` | carried, Fri 11 |
+| T-10 | done, two problems | Trigger merged (#53) and replay-safe in `schema/schema.sql`. **(1) Two copies:** the standalone `integrity/triggers.sql` still has the old version; installed over the schema's, the second load rejects 217 rows (small). PR #57 syncs it. **(2) Speed:** the trigger's lookup uses `ix_movement_location` (`EXPLAIN QUERY PLAN`), so it reads every movement of the room for each pick: `generator.py --full` went from about 3 s to **about 7 minutes** (one run). With an index on `stock_movement(batch_id, location_id)`: **35 s**, and the second full load takes 4.3 s with 0 rejected | T-27 |
+| T-11 | done | PR #54, `integrity/tests-t11.out` | |
+| T-12, T-13 | **open** | PR #16 open; tested candidate PR #56 (11 / 96 holds, insulin short by 40) not merged | carried, Fri 11 |
+| T-14 | done | PRs #47, #52; small and full answer keys independently reproduced | |
+| T-15 | done, superseded | Baseline (#48) predates the room-level filter (#52) | T-31 |
+| T-16, T-17 | done (T-17 preliminary) | PRs #35, #49 | T-33 (final) |
+| T-18, T-19 | done (T-19 is v0) | PR #55 | T-41, T-43 |
+| T-20 | done | PR #44 | |
+| T-21 | partly | Decision D still open | T-04, T-44 |
+| T-22 | partly, 5 of 8 | Erick, Anshpreet, Chengpu have no entry yet | carried, Fri 11 |
+| T-23 | merged, confirmation pending | PR #37; the team has not confirmed the cut list | T-45 |
+| T-24 | done | PR #26 | |
+| T-25 | done late (due Sun 6) | this table | T-45 for Sprint 3 |
+| T-26 | 7 of 8 | Chengpu's box is not ticked | carried, Thu 10 |
+
+## Sprint 3: It is integrated and measured (Thu 10 Dec → Mon 14 Dec)
+
+**Rule for this sprint:** integration first. Nothing in milestone 2 is measured on a query or schema that milestone 1 is still changing. **Mandatory requirements come before anything optional**; the cut and deferred items are listed at the end.
+
+**Milestones** (adapted from Leviscus's proposal of 7 December; 8 and 9 December were used for the Sprint 2 review):
+
+| Milestone | Dates | Done when |
+|---|---|---|
+| **M1 Integration** | Thu 10 → Fri 11 | PRs #57, #56 and #16 merged; one build installs schema and every trigger; reservation and picking rules fixed; small and full load twice with 0 rejected rows and the expected answer keys |
+| **M2 Proof and hardening** | Sat 12 | Index before/after, injection self-test, concurrency test, reliability tests, incident replay, lifecycle test |
+| **M3 Consolidation** | Sun 13 | Named queries file, final interface, final ER diagram, report sections, final demo plan; Roberto's mid-sprint review notes in every issue |
+| **Freeze** | **Mon 14** | Acceptance review, **feature freeze**, first timed rehearsal, fallback video recorded |
+| Final sprint | Tue 15 → Wed 16 | Fixes from the rehearsal only; fresh-clone verification; second rehearsal; reflections |
+| **Presentation** | **Thu 17** | Table fair |
+
+### M1 Integration (Thu 10 → Fri 11)
+
+| ID | Delivery | Owner | Depends on | Work package | Acceptance | Due |
+|---|---|---|---|---|---|---|
+| T-27 | Integrity | Erick (Anshpreet reviews the trigger line) | | **Review and merge PR #57** (nine date/time `CHECK` corrections), keep **one definition per trigger** (the schema's, or one file the build loads, not both), and add the index `stock_movement(batch_id, location_id)` that the negative-stock trigger needs | Merged; `generator.py --full` and `ingest.py --rebuild` on the full data each finish in under a minute (today about 7 minutes in one run; 35 s with the index); a second load rejects 0 rows | Thu 10 |
+| T-04 | Integrity | Chengpu (agree with Erick) | | **Decision D, carried:** 30 continuous minutes outside the product's range open a hold; only `quality` staff close it, as released or destroyed; what the audit row contains | Row in the decision record marked *agreed*, with names | Thu 10 |
+| T-26 | Docs | Chengpu | | **Setup checkbox, carried** | Box ticked in `team/chengpu.md` | Thu 10 |
+| T-12, T-13 | Integrity | Chengpu | T-04 | **Excursion and audit triggers, carried:** merge PR #56 into PR #16, then PR #16 into `main`; all triggers in `integrity/` | On the integrated build (T-28): 11 holds small, 96 full, one audit row per hold, the Monday insulin order short by 40 | Fri 11 |
+| T-28 | Slice | Roberto | T-27; updated the day T-12 merges | **Integrated build:** `ingest.py --rebuild` builds from `schema/schema.sql` plus any trigger file that T-12 adds, in a fixed order, before loading; `ingest/check.py` checks small and full | Fresh clone: README's three commands build the database; two loads, 0 rejected; answer keys; holds once T-12 is merged; receipts in `ingest/evidence/` | Fri 11 |
+| T-29 | Integrity | Smit (agree with Anshpreet) | T-27 | **Reservations on stock that became unsafe:** today 50 units reserved against 30 eligible units give −20 available (finding of 7 Dec). Decide the rule (a reservation counts only up to the eligible stock of its batch and room; the rest is reported as a shortage), record it, fix the first query | Fixture test with the 50 / 30 case; small and full answer keys unchanged; row in the decision record | Fri 11 |
+| T-30 | Integrity | Anshpreet | T-27 | **Atomic picking (decision A):** `allocated → picked` writes the pick movements of its allocations in the same transaction and refuses held or expired stock | Test: the order and its movements change together or not at all; a pick from held stock is rejected with the message | Fri 11 |
+| T-22 | Docs | Erick, Anshpreet, Chengpu | | **AI-log entries, carried** | One real entry each in `docs/ai-log.md`, with a rejected or corrected suggestion | Fri 11 |
+| T-42 | Docs | Leviscus | | **Report skeleton:** `docs/report.md` with the five headings of Appendix C and the owner of each section (below) | Merged | Fri 11 |
+
+### M2 Proof and hardening (Sat 12)
+
+| ID | Delivery | Owner | Depends on | Work package | Acceptance | Due |
+|---|---|---|---|---|---|---|
+| T-31 | Proof | Smit | T-29 | **Index proof:** `EXPLAIN QUERY PLAN` before and after one index, median and min-max of 5 interleaved timings, full dataset. Either on the final first query, or on the negative-stock trigger's lookup found in the T-25 review (wrong index: about 7 minutes vs. 35 s for the full generator) | Plans and timings in `docs/benchmarks/`; the index is in `schema/schema.sql` | Sat 12 |
+| T-32 | Proof | Smit | | **Injection self-test:** a string-built version of a named query returns every row for `' OR '1'='1`; the bound version returns none | Script and committed output in `docs/benchmarks/` | Sat 12 |
+| T-34 | Proof | Roberto | T-28 | **Concurrency test:** sensor, picker and receiving writers at the same time; how often `database is locked`, with and without WAL and `busy_timeout` | Script and output; engine decision (SQLite or PostgreSQL) recorded in the decision record with the numbers | Sat 12 |
+| T-35 | Integrity | Roberto | T-28 | **Reliability:** a missing file, a corrupt row and a cut-off last line are skipped and reported (rejects file), never half-loaded | Test script and output in `ingest/evidence/` | Sat 12 |
+| T-36 | Integrity | Anshpreet | T-30 | **Full lifecycle and cancellation:** created → allocated → picked → packed → shipped; a cancelled picked order puts its stock back | Test and output in `integrity/` | Sat 12 |
+| T-38 | Integrity | Chengpu | T-12 | **Incident replay and recall:** excursion → holds → insulin short by 40 → pick refused → quality releases or destroys; named queries `excursion_batches` (UC3) and `recall_trace` (UC4) | Replay script and output; both queries with bound parameters | Sat 12 |
+
+### M3 Consolidation (Sun 13)
+
+| ID | Delivery | Owner | Depends on | Work package | Acceptance | Due |
+|---|---|---|---|---|---|---|
+| T-33 | Proof | Chanbopha | T-29 | **Final benchmark:** calculated vs. stored stock under the final rules (both designs give the same answer), read, write and storage | Report with numbers and a recommendation; preliminary data kept separate | Sun 13 |
+| T-37 | Slice | Anshpreet | T-30 | **`fefo_pick_list` (UC2):** batches and locations to pick for an order, first expiring first, never held or expired | Named query with bound parameters, test on the planted expiring batches | Sun 13 |
+| T-39 | Docs | Erick | T-12 | **Final ER diagram and normalization rationale:** diagram matches schema v2 and the triggers; why each table is in 3NF; the one stored-stock decision links to T-33 | `schema/er-diagram.md`, `schema/notes.md` | Sun 13 |
+| T-40 | Slice | Smit | T-29, T-37, T-38 | **`queries/queries.sql`:** every named query UC1 to UC7 with bound parameters, collected from their owners, each run once | File and one committed output per query | Sun 13 |
+| T-41 | Slice | Ian | T-40 | **Final interface:** Datasette canned queries for UC1, UC3, UC4, UC6 and UC7 with parameters | `interface/metadata.yml`; one screenshot per query | Sun 13 |
+| T-43 | Docs | Ian | | **Final demo plan:** Appendix E relay order, about one minute per member on the part they own, table setup, fallback, who answers what | `docs/demo-plan.md` merged; every member has a part | Sun 13 |
+| T-45 | Docs | Roberto | | **Sprint 3 reviews:** mid-sprint review Sun 13 (notes in every issue), acceptance review Mon 14 before the freeze; team confirms the charter cut list; one sentence on GoToSocial and Chatto in `requirements.md` (Appendix B) | Notes posted; cut list confirmation recorded in the charter | Mon 14 |
+
+**Report sections (T-42), written by their owners by Sun 13:** story and contributions (Roberto, Leviscus) · schema (Erick) · ingestion (Roberto) · queries and index evidence (Smit) · security, integrity and evaluation (Anshpreet, Chengpu, Smit for injection, Chanbopha for the benchmark, Roberto for concurrency and reliability). Leviscus edits the whole report on Mon 14.
+
+### Freeze, rehearse, present (Mon 14 → Thu 17)
+
+| ID | Delivery | Owner | Work package | Acceptance | Due |
+|---|---|---|---|---|---|
+| T-44 | Docs | Leviscus | **Decision record and evidence links final:** A to D, engine decision (T-34), stock design (T-33); contributions table; every issue linked to its evidence | Merged | Mon 14 |
+| T-46 | Docs | Ian (Leviscus keeps time) | **Rehearsal 1 and fallback video** from the frozen `main` | Timed run notes; video recorded | Mon 14 |
+| T-47 | Slice | Roberto | **Fresh-clone verification of the frozen `main`:** three commands, small and full, every test script | Receipt in `ingest/evidence/` | Tue 15 |
+| T-48 | Docs | Leviscus | **README final and rehearsal 2:** rebuild in three commands, no `.db`, credentials or personal data in Git | README merged; rehearsal 2 notes | Wed 16 |
+| T-49 | Docs | Everyone | **`Reflections/ref07.md`** in each member's own portfolio | Linked in `docs/team.md` | Wed 16 |
+
+### Deferred or cut (Product Owner decision, 9 December)
+
+| Item | Decision | Why |
+|---|---|---|
+| Nightly Parquet export | **Deferred** to a stretch item for Roberto, only if T-34 and T-35 are done by Sat 12 | Not one of the seven must-haves; the charter says "only if measured to help", and no measurement asks for it |
+| Backup and restore test | **Deferred**, same condition | Useful for reliability, but T-35 already covers the must-have |
+| `app.py` | **Cut** | The brief accepts Datasette as the interface; parameters go through canned queries |
+| Anything in the charter's cut list | **Cut** | Confirmed by the team in T-45 |

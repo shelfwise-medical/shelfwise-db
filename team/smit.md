@@ -6,6 +6,19 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (tables), Roberto (the data must contain shortages for your query to find), Chanbopha (your query is what the benchmark times), Ian (it becomes the main view in Datasette).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-29 | Reservations on stock that became unsafe (the 50 reserved / 30 eligible case): rule, query fix, test | Fri 11 |
+| T-31 | Index proof: plan before/after and median of 5 timings, full dataset | Sat 12 |
+| T-32 | Injection self-test with committed output | Sat 12 |
+| T-40 | `queries/queries.sql` with every named query UC1 to UC7 | Sun 13 |
+| Report | Queries and index evidence section; injection part of security | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
