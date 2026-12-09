@@ -90,3 +90,20 @@ This dated update supersedes earlier pending-status descriptions in the contribu
 | Smit | [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47), [baseline #48](https://github.com/shelfwise-medical/shelfwise-db/pull/48), [room-level filter #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52); independent manual-hold and answer-key checks passed |
 | Chanbopha | [Prediction #35](https://github.com/shelfwise-medical/shelfwise-db/pull/35), [preliminary benchmark #49](https://github.com/shelfwise-medical/shelfwise-db/pull/49); final equivalent comparison pending |
 | Ian | [PR #55](https://github.com/shelfwise-medical/shelfwise-db/pull/55): canned query, demo plan v0, AI log; independent HTTP and JSON checks passed |
+
+## Sprint 3 coordination and contribution update — 9 December 2026
+
+This update supersedes earlier pending-PR descriptions, without altering original authorship or workstream ownership. It records work observed or committed, not new collective approval.
+
+| Member | Evidence / next responsibility |
+|---|---|
+| Leviscus | Published T-27–T-49 as 23 individual work-package issues, reconciled carry-over checklists; collaborative corrections and verification in [#57](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [#83](https://github.com/shelfwise-medical/shelfwise-db/pull/83), [#56](https://github.com/shelfwise-medical/shelfwise-db/pull/56); integrated through [#16](https://github.com/shelfwise-medical/shelfwise-db/pull/16). [Report skeleton #84](https://github.com/shelfwise-medical/shelfwise-db/pull/84) merged, T-42 closed; final edit remains due 14 Dec. |
+| Erick | Original schema v2 and room-level design retained; review T-27 [#60](https://github.com/shelfwise-medical/shelfwise-db/issues/60), broader T-06 tests and individual AI entry outstanding, final ER/3NF T-39. |
+| Chengpu | Original cold-chain rules and contribution history retained in merged [#16](https://github.com/shelfwise-medical/shelfwise-db/pull/16); setup confirmation merged; Decision D, broader audit and T-38 remain with Chengpu. |
+| Roberto | Product Owner's approved Sprint 3 plan [#59](https://github.com/shelfwise-medical/shelfwise-db/pull/59) implemented in tracker. Integrated build handover [#61](https://github.com/shelfwise-medical/shelfwise-db/issues/61#issuecomment-7554030459); T-28, T-34, T-35, T-45 and T-47 remain assigned. |
+| Anshpreet | Original T-10/T-11 triggers retained; T-27 review, T-30/T-36/T-37 and personal AI entry remain. |
+| Smit | Existing shortage query and baseline evidence retained; T-29/T-31/T-32/T-40 remain. |
+| Chanbopha | Preliminary benchmark retained separately; T-33 final comparison awaits final stock rules. |
+| Ian | Preliminary interface/demo evidence retained; T-41/T-43/T-46 remain. |
+
+All eight setup checkboxes are now checked on main. Report section ownership and deadlines are in [report.md](report.md). Individual AI-log entries and reflections must be supplied by their actual authors. See the [integration handover](meetings/2026-12-09.md).

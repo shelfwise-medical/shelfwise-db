@@ -20,7 +20,7 @@ Full story and cast: [docs/story.md](docs/story.md)
 
 > *"Which products have insufficient **safe available stock** to fulfil outstanding customer orders, and how much more is needed?"*
 >
-> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those physical-stock and reservation filters. Independent pre-quarantine and manual split-room hold checks passed. [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) demonstrates the 40-unit insulin shortage on a separate tested SQLite candidate; merged end-to-end integration and reservation coverage remain outstanding ([Issue #32](https://github.com/shelfwise-medical/shelfwise-db/issues/32)).
+> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those physical-stock and reservation filters. Independent pre-quarantine and manual split-room hold checks passed. The SQLite cold-chain implementation is merged ([PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), following [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56)). Explicit pre-load activation and CSV ingestion tests confirmed 11/96 holds and a 40-unit insulin shortage on both datasets ([verification receipt](integrity/tests-cold-chain-integrated.out)). Default rebuild activation ([T-28 #61](https://github.com/shelfwise-medical/shelfwise-db/issues/61)) and reservation coverage ([T-29 #62](https://github.com/shelfwise-medical/shelfwise-db/issues/62)) remain outstanding.
 
 ## Architecture decision
 
@@ -43,7 +43,7 @@ We will **measure concurrent writes** (sensors, clerks, pickers). If `database i
 | Benchmark (our measured decision) | Chanbopha Rin | [team/chanbopha.md](team/chanbopha.md) |
 | Interface & demo | Ian Okach | [team/ian.md](team/ian.md) |
 
-**Sprint plan:** [docs/sprint-plan.md](docs/sprint-plan.md) · **[Live Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)** · [Sprint 1 issues and evidence index](docs/coordination/sprint1-issue-plan.md) · **[Backlog (T-xx work packages)](docs/backlog.md)** · [Requirements (Module 7 plan)](docs/requirements.md) · [Charter](docs/charter.md)
+**Sprint plan:** [docs/sprint-plan.md](docs/sprint-plan.md) · **[Live Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)** · [Sprint 1 issues and evidence index](docs/coordination/sprint1-issue-plan.md) · **[Backlog (T-xx work packages)](docs/backlog.md)** · [Requirements (Module 7 plan)](docs/requirements.md) · [Charter](docs/charter.md) · [Report skeleton](docs/report.md) · [9 December integration handover](docs/meetings/2026-12-09.md)
 
 ## How we work
 
@@ -99,4 +99,4 @@ uv run python generator/generate.py          # raw files in data/raw/ (add --ful
 uv run python ingest/ingest.py --rebuild     # shelfwise.db from schema/schema.sql + data/raw/
 ```
 
-Running `ingest/ingest.py` again changes no table counts in the verified small dataset (see [ingest/README.md](ingest/README.md)). Start the verified preliminary interface with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001` and open `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for verified scope and remaining blockers.
+As of 9 December, these three commands still build the pre-quarantine baseline; T-28 must add default activation of `integrity/cold-chain.sql`. For the verified explicit-activation compatibility test, run `uv run python integrity/test_cold_chain_ingest.py`. Running `ingest/ingest.py` again changes no table counts in the verified small dataset (see [ingest/README.md](ingest/README.md)). Start the verified preliminary interface with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001` and open `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for verified scope and remaining blockers.

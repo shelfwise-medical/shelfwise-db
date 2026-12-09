@@ -263,13 +263,35 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
 
+### Entry 009 — Trigger consolidation, integrated verification and evidence boundaries
+
+**Date:** 9 December 2026
+
+**Member:** Leviscus Njeru
+
+**AI tool:** ChatGPT
+
+**Task:** Resolve T-27 and assist the cold-chain integration, then prepare the Appendix C report skeleton and the coordination handover.
+
+**What AI produced:** Suggested retaining the canonical negative-stock trigger, removing the duplicate SQL file, adding a composite index and using disposable regression scripts. It also suggested relocating the cold-chain SQL and testing pre-load activation with the actual CSV loader, plus drafting report and evidence documentation.
+
+**What was uncertain or incomplete:** A successful sensor-only replay did not establish the normal rebuild path. The earlier 100-check receipt included two implementations of the same trigger; after consolidation there are 94 distinct focused checks. Single-run elapsed times on separate runs cannot establish the isolated cost of a new trigger or replace T-31's controlled measurements. The AI-generated report is a skeleton, not evidence that its owners completed their sections.
+
+**What I accepted, corrected or rejected:** I retained the historical 100-check receipt, but reported the new 94-check result separately. I tested explicit pre-load activation instead of claiming default rebuild integration, and kept the 73.132 s full-ingestion observation visible rather than treating the earlier sub-minute baseline as final. I preserved existing workstream ownership and the canonical schema triggers; the final trigger placement convention needs Product Owner confirmation. I did not declare Decision D agreed or broader audit and picking requirements complete.
+
+**How I verified:** Ran the focused and T-27 integration suites (94/94 and 27/27), then both cold-chain suites (31/31 and 32/32) on SQLite 3.53.1. Verified 11/96 holds, 40-unit insulin shortage, replay stability and zero valid-load rejects. Reviewed published diffs and compared Git tree hashes before and after the cold-chain merges; the trees matched. Reviewed report headings and all 41 relative repository links before merging PR #84. No new test run is implied by this entry.
+
+**Evidence:** [T-27 receipt](../integrity/tests-t27.out), [cold-chain receipt](../integrity/tests-cold-chain-integrated.out), [PR #83](https://github.com/shelfwise-medical/shelfwise-db/pull/83), [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), [PR #84](https://github.com/shelfwise-medical/shelfwise-db/pull/84), [T-28 handover](https://github.com/shelfwise-medical/shelfwise-db/issues/61#issuecomment-7554030459).
+
+**Lesson:** A merged component is not automatically an accepted system. Test the actual integration boundary, retain adverse observations and link evidence to the responsible owner.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
 
 | Member | Workstream | AI-log entry |
 |---|---|---|
-| Leviscus Njeru | Coordination and documentation | Entries 001, 007, 008 |
+| Leviscus Njeru | Coordination and documentation | Entries 001, 007, 008, 009 |
 | Erick Liebisch | Schema and constraints | Pending |
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Pending |
