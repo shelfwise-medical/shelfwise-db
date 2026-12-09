@@ -69,7 +69,7 @@ Back to the [README](../README.md)
 
 **Goal:** one integrated system first (every trigger on one build, the agreed rules in the query and in picking), then a number behind every decision, and the story's incident replayed live.
 
-Sprint 2 closed on 7 December with explicit carry-over ([evidence review](meetings/2026-12-07.md)); 8 and 9 December were used for the acceptance review (T-25) and this plan. **Every package, dependency and acceptance line is in the [backlog](backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec).** Proposal of 9 December by Roberto (Product Owner), to be confirmed by the pod leads Erick and Anshpreet on Thu 10; Leviscus turns it into issues and tracker items.
+Sprint 2 closed on 7 December with explicit carry-over ([evidence review](meetings/2026-12-07.md)); 8 and 9 December were used for the acceptance review (T-25) and this plan. **Every package, dependency and acceptance line is in the [backlog](backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec).** Set by Roberto (Product Owner) on 9 December; owners raise needed changes in their issue; Leviscus turns it into issues and tracker items.
 
 | Milestone | Dates | Done when |
 |---|---|---|

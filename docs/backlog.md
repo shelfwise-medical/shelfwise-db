@@ -58,7 +58,7 @@ Nothing else is built on a rule that is still open. Each decision is recorded as
 
 See the [evidence review](meetings/2026-12-07.md) for package-level outcomes and outstanding work. Original acceptance criteria and planned dates above are preserved. Incomplete work carries into Sprint 3; no unresolved package is treated as accepted solely because the sprint period ended.
 
-[PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) (T-04/T-12/T-13, 31 checks) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (T-06/T-10, 100 checks) are tested review candidates, not accepted work packages. Roberto has received the detailed planning handover; the refined Sprint 3 plan is below (proposal of 9 December, to be confirmed by the pod leads Erick and Anshpreet on Thu 10).
+[PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) (T-04/T-12/T-13, 31 checks) and [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) (T-06/T-10, 100 checks) are tested review candidates, not accepted work packages. Roberto has received the detailed planning handover; the refined Sprint 3 plan is below (set by the Product Owner on 9 December; owners raise needed changes in their issue).
 
 ## Sprint 2 acceptance review (T-25, 9 December)
 
