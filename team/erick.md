@@ -6,6 +6,20 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Roberto (the generator fills your tables), Anshpreet and Chengpu (their triggers run on your tables), Smit (the first query reads them).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-27 | Review and merge PR #57; one definition per trigger; index `stock_movement(batch_id, location_id)` (full generator: about 7 min today, 35 s with it) | Thu 10 |
+| T-04 | Agree decision D with Chengpu | Thu 10 |
+| T-06 | Constraint tests: one bad INSERT per constraint with the exact error (carried) | Fri 11 |
+| T-22 | Your AI-log entry (carried) | Fri 11 |
+| T-39 | Final ER diagram matching schema v2 and the 3NF rationale | Sun 13 |
+| Report | Schema section of `docs/report.md` | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).

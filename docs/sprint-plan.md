@@ -8,7 +8,7 @@ Back to the [README](../README.md)
 |---|---|---|
 | **Sprint 1** | Thu 26 Nov → **Mon 30 Nov** | Foundations: repo, schema v1, generator v1, definitions agreed |
 | **Sprint 2** | Thu 3 Dec → **Mon 7 Dec** | It works: agreed rules, schema v2, idempotent ingestion, triggers, the first query answers |
-| **Sprint 3** | Mon 7 Dec → **Mon 14 Dec** | It is measured: benchmark, indexes, cold-chain incident, interface |
+| **Sprint 3** | Thu 10 Dec → **Mon 14 Dec** | It is integrated and measured: one build, benchmark, indexes, cold-chain incident, interface |
 | **Final sprint** | Mon 14 Dec → **Thu 17 Dec** | Freeze, rehearse, present |
 
 ## Sprint 1: Foundations (Thu 26 Nov → Mon 30 Nov)
@@ -65,29 +65,39 @@ Back to the [README](../README.md)
 
 **Sprint 2 outcome (7 December):** reporting period closed with carry-over; full definition of done not met. See the [Sprint 2 evidence review](meetings/2026-12-07.md) for independent tests, issue statuses and proposed integration priorities.
 
-## Sprint 3: It is measured (Mon 7 Dec → Mon 14 Dec)
+## Sprint 3: It is integrated and measured (Thu 10 Dec → Mon 14 Dec)
 
-**Goal:** every decision has a number behind it, and the story's incident can be replayed in the demo.
+**Goal:** one integrated system first (every trigger on one build, the agreed rules in the query and in picking), then a number behind every decision, and the story's incident replayed live.
 
-| Member | Deliverable by Monday 14 Dec |
-|---|---|
-| Leviscus | Decision record complete; reflections and evidence links checked; presentation outline |
-| Erick | Final ER diagram matching the real schema; explanation of each normal form decision |
-| Roberto | Concurrency test (several writers at once: how often `database is locked`?), which decides SQLite vs. PostgreSQL; nightly Parquet export |
-| Anshpreet | FEFO picking query (first expiring, first out); full lifecycle tested from created to shipped |
-| Chengpu | Replay of the story's incident: excursion → quarantine → the picker cannot pick that batch; recall query (who received a batch) |
-| Smit | Indexes chosen and justified with plans and timings (median of 5, interleaved) |
-| Chanbopha | Final benchmark: read speed, write cost and storage of both designs; recommendation with numbers |
-| Ian | Interface complete; demo script with timings; backup screenshots in case the live demo fails |
+Sprint 2 closed on 7 December with explicit carry-over ([evidence review](meetings/2026-12-07.md)); 8 and 9 December were used for the acceptance review (T-25) and this plan. **Every package, dependency and acceptance line is in the [backlog](backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec).** Proposal of 9 December by Roberto (Product Owner), to be confirmed by the pod leads Erick and Anshpreet on Thu 10; Leviscus turns it into issues and tracker items.
+
+| Milestone | Dates | Done when |
+|---|---|---|
+| **M1 Integration** | Thu 10 → Fri 11 | PRs #57, #56, #16 merged; one build with every trigger; reservation and picking rules fixed; small and full load twice, 0 rejected, expected answer keys |
+| **M2 Proof and hardening** | Sat 12 | Index before/after, injection self-test, concurrency, reliability, incident replay, lifecycle test |
+| **M3 Consolidation** | Sun 13 | Named queries file, final interface, final ER diagram, report sections, final demo plan; mid-sprint review notes |
+| **Freeze** | **Mon 14** | Acceptance review, feature freeze, first timed rehearsal, fallback video |
+
+| Member | Packages | By Monday 14 Dec |
+|---|---|---|
+| Leviscus | T-42, T-44, T-46 (time), T-48 | Report skeleton and final edit; decision record and evidence links; issues and tracker for this plan |
+| Erick | T-27, T-06, T-39, T-22 | PR #57 merged with one definition per trigger and the movement index; constraint tests; final ER diagram and 3NF rationale |
+| Roberto | T-28, T-34, T-35, T-45, T-47 | Integrated build and checks; concurrency test and engine decision; reliability tests; Sprint 3 reviews |
+| Anshpreet | T-30, T-36, T-37, T-22 | Atomic picking; full lifecycle and cancellation; FEFO pick list |
+| Chengpu | T-26, T-04, T-12, T-13, T-38, T-22 | Decision D; excursion and audit triggers merged; incident replay and recall queries |
+| Smit | T-29, T-31, T-32, T-40 | Reservation rule fixed; index proof; injection self-test; `queries/queries.sql` |
+| Chanbopha | T-33 | Final benchmark under the final rules, with a recommendation |
+| Ian | T-41, T-43, T-46 | Final Datasette interface; final demo plan; rehearsal 1 and fallback video |
+| Everyone | report sections, T-49 | Own report section by Sun 13; reflection by Wed 16 |
 
 ## Final sprint: Present (Mon 14 Dec → Thu 17 Dec)
 
 | Day | What |
 |---|---|
-| Mon 14 Dec | **Feature freeze:** nothing new after this meeting, only fixes. Full rehearsal with a timer |
-| Tue 15 Dec | Fix what the rehearsal showed; clean rebuild on a fresh clone to prove reproducibility |
-| Wed 16 Dec | Second rehearsal; every member can explain their part and answer "how do you know?" |
-| **Thu 17 Dec** | **Presentation** |
+| Mon 14 Dec | Acceptance review (T-45), **feature freeze**: nothing new after this, only fixes. Rehearsal 1 with a timer and the fallback video (T-46) |
+| Tue 15 Dec | Fix what the rehearsal showed; fresh-clone verification of the frozen `main` (T-47) |
+| Wed 16 Dec | Rehearsal 2 and README final (T-48); every member can explain their part and answer "how do you know?"; reflections (T-49) |
+| **Thu 17 Dec** | **Presentation** (table fair) |
 
 ## Rules for every sprint
 

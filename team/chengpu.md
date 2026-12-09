@@ -6,6 +6,20 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (tables), Roberto (sensor readings and the excursion in the data), Anshpreet (a quarantined batch can never be allocated).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-26 | Tick the setup checkbox below | Thu 10 |
+| T-04 | Decision D agreed with Erick (30 minutes, who releases, audit row) | Thu 10 |
+| T-12, T-13 | Merge PR #56 into PR #16, then PR #16 into `main`: 11 / 96 holds, insulin short by 40, one audit row per hold | Fri 11 |
+| T-22 | Your AI-log entry (carried) | Fri 11 |
+| T-38 | Incident replay script; `excursion_batches` (UC3) and `recall_trace` (UC4) | Sat 12 |
+| Report | Cold-chain part of the security, integrity and evaluation section | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).

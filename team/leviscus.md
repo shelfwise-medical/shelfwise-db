@@ -6,6 +6,18 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** everyone. You run the Monday meetings.
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-42 | `docs/report.md` skeleton with the five Appendix C headings and section owners; final edit Mon 14 | Fri 11 / Mon 14 |
+| T-44 | Decision record final (A to D, engine decision, stock design), contributions table, issue-to-evidence links | Mon 14 |
+| T-46 | Keep time at rehearsal 1 | Mon 14 |
+| T-48 | README final (rebuild in three commands) and rehearsal 2 | Wed 16 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
