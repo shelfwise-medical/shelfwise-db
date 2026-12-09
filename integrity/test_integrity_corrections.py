@@ -8,7 +8,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = (ROOT / 'schema/schema.sql').read_text(encoding='utf-8-sig')
-TRIGGER = (ROOT / 'integrity/triggers.sql').read_text(encoding='utf-8-sig')
 GOOD_DATE = '2024-02-29'
 GOOD_TS = '2024-02-29T12:34:56'
 BAD_DATES = ('not-a-date', '2026-02-29', '2026-02-30', '2026-2-03', '2026-03-16T00:00:00')
@@ -82,10 +81,10 @@ with closing(fixture()) as c:
                    f'CHECK constraint failed: {col} IS')
     check('date fixture foreign keys intact', c.execute('PRAGMA foreign_key_check').fetchall() == [])
 
-for variant in ('schema', 'standalone'):
+# T-27: there is only one supported trigger definition. The 100-check
+# PR #57 receipt remains historical evidence of the former two variants.
+for variant in ('schema',):
     with closing(fixture()) as c:
-        if variant == 'standalone':
-            c.executescript(TRIGGER)
         sql = "INSERT INTO stock_movement(batch_id,location_id,qty,kind,ts,source_ref) VALUES(1,1,?,'pick','2024-02-29T12:34:56',?)"
         insert(c, f'{variant}: oversized pick rejected', sql, (-11,'oversize'), 'Negative stock: movement exceeds stock of this batch in this location')
         c.execute(sql, (-10,'exact'))

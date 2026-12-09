@@ -2,7 +2,11 @@ import sqlite3, sys
 
 db = sys.argv[1] if len(sys.argv) > 1 else "scratch.db"
 con = sqlite3.connect(db, isolation_level=None)
-con.executescript(open("integrity/triggers.sql", encoding="utf-8").read())
+# T-27: use the canonical trigger installed by schema/schema.sql.
+con.execute("PRAGMA foreign_keys = ON")
+if not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'trg_no_negative_stock'").fetchone():
+    con.close()
+    sys.exit("Missing canonical trigger; rebuild the database from schema/schema.sql first.")
 
 batch, loc, on_hand = con.execute(
     "SELECT batch_id, location_id, SUM(qty) FROM stock_movement "
@@ -25,3 +29,4 @@ try:
 except sqlite3.DatabaseError as e:
     print("FAIL: exact pick rejected:", e)
 con.execute("ROLLBACK")
+con.close()
