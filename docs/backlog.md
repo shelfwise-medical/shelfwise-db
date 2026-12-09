@@ -158,3 +158,17 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | Backup and restore test | **Deferred**, same condition | Useful for reliability, but T-35 already covers the must-have |
 | `app.py` | **Cut** | The brief accepts Datasette as the interface; parameters go through canned queries |
 | Anything in the charter's cut list | **Cut** | Confirmed by the team in T-45 |
+
+## Dated implementation status — 9 December 2026
+
+The Sprint 2 acceptance table above is a historical review snapshot. This update records subsequent implementation progress; the Product Owner's Sprint 3 assignments, acceptance lines and deadlines are unchanged.
+
+| Work package | Current evidence and status |
+|---|---|
+| T-27 | PRs #57/#83 merged; baseline full generation 38.268 s, rebuild 34.478 s, repeat 3.222 s, zero rejects. 94/94 focused and 27/27 integration checks. [#60](https://github.com/shelfwise-medical/shelfwise-db/issues/60) in Review, owner/PO acceptance pending. |
+| T-26 | All eight setup checkboxes checked, including Chengpu's in PR #16. Grouped [#31](https://github.com/shelfwise-medical/shelfwise-db/issues/31) remains open for other work. |
+| T-04/T-12/T-13 | PR #56 merged into #16, then main at `f609f09`. 31/31 + 32/32 checks; 11/96 holds, one opening audit per hold, insulin shortage 40, exact replay stability. Formal Decision D, broader audit contract and default integration acceptance pending. |
+| T-28 | Merged implementation dependency handed over to Roberto in [#61](https://github.com/shelfwise-medical/shelfwise-db/issues/61#issuecomment-7554030459). Explicit activation full ingestion 73.132 s; performance requires investigation. Normal rebuild still pending. |
+| T-42 | [PR #84](https://github.com/shelfwise-medical/shelfwise-db/pull/84) merged at `58dacbe`; [#75](https://github.com/shelfwise-medical/shelfwise-db/issues/75) closed. Five-heading report skeleton ready; owner sections due 13 Dec, final edit 14 Dec. |
+
+All 23 new work packages T-27–T-49 map one-to-one to [issues #60–#82](https://github.com/orgs/shelfwise-medical/projects/1), with owners, due dates, dependencies and acceptance lines. This enables independent review and closure rather than holding multiple completed items inside a grouped issue. Existing carry-over issues #27/#28/#30/#31 remain in place to preserve history; T-49 is intentionally shared. See the [9 December handover](meetings/2026-12-09.md) for details.
