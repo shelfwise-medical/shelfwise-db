@@ -1,6 +1,6 @@
 -- T-12/T-13: SQLite implementation of Chengpu Li's PR #16 cold-chain design.
--- Collaborative integration proposal. Install explicitly on a rebuilt/demo database.
--- Normal baseline generation deliberately remains unchanged.
+-- Install after schema/schema.sql and before loading sensor history.
+-- Default generator remains a pre-quarantine baseline; T-28 owns normal ingestion activation.
 -- Assumption: live readings arrive chronologically, every five minutes. The seeded
 -- replay test sorts history; late/out-of-order live readings need a separate policy.
 PRAGMA foreign_keys = ON;
@@ -72,8 +72,8 @@ BEGIN
            strftime('%Y-%m-%dT%H:%M:%S','now'),NEW.reason);
 END;
 
--- A new pick must not consume currently held stock. Historical imports must run
--- before activation; duplicate replay remains governed by the existing source_ref key.
+-- A new pick must not consume currently held stock. Seeded historical movements
+-- load before sensor readings create holds; re-sent source_refs remain replay-safe.
 CREATE TRIGGER IF NOT EXISTS trg_no_held_pick
 BEFORE INSERT ON stock_movement
 WHEN NEW.kind = 'pick' AND NEW.qty < 0

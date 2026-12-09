@@ -70,7 +70,7 @@ Expected scale of the result, per Erick: 11 holds on the small fixture, 96 holds
 ## 6. Keeping quarantined stock out of orders
 
 6.1 Allocation must exclude any `(batch_id, location_id)` pair with an active hold (`to_ts IS NULL`).
-6.2 The guard is re-checked at pick time: a batch-location can be held after the allocation was made, so a pick against a held pair is refused and its allocation released.
+6.2 The guard is re-checked at pick time: a batch-location can be held after allocation, so a new pick against a held pair is refused. Releasing or reallocating its reservation is a separate T-29/T-30 decision and implementation; a rejected INSERT does not itself release the allocation.
 6.3 Available stock = on-hand from `stock_movement`, excluding quantities under an active hold and quantities already held in `allocation`.
 6.4 Expiry is separate: it is judged on `batch.expiry_date` and belongs to the order rules. This document only requires that a hold never re-enables an expired batch.
 
@@ -84,7 +84,7 @@ Expected scale of the result, per Erick: 11 holds on the small fixture, 96 holds
 
 8.1 Audited events: a hold being opened, and a hold being closed. Both are written by the audit trigger, not by application code.
 8.2 Audit row fields: `table_name`, `record_id`, `old_value`, `new_value`, `actor_id`, `change_ts`, `reason`, with `record_id` referencing the hold (the excursion record).
-8.3 Schema v2 already has `audit_log`; the proposed hold-open/close triggers write to it.
+8.3 Schema v2 already has `audit_log`; the proposed hold-open/close triggers write to it. Broader batch-status and cancellation auditing is not implemented by these triggers; confirm the final audit contract under T-04/T-13.
 
 ## 9. Next increments, in priority order
 

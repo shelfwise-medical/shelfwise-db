@@ -1,0 +1,89 @@
+ShelfWise Medical — T-12/T-13 cold-chain integration verification
+9 December 2026 | SQLite 3.53.1 | leviscus/cold-chain-assist
+Foundation: main 75dd54f (T-27), merged into the assistance branch.
+Evidence summary transcribed from Leviscus Njeru's supplied terminal output;
+not a verbatim console transcript or a new execution. Single-run elapsed times.
+
+COMMAND: uv run python integrity/test_cold_chain.py --seeded
+Result: 31/31 PASS; Failed checks: []
+Fixture checks (17/17):
+- Isolated/25-minute excursion: no holds.
+- 30-minute product-specific excursion: held pair [(1, 2)].
+- Hold start: 2026-03-14T03:05:00.
+- Split batch: 30 eligible, 70 short.
+- Duplicate/continued reading: no duplicate hold.
+- Opening audit: [(None, 'open', 0)].
+- Held-room pick refused; healthy-room pick allowed.
+- Picker release refused; quality release without assessment refused.
+- Destruction without ledger movement refused.
+- Quality release closes hold; audit [(None, 'open', 0), ('open', 'released', 1)].
+- Foreign keys intact.
+- In-range, missing five-minute and off-grid in-range samples interrupt window.
+Seeded checks (7/7 each, small and full):
+- Insulin product 1 not short before incident.
+- Open holds after replay: small 11, full 96.
+- Insulin shortage after replay: [(1, 40)] on both.
+- One audit per hold: small 11, full 96.
+- Repeated readings do not duplicate holds.
+- Foreign keys intact; integrity_check 'ok'.
+
+COMMAND: uv run python integrity/test_cold_chain_ingest.py
+Result: Checks: 32/32 PASS; failed: 0
+Scope: explicit pre-load activation and real ingestion; normal T-28 --rebuild not changed.
+
+SMALL (16/16):
+RUN | generator/generate.py | 11.936 s | exit 0
+PASS | generator answer key: [(2, 32), (7, 50), (8, 20)]
+PASS | canonical and cold-chain triggers installed
+RUN | ingest/ingest.py --db integrated.db | 3.506 s | exit 0
+PASS | initial load rejects/FK: zero
+PASS | all baseline source tables unchanged
+PASS | active holds: 11
+PASS | one opening audit per hold: 11
+PASS | audit count: 11
+PASS | insulin shortage: [(1, 40)]
+Integrated shortage key (observed, not final T-29 acceptance):
+[(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)]
+PASS | integrity: 'ok'
+PASS | foreign keys: []
+RUN | ingest/ingest.py --db integrated.db | 0.252 s | exit 0
+PASS | replay rejects/FK: zero
+PASS | exact replay stability (all table contents)
+PASS | replay foreign keys: []
+PASS | new held pick refused
+PASS | destruction closes hold: 'destroyed'
+PASS | destruction audit: [(None, 'open', 0), ('open', 'destroyed', 9001)]
+
+FULL (16/16):
+RUN | generator/generate.py --full | 54.174 s | exit 0
+PASS | generator answer key: [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]
+PASS | canonical and cold-chain triggers installed
+RUN | ingest/ingest.py --db integrated.db | 73.132 s | exit 0
+PASS | initial load rejects/FK: zero
+PASS | all baseline source tables unchanged
+PASS | active holds: 96
+PASS | one opening audit per hold: 96
+PASS | audit count: 96
+PASS | insulin shortage: [(1, 40)]
+Integrated shortage key (observed, not final T-29 acceptance):
+[(1, 40), (5, 60), (12, 9), (15, 8), (16, 137), (30, 38), (37, 76), (45, 3), (49, 19), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]
+PASS | integrity: 'ok'
+PASS | foreign keys: []
+RUN | ingest/ingest.py --db integrated.db | 7.391 s | exit 0
+PASS | replay rejects/FK: zero
+PASS | exact replay stability (all table contents)
+PASS | replay foreign keys: []
+PASS | new held pick refused
+PASS | destruction closes hold: 'destroyed'
+PASS | destruction audit: [(None, 'open', 0), ('open', 'destroyed', 9001)]
+
+Both suites: 63/63 PASS (31 + 32, overlapping scenarios).
+Limitations / hand-off:
+- Full initial integrated load 73.132 s exceeds the earlier T-27 60 s target;
+  T-27 baseline measured 34.478 s, but these are not controlled paired timings.
+- T-28 normal rebuild activation, fresh-clone verification and README/check.py
+  updates remain pending. The generator is intentionally pre-quarantine.
+- T-04 formal owner agreement, T-13 broader batch/cancellation audit contract,
+  T-29/T-30 reservation/atomic picking and application authentication remain open.
+- The destruction fixture is a disposable test, not a production safety guarantee.
+- No owner approval or final acceptance is implied by these results.

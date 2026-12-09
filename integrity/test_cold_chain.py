@@ -9,7 +9,7 @@ import argparse, os, shutil, sqlite3, subprocess, sys, tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = (ROOT/'schema/schema.sql').read_text(encoding='utf-8-sig')
-TRIGGERS = (ROOT/'schema/trigger.sql').read_text(encoding='utf-8-sig')
+TRIGGERS = (ROOT/'integrity/cold-chain.sql').read_text(encoding='utf-8-sig')
 QUERY = (ROOT/'queries/first-query.sql').read_text(encoding='utf-8-sig')
 BASE = datetime(2026,3,14,3,5)
 FAIL = []

@@ -11,9 +11,19 @@ uv run python integrity/test_cold_chain.py
 uv run python integrity/test_cold_chain.py --seeded
 ```
 
-The second command generates disposable small and full databases, installs `schema/trigger.sql` and replays the seeded readings in order. Expected targets: 11/96 holds, the insulin shortage of 40, one opening audit per hold, no duplicate holds on replay. A failed target remains a failed test. Neither command modifies the repository's normal `shelfwise.db` or raw files.
+The second command generates disposable small and full databases, installs `integrity/cold-chain.sql` and replays the seeded readings in order. Expected targets: 11/96 holds, the insulin shortage of 40, one opening audit per hold, no duplicate holds on replay. A failed target remains a failed test. Neither command modifies the repository's normal `shelfwise.db` or raw files.
 
-The default generator/ingest path intentionally remains the pre-quarantine baseline used by existing answer keys and performance evidence. `schema/trigger.sql` is an explicit activation increment; installation alone does not retrospectively process stored readings. For a live application, install on an empty sensor stream before readings arrive, and arrange the chronological stock/readings feed and authentication. Do not delete/replay live history. The tests demonstrate a separate disposable incident replay, not an integrated production workflow.
+The default generator/ingest path intentionally remains the pre-quarantine baseline used by existing answer keys and performance evidence. `integrity/cold-chain.sql` is an explicit activation increment; installation alone does not retrospectively process stored readings. For a live application, install on an empty sensor stream before readings arrive, and arrange the chronological stock/readings feed and authentication. Do not delete/replay live history. The tests demonstrate a separate disposable incident replay, not an integrated production workflow.
+
+## CSV integration compatibility (T-28 hand-off)
+
+```powershell
+uv run python integrity/test_cold_chain_ingest.py
+```
+
+This test generates small and full raw data in a temporary workspace. It explicitly builds an empty database from `schema/schema.sql` followed by `integrity/cold-chain.sql`, then calls the unmodified `ingest/ingest.py --db` twice. The stock file loads before the sensor file; the latter opens the holds. It verifies counts, shortage keys, audit rows, zero rejected rows, foreign keys, integrity, exact replay stability, a refused held pick and a successful quality destruction with a matching audit. This is a compatibility test, not yet the normal `--rebuild` path. T-28 (Roberto) owns wiring the cold-chain file into normal rebuild and updating `ingest/check.py` and README. No final integrated acceptance is claimed until that work passes.
+
+The new cold-chain triggers are in `integrity/`. The pre-existing T-10/T-11 definitions remain canonical in `schema/schema.sql` as established by T-27; confirm the final location convention with the Product Owner rather than duplicate or silently move those triggers again.
 
 ## Design decisions to review
 
