@@ -6,6 +6,21 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (your rules run on his tables), Chengpu (the same trigger style), Smit (allocations feed the first query).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-27 | Review the trigger line of PR #57 with Erick | Thu 10 |
+| T-29 | Agree the reservation rule with Smit | Fri 11 |
+| T-30 | Atomic picking: `allocated → picked` writes its pick movements in the same transaction, refuses held or expired stock | Fri 11 |
+| T-22 | Your AI-log entry (carried) | Fri 11 |
+| T-36 | Full lifecycle test and cancellation that puts stock back | Sat 12 |
+| T-37 | `fefo_pick_list` (UC2) named query | Sun 13 |
+| Report | Integrity part of the security, integrity and evaluation section | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
 ## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
 
 Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).

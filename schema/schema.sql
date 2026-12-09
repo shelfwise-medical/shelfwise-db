@@ -76,7 +76,7 @@ CREATE TABLE batch (
     product_id  INTEGER NOT NULL REFERENCES product(product_id),
     supplier_id INTEGER NOT NULL REFERENCES supplier(supplier_id),
     lot_no      TEXT    NOT NULL,
-    expiry_date TEXT    NOT NULL CHECK (expiry_date = date(expiry_date)),   -- v2: 'YYYY-MM-DD'
+    expiry_date TEXT    NOT NULL CHECK (expiry_date IS date(expiry_date, '+0 days')),   -- v2: 'YYYY-MM-DD'
     status      TEXT    NOT NULL DEFAULT 'released'
                 CHECK (status IN ('released', 'destroyed')),               -- v2: 'quarantined' removed
     UNIQUE (product_id, lot_no)
@@ -94,7 +94,7 @@ CREATE TABLE stock_movement (
     qty         INTEGER NOT NULL CHECK (qty <> 0),      -- + in, - out
     kind        TEXT    NOT NULL
                 CHECK (kind IN ('receipt', 'pick', 'transfer', 'adjustment', 'destruction')),
-    ts          TEXT    NOT NULL CHECK (ts = strftime('%Y-%m-%dT%H:%M:%S', ts)),   -- v2: format
+    ts          TEXT    NOT NULL CHECK (ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')),   -- v2: format
     source_ref  TEXT    NOT NULL UNIQUE,                 -- natural key: a re-sent delivery is absorbed by UPSERT
     created_by  INTEGER NOT NULL DEFAULT 0 REFERENCES staff(staff_id)        -- v2: who booked it (0 = system/import)
 ) STRICT;
@@ -105,7 +105,7 @@ CREATE TABLE stock_movement (
 -- (location_id, ts) is the natural key: a re-sent reading is not stored twice.
 CREATE TABLE sensor_reading (
     location_id INTEGER NOT NULL REFERENCES location(location_id),
-    ts          TEXT    NOT NULL CHECK (ts = strftime('%Y-%m-%dT%H:%M:%S', ts)),   -- v2: format
+    ts          TEXT    NOT NULL CHECK (ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')),   -- v2: format
     temp_c      REAL    NOT NULL,
     PRIMARY KEY (location_id, ts)
 ) STRICT;
@@ -119,8 +119,8 @@ CREATE TABLE quarantine_hold (
     hold_id     INTEGER PRIMARY KEY,
     batch_id    INTEGER NOT NULL REFERENCES batch(batch_id),
     location_id INTEGER NOT NULL REFERENCES location(location_id),
-    from_ts     TEXT    NOT NULL CHECK (from_ts = strftime('%Y-%m-%dT%H:%M:%S', from_ts)),
-    to_ts       TEXT             CHECK (to_ts = strftime('%Y-%m-%dT%H:%M:%S', to_ts)),
+    from_ts     TEXT    NOT NULL CHECK (from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')),
+    to_ts       TEXT             CHECK (to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')),
     reason      TEXT    NOT NULL,
     opened_by   INTEGER NOT NULL DEFAULT 0 REFERENCES staff(staff_id),
     closed_by   INTEGER          REFERENCES staff(staff_id),
@@ -165,10 +165,10 @@ CREATE TABLE customer_order (
     customer_id       INTEGER NOT NULL REFERENCES customer(customer_id),
     status            TEXT    NOT NULL DEFAULT 'created'
                       CHECK (status IN ('created', 'allocated', 'picked', 'packed', 'shipped', 'cancelled')),
-    created_at        TEXT    NOT NULL CHECK (created_at = strftime('%Y-%m-%dT%H:%M:%S', created_at)),  -- v2: format
+    created_at        TEXT    NOT NULL CHECK (created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')),  -- v2: format
     -- v2 (order-rules.md section 5): status audit and cancellation
-    status_changed_at TEXT    CHECK (status_changed_at = strftime('%Y-%m-%dT%H:%M:%S', status_changed_at)),
-    cancelled_at      TEXT    CHECK (cancelled_at = strftime('%Y-%m-%dT%H:%M:%S', cancelled_at)),
+    status_changed_at TEXT    CHECK (status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')),
+    cancelled_at      TEXT    CHECK (cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')),
     cancelled_by      INTEGER REFERENCES staff(staff_id),
     cancel_reason     TEXT,
     -- cancellation data only on a cancelled order
@@ -208,7 +208,7 @@ CREATE TABLE audit_log (
     old_value  TEXT,                 -- NULL when the record is new (e.g. a hold is opened)
     new_value  TEXT    NOT NULL,
     actor_id   INTEGER NOT NULL REFERENCES staff(staff_id),
-    change_ts  TEXT    NOT NULL CHECK (change_ts = strftime('%Y-%m-%dT%H:%M:%S', change_ts)),
+    change_ts  TEXT    NOT NULL CHECK (change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')),
     reason     TEXT
 ) STRICT;
 
@@ -216,6 +216,8 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_batch_product         ON batch(product_id);
 CREATE INDEX ix_movement_batch        ON stock_movement(batch_id);
 CREATE INDEX ix_movement_location     ON stock_movement(location_id);
+-- T-27: support the negative-stock trigger lookup on both key columns.
+CREATE INDEX ix_movement_batch_location ON stock_movement(batch_id, location_id);
 CREATE INDEX ix_order_customer        ON customer_order(customer_id);
 CREATE INDEX ix_order_line_product    ON order_line(product_id);
 CREATE INDEX ix_allocation_batch      ON allocation(batch_id);

@@ -20,7 +20,7 @@ Full story and cast: [docs/story.md](docs/story.md)
 
 > *"Which products have insufficient **safe available stock** to fulfil outstanding customer orders, and how much more is needed?"*
 >
-> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those filters; end-to-end verification with excursion-trigger-generated holds is still outstanding ([Issue #32](https://github.com/shelfwise-medical/shelfwise-db/issues/32)).
+> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those physical-stock and reservation filters. Independent pre-quarantine and manual split-room hold checks passed. [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) demonstrates the 40-unit insulin shortage on a separate tested SQLite candidate; merged end-to-end integration and reservation coverage remain outstanding ([Issue #32](https://github.com/shelfwise-medical/shelfwise-db/issues/32)).
 
 ## Architecture decision
 
@@ -99,4 +99,4 @@ uv run python generator/generate.py          # raw files in data/raw/ (add --ful
 uv run python ingest/ingest.py --rebuild     # shelfwise.db from schema/schema.sql + data/raw/
 ```
 
-Running `ingest/ingest.py` again changes nothing (see [ingest/README.md](ingest/README.md)). _The triggers, queries and interface steps are added here as they are merged._
+Running `ingest/ingest.py` again changes no table counts in the verified small dataset (see [ingest/README.md](ingest/README.md)). Start the verified preliminary interface with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001` and open `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for verified scope and remaining blockers.
