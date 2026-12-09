@@ -216,6 +216,8 @@ CREATE TABLE audit_log (
 CREATE INDEX ix_batch_product         ON batch(product_id);
 CREATE INDEX ix_movement_batch        ON stock_movement(batch_id);
 CREATE INDEX ix_movement_location     ON stock_movement(location_id);
+-- T-27: support the negative-stock trigger lookup on both key columns.
+CREATE INDEX ix_movement_batch_location ON stock_movement(batch_id, location_id);
 CREATE INDEX ix_order_customer        ON customer_order(customer_id);
 CREATE INDEX ix_order_line_product    ON order_line(product_id);
 CREATE INDEX ix_allocation_batch      ON allocation(batch_id);
