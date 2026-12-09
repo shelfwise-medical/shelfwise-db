@@ -6,6 +6,30 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (tables), Roberto (the data must contain shortages for your query to find), Chanbopha (your query is what the benchmark times), Ian (it becomes the main view in Datasette).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-29 | Reservations on stock that became unsafe (the 50 reserved / 30 eligible case): rule, query fix, test | Fri 11 |
+| T-31 | Index proof: plan before/after and median of 5 timings, full dataset | Sat 12 |
+| T-32 | Injection self-test with committed output | Sat 12 |
+| T-40 | `queries/queries.sql` with every named query UC1 to UC7 | Sun 13 |
+| Report | Queries and index evidence section; injection part of security | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-02 | **Record decision B** (already agreed with Anshpreet): eligible only if `expiry_date > :as_of_date` | Row in `docs/decision-record.md` marked *agreed*; `queries/definitions.md` updated | Thu 3 Dec |
+| T-14 | **Apply decisions A and B** in `queries/first-query.sql` (your 2-line change) once generator v1.1 is merged | Small dataset: product 2 short by 32, product 7 by 50, product 8 by 20 (the generator's answer key; Roberto already checked that your 2-line change gives exactly this) | Fri 4 Dec |
+| T-15 | **Baseline proof:** `EXPLAIN QUERY PLAN` and median of 5 timings of the first query on the **full** dataset (`generate.py --full`), before adding indexes | Output in `docs/benchmarks/` | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -17,10 +41,10 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    ```
 3. Install [uv](https://docs.astral.sh/uv/) if you don't have it (same tool as in our portfolios).
 4. **Your first commit:** tick the checkbox below in *this* file, commit it from your own account, push your branch and open a pull request. This proves your access works and starts your commit history.
-   - [ ] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
+   - [x] I have read this file and the sprint plan, and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **Define "safe available stock" precisely** in `queries/definitions.md`:
    > safe available stock = on hand − allocated to other orders − quarantined − expired

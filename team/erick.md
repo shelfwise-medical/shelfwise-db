@@ -6,6 +6,31 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Roberto (the generator fills your tables), Anshpreet and Chengpu (their triggers run on your tables), Smit (the first query reads them).
 
+## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
+
+Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.
+
+| ID | Task | Due |
+|---|---|---|
+| T-27 | Review and merge PR #57; one definition per trigger; index `stock_movement(batch_id, location_id)` (full generator: about 7 min today, 35 s with it) | Thu 10 |
+| T-04 | Agree decision D with Chengpu | Thu 10 |
+| T-06 | Constraint tests: one bad INSERT per constraint with the exact error (carried) | Fri 11 |
+| T-22 | Your AI-log entry (carried) | Fri 11 |
+| T-39 | Final ER diagram matching schema v2 and the 3NF rationale | Sun 13 |
+| Report | Schema section of `docs/report.md` | Sun 13 |
+| T-49 | `Reflections/ref07.md` in your portfolio | Wed 16 |
+
+## Sprint 2 tasks (Thu 3 Dec → Mon 7 Dec)
+
+Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put the package ID in your commit messages and pull request titles (e.g. `T-10: negative stock trigger`).
+
+| ID | Task | Done when | Due |
+|---|---|---|---|
+| T-03 | **Decision C with Chengpu:** quarantine the whole batch, or only the stock in the affected room? The generator's full dataset has 3 cold room 2 batches that also have stock in another room: use them as the example | Row in `docs/decision-record.md` marked *agreed* with both names, plus the schema change it needs | Fri 4 Dec |
+| T-05 | **Schema v2:** the columns/tables from decisions T-01 to T-04 (audit table, quarantine at the agreed level) and the remaining `CHECK`s (`min_temp_c < max_temp_c`, date formats) | Builds on a fresh database; `schema/notes.md` lists every change from v1. **Tell Roberto the same day** (the generator must follow) | Sat 5 Dec |
+| T-06 | **Constraint tests:** one bad `INSERT` per constraint, with the exact error | `schema/tests.sql` and its committed output | Mon 7 Dec |
+| T-22 | One AI-log entry | Entry in `docs/ai-log.md` | Mon 7 Dec |
+
 ## Step 0: get set up (first day)
 
 1. Accept the invitation to the **shelfwise-medical** organization on GitHub (check your email or github.com/notifications).
@@ -20,7 +45,7 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
    - [x] I have read this file and the [sprint plan](../docs/sprint-plan.md), and I can push to the repo.
 5. From now on: one branch per task and a pull request for every change. You can merge your own pull request once your work runs; Roberto reviews everyone's merged work every week before the Monday meeting.
 
-## Sprint 1 tasks (due Monday 30 November)
+## Sprint 1 tasks (closed 30 November)
 
 1. **Schema v1** in `schema/schema.sql`, with `STRICT` tables, primary keys and foreign keys. A starting point to discuss (change it if you find something better):
 

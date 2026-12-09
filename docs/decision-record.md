@@ -4,13 +4,15 @@
 
 **Purpose:** Make the design choices for the final database project inspectable and revisable. Record evidence from *this project* as it becomes available; do not substitute benchmark numbers from individual portfolios for project results.
 
-**Status:** Initial skeleton for Sprint 1 (26–30 November 2026). **Choices are proposed, not yet approved by the team.** The team should confirm or amend them at its 30 November review.
+**Status:** This record includes the asynchronous Sprint 1 review compiled on 1 December 2026 and subsequent Sprint 2 decisions. Decisions A (picking and reservation), B (expiry eligibility) and C (room-level quarantine) were agreed during 1–3 December 2026, as documented below. Agreement does not imply that all associated queries, constraints or triggers have been implemented and verified. Decision D (temperature excursion and release) remains partially agreed, with implementation and validation pending. No in-person Sprint 1 review took place on 30 November.
+
 
 | Decision | Options | Choice | Evidence | Cost accepted |
 | --- | --- | --- | --- | --- |
 | Operational database location and engine | Local SQLite; cloud database; on-premises PostgreSQL | **Proposed:** one local SQLite file on the warehouse machine | [Story and offline requirement](story.md); [team architecture starting point](../README.md). **Project concurrency, load and recovery tests pending.** Prior module tests are background only. | Single-machine availability, backup/recovery design, coordination of concurrent writers and local security controls |
-| What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **To decide with Smit, Erick, Anshpreet and Chengpu:** exclude expired/quarantined lots and quantities already reserved, without double-counting overlapping exclusions | [Story's stock requirement](story.md); planned [worked example and first query](../team/smit.md). **No tested result yet.** | More complex lot-level accounting and reservation state changes |
-| How to handle cold-room excursions? | Alert only; automatically quarantine affected lots until documented release | **Proposed:** quarantine affected lots and reject allocation/picking while quarantined; approval and precise excursion threshold TBD | [Incident story](story.md); planned [Chengpu rules](../team/chengpu.md). **No tested trigger yet.** | False positives, audit/release workflow, validation and recovery effort |
+| What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **Agreed rules A-C:** strict expiry, allocated-only reservations, and room-level quarantine without double-counting exclusions. | [Definitions](../queries/definitions.md), [first query](../queries/first-query.sql), [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47). A/B and the room-level physical-stock filter are merged ([PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52)). Independent small/full and manual-hold tests passed on `68c830e`; reservation coverage and automatic excursion integration remain open. Earlier Sprint 1 results are preserved below. | More complex lot/location accounting and reservation state changes |
+| How to handle cold-room excursions? | Alert only; automatically quarantine affected stock until documented release | **Partially agreed:** room-level holds (Decision C) and 30 continuous minutes out of range (Decision D); release authorization and audit contract still need completion. | [Schema v2](../schema/schema.sql); [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16) remains open; the supersession note is present. The original implementation uses incompatible PostgreSQL syntax. [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) is a tested SQLite adaptation (31/31 checks, 11/96 holds, 40-unit insulin shortage on both seeded datasets), awaiting owner review and normal workflow integration. | False positives, audit/release workflow, validation and recovery effort |
+| Quarantine granularity (decision C, T-03) | Whole batch (`batch.status`); only the stock in the affected room | **Agreed (Erick Liebisch, Chengpu Li, 3 Dec 2026):** quarantine only the stock of a batch **in the room that had the excursion**, stored in `quarantine_hold(batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`; open hold = `to_ts IS NULL`. `batch.status` keeps only whole-batch facts (`released`, `destroyed`), so the quarantine fact lives in one place. Moving held stock is a normal `transfer`. | Generator v1.1, full dataset: cold room 2 was out of 2-8 °C on 14 March 03:05-06:55 (47 readings, peak 14.0 °C); batches 511, 216 and 1470 had moved part of their stock to cold room 1 on 4, 6 and 8 March, before the excursion, so batch-wide quarantine would block good stock. 96 cold room 2 batches → 96 holds (11 small); the Monday insulin order is still short by 40 (its only batch is in cold room 2). Schema change merged in [PR #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39); details in [schema notes](../schema/notes.md). | One more table and join in every availability query; the excursion trigger must find the stock per batch and location at the reading time; release is per hold, not per batch |
 | Historical reporting and backups | Report directly on operational file; scheduled snapshot/export; remote operational DB | **Proposed:** report export (Parquet/DuckDB) only if workload justifies it; independent backup/recovery procedure required | [Sprint 3 plan](sprint-plan.md). **Export/backup not implemented or measured.** | Stale snapshots, refresh validation and monitoring; reporting export is not a backup by itself |
 
 ## How to add or change a decision
@@ -21,8 +23,117 @@
 4. Record the team review date and whether the decision was approved, revised or rejected.
 5. When superseded, keep a short dated note; do not silently overwrite the reasoning.
 
-## Sprint 1 review (30 November 2026) — awaiting meeting
 
-- **Attendees and approval:** not yet recorded
-- **Decisions revised or accepted:** not yet recorded
-- **Evidence / merged PR links:** to be added after the work is merged
+## Sprint 1 review — asynchronous close-out (compiled 1 December 2026)
+
+**Review method:** Coordinator-led evidence assessment using GitHub, the Sprint Tracker and independent local tests. The planned 30 November meeting did not take place.
+
+**Team approval:** No unanimous decisions or meeting attendance are claimed.
+
+**Full close-out record:** [Sprint 1 asynchronous review](meetings/2026-11-30.md).
+
+### Verified technical evidence
+
+- Schema v1 and its ER diagram are merged.
+- The seeded SQLite generator produces 174 order lines and 6 allocations in the small dataset. Its internal shortage and non-negative stock checks passed.
+- The independently executed first shortage query returned product shortages of `(2, 58)`, `(7, 50)` and `(8, 34)` using both the explicit and fallback reference dates.
+- Datasette startup was independently verified; all ten table JSON endpoints returned HTTP 200.
+- Ian's Issue #14 was accepted and closed following the independent checks.
+
+These results verify the small dataset and current implementation assumptions, not full-scale performance or final agreement on every operational policy.
+
+### Design decisions open at Sprint 1 close-out
+
+| Decision | Current position | Required agreement |
+| --- | --- | --- |
+| Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
+| Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
+| Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
+| Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
+| Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
+
+### Pending review at Sprint 1 close-out
+
+- [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16): cold-chain schema compatibility and quarantine decision.
+- [PR #23](https://github.com/shelfwise-medical/shelfwise-db/pull/23): generator documentation correction and archived seed-42 verification receipt. Awaiting review at Sprint 1 close-out; subsequently merged on 2 December 2026.
+- [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1): outstanding issue statuses and named owners.
+
+**Conclusion:** Sprint 1 is closed for reporting purposes, with unfinished work explicitly carried forward. The unresolved decisions remain open until the responsible team members document their agreement and supporting evidence.
+
+
+---
+
+## Sprint 2 — Team decision updates (1–3 December 2026)
+
+**Evidence source:** Team WhatsApp discussions reported by the project coordinator. These decisions are documented with their participants and dates. Agreement on a rule does not imply that its implementation has been merged or independently verified.
+
+### Decision A — Picking and reservation accounting
+
+**Status (7 December):** Agreed; generator and shortage-query accounting aligned. Negative-stock and status-transition triggers merged and independently tested; atomic pick/status behavior remains pending.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed alignment with Anshpreet's order rules. Roberto confirmed on 2 December that generator v1.1 implements the agreed rules.
+
+**Agreed rule:**
+- Only orders with status `allocated` reserve physical stock.
+- On `allocated → picked`, negative `stock_movement` pick rows are inserted atomically with the status transition.
+- `picked`, `packed`, `shipped` and `cancelled` orders are not counted as active reservations.
+
+**Implementation:** Generator v1.1 merged in PR #25; [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47) implements allocated-only reservations in the [query](../queries/first-query.sql) and [definitions](../queries/definitions.md). Smit reported seed-42 small shortages (7, 50), (2, 32), (8, 20); his [full baseline](benchmarks/Plan%26Report/first-query-baseline.md) records all 11 planted shortages matching and a 236.078 ms median. These are contributor-reported results, not a new independent run. Subsequently, T-10/T-11 merged in [PR #53](https://github.com/shelfwise-medical/shelfwise-db/pull/53) and [PR #54](https://github.com/shelfwise-medical/shelfwise-db/pull/54). The coordinator independently confirmed their targeted tests and all pre-quarantine planted shortages on `68c830e`. An allocated-to-picked status change created zero physical movements in the isolated test. Atomic picking, cancellation compensation and held-stock rejection still need integrated verification.
+
+### Decision B — Expiry-date eligibility
+
+**Status (7 December):** Agreed; strict expiry merged and independently verified with an exact-expiry-date fixture.
+
+**Evidence:** Smit, 1 December at 14:52, confirmed agreement with Anshpreet. Roberto incorporated the rule in generator v1.1.
+
+**Agreed rule:** A batch is eligible only when `expiry_date > :as_of_date`. A batch expiring on the reference date is excluded.
+
+**Implementation:** Generator v1.1 and [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47) use the strict boundary in the query and definitions. The seed-42 dataset contains no batch expiring exactly on 16 March 2026. A separate 7 December fixture confirmed that a batch expiring on the reference date contributes zero eligible stock (100-unit demand, 100-unit shortage). Invalid date text was accepted on main; [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57) proposes a tested correction to nine date/time constraints (100/100 focused regression checks), awaiting review.
+
+### Decision C — Room-level quarantine
+
+**Status:** Agreed by Erick and Chengpu on 3 December 2026. The schema v2 implementation was merged in PR #39. Physical-stock query filtering merged in PR #52; allocation coverage and trigger integration remain pending.
+
+**Evidence:** Erick proposed room-level quarantine at 09:05. Chengpu explicitly accepted at 09:20.
+
+**Agreed rule:** Quarantine only stock belonging to the affected batch and location. Units of the same batch stored in an unaffected room remain eligible, subject to all other safety rules.
+
+**Schema v2 implementation (merged in PR #39):**
+
+`quarantine_hold(hold_id, batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`
+
+The partial unique index `ux_hold_open` prevents more than one open hold for the same batch and location.
+
+Schema v2 also restricts `batch.status` to `released` and `destroyed`. Room-level quarantine is represented by active records in `quarantine_hold`, rather than by changing the entire batch's status.
+
+**Acceptance evidence:** The full dataset contains three batches split between cold room 2 and another room. Tests must verify that stock in an unaffected room remains eligible when another location holding the same batch is quarantined.
+
+**Integration dependency (6–7 December):** The room-level filter reported on 6 December was absent from `063b2dd`; [PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52) subsequently merged it. At `68c830e`, a manual hold on 70 of 100 split-room units left 30 eligible and a shortage of 70 against demand of 100. With a 50-unit allocation the query reported eligible 30, allocated 50, safe available -20 and shortage 120. Erick, Anshpreet and Smit must agree and test how invalidated reservations and location provenance are handled. Manual holds do not prove automatic excursion detection.
+
+**Implementation candidate (7 December):** [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) adapts Chengpu’s PR #16 to SQLite schema v2. Local tests demonstrate continuous product-specific excursions, duplicate prevention, held-pick rejection, quality-role closure and attributed hold auditing; seeded replay produced 11/96 holds and a 40-unit insulin shortage in both datasets. It is not merged and does not yet activate automatically in normal ingestion. Review by Chengpu and Erick, authentication, atomic picking/allocation and broader audit requirements remain open.
+
+### Decision D — Temperature excursion and release
+
+**Status:** The 30-minute threshold has team support; the complete release and audit contract remains pending.
+
+**Evidence:** Erick accepted Chengpu's proposed 30-minute sustained excursion threshold on 3 December. Chengpu accepted Erick's related proposal.
+
+**Threshold:** A confirmed excursion requires an uninterrupted 30-minute out-of-range interval, evaluated against the relevant product temperature limits.
+
+**Still to specify and verify:**
+- Exact trigger logic for a sequence of sensor readings.
+- Opening and closing room-level quarantine holds.
+- Quality-manager release conditions and authorization.
+- Audit fields and tests for hold creation, release and repeated readings.
+
+**Implementation owners:** Chengpu and Erick, with Anshpreet and Smit consulted on downstream stock eligibility.
+
+**Verification update (7 December):** PR #56 provides a tested candidate for the four items above within the documented fixture and seeded-replay scope. The 30-minute threshold is unchanged; explicit activation, role-field checks (not authenticated identity), chronological feed, broader audit and release policy remain subject to owner review. No collective agreement or merge is claimed.
+
+### Calculated versus stored stock - preliminary benchmark (6 December)
+
+[PR #49](https://github.com/shelfwise-medical/shelfwise-db/pull/49) merged Chanbopha's [preliminary benchmark report](benchmarks/Plan%26Report/benchmark_report.md). Median of execution medians: calculated/stored read 186.164/4.499 ms, bulk write 70.445/83.303 ms, allocated storage 16.1523/16.2031 MiB. Both designs reportedly returned equivalent results before room-level quarantine integration. This is measured preliminary evidence, not final design acceptance; repeat the equivalence and timing tests after the agreed hold and reservation rules are integrated.
+
+### Sprint 2 coordination follow-up
+
+See the [7 December Sprint 2 evidence review](meetings/2026-12-07.md) for the independently observed checks, board snapshot and outstanding acceptance requirements. Decisions A–C are agreed; D is partially agreed. Full integration and collective acceptance are not claimed.

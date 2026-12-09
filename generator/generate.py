@@ -1,14 +1,17 @@
-"""ShelfWise Medical data generator (v1).
+"""ShelfWise Medical data generator (v1.3, schema v2).
 
 Run from the repo root:
     uv run python generator/generate.py           # small test dataset (Sprint 1)
     uv run python generator/generate.py --full    # full dataset (~120,000 movements, ~15,000 order lines)
 
 Builds shelfwise.db from schema/schema.sql and fills it with a reproducible dataset:
-the same seed gives the same data on every machine. The planted test cases are
+the same seed gives the same data on every machine. It also writes the same dataset as
+CSV files in data/raw/ (one per table): the raw input that ingest/ingest.py loads. The planted test cases are
 described in generator/README.md; the script prints the expected result of each one.
 """
 import argparse
+import csv
+import hashlib
 import random
 import sqlite3
 from datetime import datetime, timedelta
@@ -17,6 +20,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "schema.sql"
 DB = ROOT / "shelfwise.db"
+RAW = ROOT / "data" / "raw"                       # T-07: the raw files that ingest.py loads (git-ignored)
+
+# Column order of every raw file = column order of the table in schema/schema.sql.
+# stock_movement has no movement_id: the database assigns it, source_ref is the natural key.
+RAW_COLUMNS = {
+    "product": ["product_id", "name", "cold_chain", "min_temp_c", "max_temp_c"],
+    "supplier": ["supplier_id", "name"],
+    "location": ["location_id", "name", "is_cold_room"],
+    "batch": ["batch_id", "product_id", "supplier_id", "lot_no", "expiry_date", "status"],
+    "stock_movement": ["batch_id", "location_id", "qty", "kind", "ts", "source_ref"],
+    "sensor_reading": ["location_id", "ts", "temp_c"],
+    "customer": ["customer_id", "name"],
+    "customer_order": ["order_id", "customer_id", "status", "created_at",
+                       "status_changed_at", "cancelled_at", "cancelled_by", "cancel_reason"],
+    "order_line": ["order_id", "product_id", "qty"],
+    "allocation": ["order_id", "product_id", "batch_id", "qty"],
+}
 
 SEED = 42
 START = datetime(2026, 1, 1)
@@ -56,6 +76,35 @@ TOWNS = ["Bielefeld", "Gütersloh", "Herford", "Paderborn", "Detmold", "Minden",
 
 def iso(t: datetime) -> str:
     return t.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def insert_sql(table: str) -> str:
+    """INSERT with named columns and ? placeholders, from RAW_COLUMNS (same order as the raw files)."""
+    cols = RAW_COLUMNS[table]
+    return f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
+
+
+def write_raw(tables: dict) -> str:
+    """Write one CSV per table into data/raw/ and return a fingerprint of all files.
+
+    Byte-identical for the same seed: fixed column order, UTF-8 without BOM, '\\n' line endings,
+    NULL written as an empty field. The re-sent deliveries and sensor readings (cases 7 and 8)
+    stay in the files on purpose: absorbing them is the job of ingest.py.
+    """
+    RAW.mkdir(parents=True, exist_ok=True)
+    for old in RAW.glob("*.csv"):
+        old.unlink()
+    total = hashlib.sha256()
+    for table, rows in tables.items():
+        path = RAW / f"{table}.csv"
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(RAW_COLUMNS[table])
+            w.writerows(rows)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        total.update(f"{table}.csv {digest}\n".encode())
+        print(f"  {path.relative_to(ROOT).as_posix():28s} {len(rows):>8,} rows  sha256 {digest[:16]}")
+    return total.hexdigest()
 
 
 def generate(size: str) -> None:
@@ -131,9 +180,9 @@ def generate(size: str) -> None:
     balance, last_ts, floor = {}, {}, {}
     ref = {"RCV": 0, "TRF": 0, "PCK": 0}
 
-    def move(bid, loc, qty, kind, ts, prefix):
-        ref[prefix] += 1
-        movements.append((bid, loc, qty, kind, iso(ts), f"{prefix}-{ref[prefix]:06d}"))
+    def move(bid, loc, qty, kind, ts, prefix, source_ref=None):
+        ref[prefix] = ref.get(prefix, 0) + 1
+        movements.append((bid, loc, qty, kind, iso(ts), source_ref or f"{prefix}-{ref[prefix]:06d}"))
         balance[(bid, loc)] = balance.get((bid, loc), 0) + qty
         last_ts[(bid, loc)] = max(last_ts.get((bid, loc), ts), ts)
 
@@ -179,11 +228,6 @@ def generate(size: str) -> None:
             keys.remove(k)
             continue
         move(bid, loc, -rnd.randint(1, min(10, room)), "pick", ts, "PCK")
-    movements.sort(key=lambda m: m[4])
-
-    # case 7: about 1% of deliveries are re-sent with the same source_ref
-    receipts = [m for m in movements if m[3] == "receipt"]
-    replayed_movements = rnd.sample(receipts, max(1, len(receipts) // 100))
 
     # ── orders ──────────────────────────────────────────────────────────────
     customers = []
@@ -199,15 +243,37 @@ def generate(size: str) -> None:
     outstanding = ("created", "allocated", "picked", "packed")
 
     def safe_batches(pid):
-        return sorted((b for b in stock_of if product_of[b] == pid and expiry[b] >= TODAY), key=lambda b: expiry[b])
+        return sorted((b for b in stock_of if product_of[b] == pid and expiry[b].date() > TODAY.date()),
+                      key=lambda b: expiry[b])
 
-    def allocate(oid, pid, qty):
-        for b in safe_batches(pid):                 # FEFO: first expired, first out
+    def pick_for_order(oid, bid, qty, created):
+        """Physical pick of an allocation: one 'pick' movement per location the stock is taken from."""
+        for loc in sorted(l for (b, l) in balance if b == bid):
+            take = min(qty, balance[(bid, loc)] - floor.get((bid, loc), 0))
+            if take <= 0:
+                continue
+            ts = max(created + timedelta(minutes=rnd.randrange(60, 2880)), last_ts[(bid, loc)] + timedelta(minutes=1))
+            ts = min(ts, TODAY - timedelta(minutes=1))
+            move(bid, loc, -take, "pick", ts, "OPK", source_ref=f"OPK-{oid:05d}-{bid:04d}-{loc:02d}")
+            qty -= take
+            if qty == 0:
+                return
+        raise RuntimeError(f"order {oid}: batch {bid} has no stock left to pick")
+
+    def allocate(oid, pid, qty, status, created):
+        """Reserve qty with FEFO (first expiring, first out). Agreed rule (Sprint 1 review, decision A):
+        only 'allocated' orders reserve stock; 'picked' and 'packed' orders already have their pick
+        movements, so their stock is deducted physically and no longer counted as reserved."""
+        for b in safe_batches(pid):
             free = stock_of[b] - allocated.get(b, 0)
             take = min(free, qty)
             if take > 0:
                 allocations.append((oid, pid, b, take))
-                allocated[b] = allocated.get(b, 0) + take
+                if status == "allocated":
+                    allocated[b] = allocated.get(b, 0) + take
+                else:
+                    stock_of[b] -= take
+                    pick_for_order(oid, b, take, created)
                 qty -= take
             if qty == 0:
                 break
@@ -236,7 +302,7 @@ def generate(size: str) -> None:
                     continue
             lines.append((oid, pid, qty))
             if status in ("allocated", "picked", "packed"):
-                allocate(oid, pid, qty)
+                allocate(oid, pid, qty, status, created)
             elif status == "created":
                 pending[pid] = pending.get(pid, 0) + qty
 
@@ -245,7 +311,7 @@ def generate(size: str) -> None:
         orders.append((oid, rnd.choice(customer_ids), status, iso(created)))
         lines.append((oid, pid, qty))
         if status == "allocated":
-            allocate(oid, pid, qty)
+            allocate(oid, pid, qty, status, created)
         return oid
 
     expected = []
@@ -258,6 +324,11 @@ def generate(size: str) -> None:
         planted_order(pid, free_safe(pid) + missing, TODAY - timedelta(hours=rnd.randint(2, 48)))
         expected.append(("case 1, shortage", pid, missing))
     insulin_order = planted_order(insulin, 40, datetime(2026, 3, 16, 7, 30))      # case 6
+
+    movements.sort(key=lambda m: m[4])
+    # case 7: about 1% of deliveries are re-sent with the same source_ref
+    receipts = [m for m in movements if m[3] == "receipt"]
+    replayed_movements = rnd.sample(receipts, max(1, len(receipts) // 100))
 
     # ── sensor readings (every 5 minutes) ───────────────────────────────────
     days = cfg["sensor_days"] or [START + timedelta(days=d) for d in range((TODAY - START).days + 1)]
@@ -280,31 +351,50 @@ def generate(size: str) -> None:
                 readings.append((loc, iso(ts), round(value, 1)))
     replayed_readings = rnd.sample(readings, max(1, len(readings) // 200))     # case 8
 
+    # ── cancellation data (schema v2) ───────────────────────────────────────
+    # A cancelled order gets cancelled_at, cancelled_by and cancel_reason (schema v2 CHECKs).
+    # Deterministic (no random draw), so all other data stays identical to v1.2:
+    # cancelled one day after it was created, booked by staff 0 (system/import).
+    def order_row(oid, customer_id, status, created):
+        if status != "cancelled":
+            return (oid, customer_id, status, created, None, None, None, None)
+        when = iso(datetime.fromisoformat(created) + timedelta(days=1))
+        return (oid, customer_id, status, created, when, when, 0, "Customer request")
+    orders = [order_row(*o) for o in orders]
+
+    # ── raw files (T-07) ────────────────────────────────────────────────────
+    print(f"Raw files ({size} dataset, seed {SEED}):")
+    fingerprint = write_raw({
+        "product": products, "supplier": suppliers, "location": locations, "batch": batches,
+        "stock_movement": movements + replayed_movements, "sensor_reading": readings + replayed_readings,
+        "customer": customers, "customer_order": orders, "order_line": lines, "allocation": allocations,
+    })
+    print(f"  fingerprint of all raw files: {fingerprint}\n")
+
     # ── load into shelfwise.db ──────────────────────────────────────────────
     DB.unlink(missing_ok=True)
     con = sqlite3.connect(DB)
     con.executescript(SCHEMA.read_text(encoding="utf-8"))
     con.execute("PRAGMA foreign_keys = ON")
     with con:
-        con.executemany("INSERT INTO product VALUES (?, ?, ?, ?, ?)", products)
-        con.executemany("INSERT INTO supplier VALUES (?, ?)", suppliers)
-        con.executemany("INSERT INTO location VALUES (?, ?, ?)", locations)
-        con.executemany("INSERT INTO batch VALUES (?, ?, ?, ?, ?, ?)", batches)
-    move_sql = ("INSERT INTO stock_movement(batch_id, location_id, qty, kind, ts, source_ref) "
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source_ref) DO NOTHING")
+        con.executemany(insert_sql("product"), products)
+        con.executemany(insert_sql("supplier"), suppliers)
+        con.executemany(insert_sql("location"), locations)
+        con.executemany(insert_sql("batch"), batches)
+    move_sql = insert_sql("stock_movement") + " ON CONFLICT(source_ref) DO NOTHING"
     with con:
         con.executemany(move_sql, movements)
     before = con.execute("SELECT COUNT(*) FROM stock_movement").fetchone()[0]
     with con:
         con.executemany(move_sql, replayed_movements)
     after = con.execute("SELECT COUNT(*) FROM stock_movement").fetchone()[0]
-    reading_sql = "INSERT INTO sensor_reading VALUES (?, ?, ?) ON CONFLICT(location_id, ts) DO NOTHING"
+    reading_sql = insert_sql("sensor_reading") + " ON CONFLICT(location_id, ts) DO NOTHING"
     with con:
         con.executemany(reading_sql, readings + replayed_readings)
-        con.executemany("INSERT INTO customer VALUES (?, ?)", customers)
-        con.executemany("INSERT INTO customer_order VALUES (?, ?, ?, ?)", orders)
-        con.executemany("INSERT INTO order_line VALUES (?, ?, ?)", lines)
-        con.executemany("INSERT INTO allocation VALUES (?, ?, ?, ?)", allocations)
+        con.executemany(insert_sql("customer"), customers)
+        con.executemany(insert_sql("customer_order"), orders)
+        con.executemany(insert_sql("order_line"), lines)
+        con.executemany(insert_sql("allocation"), allocations)
 
     # ── report ──────────────────────────────────────────────────────────────
     print(f"shelfwise.db built ({size} dataset, seed {SEED}); today = {iso(TODAY)}")
@@ -322,7 +412,7 @@ def generate(size: str) -> None:
     print(f"  case 3, expired batches with stock left: "
           f"{q('SELECT COUNT(*) FROM (SELECT b.batch_id FROM batch b JOIN stock_movement m USING (batch_id) WHERE b.expiry_date < ? GROUP BY b.batch_id HAVING SUM(m.qty) > 0)', today)}")
     print(f"  case 4, batches expiring within 30 days: "
-          f"{q('SELECT COUNT(*) FROM batch WHERE expiry_date >= ? AND expiry_date <= ?', TODAY.strftime('%Y-%m-%d'), (TODAY + timedelta(days=30)).strftime('%Y-%m-%d'))}")
+          f"{q('SELECT COUNT(*) FROM batch WHERE expiry_date > ? AND expiry_date <= ?', today, (TODAY + timedelta(days=30)).strftime('%Y-%m-%d'))}")
     print(f"  case 5, cold room 2 readings above 8.0 °C on 14 March: "
           f"{q('SELECT COUNT(*) FROM sensor_reading WHERE location_id = ? AND temp_c > 8.0', room2)} "
           f"(peak {q('SELECT MAX(temp_c) FROM sensor_reading WHERE location_id = ?', room2)} °C)")
@@ -331,26 +421,38 @@ def generate(size: str) -> None:
     print(f"  case 7, replayed deliveries: {len(replayed_movements)} re-sent, {after - before} stored twice")
     print(f"  case 8, replayed sensor readings: {len(replayed_readings)} re-sent, "
           f"{len(readings) + len(replayed_readings) - q('SELECT COUNT(*) FROM sensor_reading')} absorbed")
+    split = q("SELECT COUNT(DISTINCT batch_id) FROM (SELECT batch_id, location_id FROM stock_movement "
+              "GROUP BY batch_id, location_id HAVING SUM(qty) > 0) WHERE location_id <> ? AND batch_id IN "
+              "(SELECT batch_id FROM stock_movement WHERE location_id = ? GROUP BY batch_id HAVING SUM(qty) > 0)",
+              room2, room2)
+    print(f"  quarantine granularity example: cold room 2 batches that also have stock in another room: {split}")
+    print(f"  order picks: {q('SELECT COUNT(*) FROM stock_movement WHERE source_ref LIKE ?', 'OPK-%')} pick movements "
+          f"for the allocations of picked and packed orders (source_ref OPK-<order>-<batch>-<location>)")
     print(f"  cold room 2 batches with stock on 14 March (must go into quarantine): "
           f"{q('SELECT COUNT(*) FROM (SELECT batch_id FROM stock_movement WHERE location_id = ? AND ts < ? GROUP BY batch_id HAVING SUM(qty) > 0)', room2, iso(EXCURSION_START))}")
 
     negative = q("SELECT COUNT(*) FROM (SELECT batch_id, location_id FROM stock_movement "
                  "GROUP BY batch_id, location_id HAVING SUM(qty) < 0)")
     print(f"\nCheck: batch/location pairs with negative stock: {negative}")
-    # Independent SQL check, before any quarantine: demand of outstanding orders not yet allocated,
-    # compared with unexpired stock minus what is already allocated. Only the planted products may appear.
+    running, dipped = {}, 0
+    for bid, loc, qty, *_ in movements:              # movements are sorted by time, as they are inserted
+        running[(bid, loc)] = running.get((bid, loc), 0) + qty
+        dipped += running[(bid, loc)] < 0
+    print(f"Check: movements that push a batch/location below zero when inserted in time order: {dipped}")
+    # Independent SQL check, before any quarantine, with the rules agreed after Sprint 1: eligible stock =
+    # batches expiring after today; reserved = allocations of 'allocated' orders only ('picked'/'packed'
+    # orders already have pick movements); demand = 'created' orders. Only the planted products may appear.
     shortages = con.execute("""
         WITH safe AS (SELECT b.product_id, SUM(m.qty) AS on_hand FROM batch b JOIN stock_movement m USING (batch_id)
-                      WHERE b.expiry_date >= :today GROUP BY b.product_id),
-             open_orders AS (SELECT order_id FROM customer_order WHERE status IN ('created','allocated','picked','packed')),
-             reserved AS (SELECT a.product_id, SUM(a.qty) AS qty FROM allocation a JOIN open_orders USING (order_id)
-                          GROUP BY a.product_id),
-             demand AS (SELECT l.product_id, SUM(l.qty) AS qty FROM order_line l JOIN open_orders USING (order_id)
-                        GROUP BY l.product_id)
+                      WHERE b.expiry_date > :today GROUP BY b.product_id),
+             reserved AS (SELECT a.product_id, SUM(a.qty) AS qty FROM allocation a
+                          JOIN customer_order o USING (order_id) WHERE o.status = 'allocated' GROUP BY a.product_id),
+             demand AS (SELECT l.product_id, SUM(l.qty) AS qty FROM order_line l
+                        JOIN customer_order o USING (order_id) WHERE o.status = 'created' GROUP BY l.product_id)
         SELECT d.product_id,
-               (d.qty - COALESCE(r.qty, 0)) - (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)) AS missing
+               d.qty - (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)) AS missing
         FROM demand d LEFT JOIN safe s USING (product_id) LEFT JOIN reserved r USING (product_id)
-        WHERE (d.qty - COALESCE(r.qty, 0)) > (COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0))
+        WHERE d.qty > COALESCE(s.on_hand, 0) - COALESCE(r.qty, 0)
         ORDER BY d.product_id""", {"today": today}).fetchall()
     planted_short = sorted((pid, miss) for _, pid, miss in expected)
     print(f"Check: products short in SQL (before quarantine): {shortages}; planted: {planted_short}; "
