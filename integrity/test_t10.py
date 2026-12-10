@@ -8,9 +8,13 @@ if not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name 
     con.close()
     sys.exit("Missing canonical trigger; rebuild the database from schema/schema.sql first.")
 
+# Skip stock under an open quarantine hold: since T-28 the cold-chain trigger refuses
+# any pick there, which would hide the negative-stock rule this test is about.
 batch, loc, on_hand = con.execute(
-    "SELECT batch_id, location_id, SUM(qty) FROM stock_movement "
-    "GROUP BY batch_id, location_id HAVING SUM(qty) > 0 LIMIT 1").fetchone()
+    "SELECT m.batch_id, m.location_id, SUM(m.qty) FROM stock_movement AS m "
+    "WHERE NOT EXISTS (SELECT 1 FROM quarantine_hold AS h WHERE h.batch_id = m.batch_id "
+    "                  AND h.location_id = m.location_id AND h.to_ts IS NULL) "
+    "GROUP BY m.batch_id, m.location_id HAVING SUM(m.qty) > 0 LIMIT 1").fetchone()
 print(f"Using batch {batch}, location {loc}, on hand {on_hand}")
 
 def pick(qty, ref):
