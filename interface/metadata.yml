@@ -2,6 +2,7 @@ extra_css_urls:
   - /assets/dashboard.css
 extra_js_urls:
   - /assets/dashboard.js
+  - /assets/forms.js
 databases:
   shelfwise:
     title: ShelfWise Medical
@@ -245,3 +246,159 @@ databases:
           FROM product_stock_summary
           WHERE outstanding_demand_qty > safe_available_qty
           ORDER BY shortage_qty DESC, product_id ASC;
+
+      # ── Presentation forms and views (docs/playbook.md) ─────────────────
+      # Write forms (write: true) change the database; the triggers decide what is allowed.
+      # Every value is a bound parameter (:name), never pasted into the SQL text.
+      sensor_feed:
+        title: "Sensor feed: send cold-room readings"
+        description: >-
+          The cold-room sensor sends one reading every 5 minutes. This form sends all readings
+          from one time to another at one temperature. If a cold-chain product is out of its
+          range for 30 minutes, the excursion trigger opens a quarantine hold for every batch in that room.
+        write: true
+        on_success_message: "Readings received. Open the quarantine queue to see what the system did."
+        sql: |
+          WITH RECURSIVE feed(ts) AS (
+              SELECT :from_ts
+              UNION ALL
+              SELECT strftime('%Y-%m-%dT%H:%M:%S', ts, '+5 minutes') FROM feed WHERE ts < :to_ts
+          )
+          INSERT INTO sensor_reading (location_id, ts, temp_c)
+          SELECT (SELECT location_id FROM location WHERE name = :room), ts, CAST(:temp_c AS REAL)
+          FROM feed;
+      quarantine_queue:
+        title: "Quarantine queue: open holds (Roberto)"
+        description: >-
+          Stock that must not be picked or shipped: one row per batch and room with an open hold.
+          Leave product_id empty to see every product.
+        sql: |
+          SELECT h.hold_id, p.product_id, p.name AS product, b.lot_no, l.name AS room,
+                 (SELECT COALESCE(SUM(m.qty), 0) FROM stock_movement AS m
+                  WHERE m.batch_id = h.batch_id AND m.location_id = h.location_id) AS qty_in_room,
+                 h.from_ts AS held_since, s.name AS opened_by, h.reason
+          FROM quarantine_hold AS h
+          JOIN batch AS b ON b.batch_id = h.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = h.location_id
+          JOIN staff AS s ON s.staff_id = h.opened_by
+          WHERE h.to_ts IS NULL
+            AND (COALESCE(:product_id, '') = '' OR p.product_id = CAST(:product_id AS INTEGER))
+          ORDER BY p.product_id, b.lot_no;
+      pick_list:
+        title: "Pick list, first expiring first out (Anshpreet)"
+        description: >-
+          Every batch of one product with stock, by room. PICK is allowed; HELD (open quarantine hold),
+          EXPIRED and DESTROYED are not. Pick the first PICK row.
+        sql: |
+          SELECT CASE
+                     WHEN b.status = 'destroyed' THEN 'DESTROYED'
+                     WHEN b.expiry_date <= COALESCE(NULLIF(:as_of_date, ''), '2026-03-16') THEN 'EXPIRED'
+                     WHEN EXISTS (SELECT 1 FROM quarantine_hold AS h
+                                  WHERE h.batch_id = b.batch_id AND h.location_id = m.location_id
+                                    AND h.to_ts IS NULL) THEN 'HELD'
+                     ELSE 'PICK'
+                 END AS can_pick,
+                 b.lot_no, l.name AS room, SUM(m.qty) AS qty, b.expiry_date, p.name AS product
+          FROM stock_movement AS m
+          JOIN batch AS b ON b.batch_id = m.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = m.location_id
+          WHERE b.product_id = CAST(:product_id AS INTEGER)
+          GROUP BY b.batch_id, m.location_id
+          HAVING SUM(m.qty) > 0
+          ORDER BY can_pick <> 'PICK', b.expiry_date, b.lot_no, l.name;
+      record_pick:
+        title: "Record a pick (Anshpreet)"
+        description: >-
+          Takes stock out of one room for an order. Refused if the stock is under a quarantine hold
+          or if there is not enough stock.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          VALUES ((SELECT batch_id FROM batch WHERE lot_no = :lot_no),
+                  (SELECT location_id FROM location WHERE name = :room),
+                  -CAST(:qty AS INTEGER), 'pick', :ts, :pick_ref,
+                  (SELECT staff_id FROM staff WHERE name = :picked_by));
+      register_lot:
+        title: "Register a new lot (Erick)"
+        description: >-
+          A delivery brings a lot that the warehouse has not seen before: product, lot number from the
+          label, expiry date and supplier. Registering the same lot twice changes nothing.
+        write: true
+        sql: |
+          INSERT INTO batch (product_id, supplier_id, lot_no, expiry_date)
+          VALUES (CAST(:product_id AS INTEGER),
+                  (SELECT supplier_id FROM supplier WHERE name = :supplier),
+                  :lot_no, :expiry_date)
+          ON CONFLICT (product_id, lot_no) DO NOTHING;
+      book_delivery:
+        title: "Book a delivery into a room (Erick)"
+        description: >-
+          Puts the delivered quantity of a lot into a room. The delivery note number is the key:
+          if the same note is sent twice, the second booking is absorbed (0 rows affected), so stock is never counted twice.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          VALUES ((SELECT batch_id FROM batch WHERE lot_no = :lot_no),
+                  (SELECT location_id FROM location WHERE name = :room),
+                  CAST(:qty AS INTEGER), 'receipt', :ts, :delivery_note,
+                  (SELECT staff_id FROM staff WHERE name = :booked_by))
+          ON CONFLICT (source_ref) DO NOTHING;
+      stock_by_location:
+        title: "Stock of one product by room (Erick, Leviscus)"
+        description: Where every lot of one product is, and how much.
+        sql: |
+          SELECT b.lot_no, l.name AS room, SUM(m.qty) AS qty, b.expiry_date, b.status, p.name AS product
+          FROM stock_movement AS m
+          JOIN batch AS b ON b.batch_id = m.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = m.location_id
+          WHERE b.product_id = CAST(:product_id AS INTEGER)
+          GROUP BY b.batch_id, m.location_id
+          HAVING SUM(m.qty) <> 0
+          ORDER BY b.expiry_date, l.name;
+      record_destruction:
+        title: "Destroy the held stock of a lot in a room (Roberto)"
+        description: >-
+          Books a destruction movement for ALL stock of one lot in one room. Needed before a hold can
+          be closed as destroyed.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          SELECT m.batch_id, m.location_id, -SUM(m.qty), 'destruction', :ts, :destruction_ref,
+                 (SELECT staff_id FROM staff WHERE name = :destroyed_by)
+          FROM stock_movement AS m
+          WHERE m.batch_id = (SELECT batch_id FROM batch WHERE lot_no = :lot_no)
+            AND m.location_id = (SELECT location_id FROM location WHERE name = :room)
+          GROUP BY m.batch_id, m.location_id
+          HAVING SUM(m.qty) > 0;
+      close_hold:
+        title: "Close a quarantine hold: release or destroyed (quality only)"
+        description: >-
+          Only staff with the quality role may close a hold, and only with an assessment reason.
+          A hold can be closed as destroyed only after the stock has been destroyed.
+        write: true
+        sql: |
+          UPDATE quarantine_hold
+          SET to_ts = :ts,
+              closed_by = (SELECT staff_id FROM staff WHERE name = :closed_by),
+              outcome = :outcome,
+              reason = :reason
+          WHERE batch_id = (SELECT batch_id FROM batch WHERE lot_no = :lot_no)
+            AND location_id = (SELECT location_id FROM location WHERE name = :room)
+            AND to_ts IS NULL;
+      audit_trail:
+        title: "Audit trail: who opened and closed each hold"
+        description: Newest first. The sensor system opens holds; only quality staff close them.
+        sql: |
+          SELECT a.audit_id, a.change_ts AS recorded_at, s.name AS who, s.role,
+                 b.lot_no, l.name AS room, a.old_value, a.new_value, a.reason
+          FROM audit_log AS a
+          JOIN staff AS s ON s.staff_id = a.actor_id
+          LEFT JOIN quarantine_hold AS h ON a.table_name = 'quarantine_hold' AND h.hold_id = a.record_id
+          LEFT JOIN batch AS b ON b.batch_id = h.batch_id
+          LEFT JOIN location AS l ON l.location_id = h.location_id
+          WHERE (COALESCE(:lot_no, '') = '' OR b.lot_no = :lot_no)
+          ORDER BY a.audit_id DESC
+          LIMIT 50;

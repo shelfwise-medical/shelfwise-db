@@ -36,6 +36,24 @@ Open:
 - `http://127.0.0.1:8001/shelfwise/product` - example table
 - `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16` - canned shortage query
 
+## Presentation demo (write forms)
+
+For the fair the interface also has **write forms**: canned queries with `write: true` in `metadata.yml` (`sensor_feed`, `register_lot`, `book_delivery`, `record_pick`, `record_destruction`, `close_hold`) and read screens for the play (`quarantine_queue`, `pick_list`, `stock_by_location`, `audit_trail`). `static/forms.js` gives each form a title and a short description and folds its SQL away.
+
+The demo uses its own database, built from the full dataset with cold room 2 stopped at Saturday 03:00, and four demo staff (Leviscus planner, Roberto quality, Erick receiving, Anshpreet picker):
+
+```powershell
+uv run python demo/prepare.py
+```
+
+Before every round (stop Datasette with Ctrl+C first), then start Datasette as above:
+
+```powershell
+uv run python demo/prepare.py --reset
+```
+
+The forms are demo tools: Datasette has no login, so the person's name is typed and the triggers check that name's role. The full script, links and plan B screenshots are in the [playbook](../docs/playbook.md).
+
 ## Dashboard guide
 
 The ShelfWise database page loads the parameterized `shortage_list` query and

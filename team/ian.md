@@ -6,6 +6,30 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Smit (the first query becomes the main view), Chengpu (the incident replay), Leviscus (the presentation outline).
 
+## Presentation (Thu 17 Dec): your part
+
+The [playbook](../docs/playbook.md) is the director: it says who says what, who clicks what and what the screen must show, minute by minute.
+
+| | |
+|---|---|
+| **Your role** | Narrator and demo driver |
+| **Your lines** | 0:00 and 0:15 (opening, slides 1 and 2), 0:55 ("Let's play the same weekend again"), 1:00 and 1:20 (sensor feed and quarantine queue), 6:25 (hand-over to geek time) |
+| **You answer first** | How did you build the front end? Is it React? |
+
+- You click every step on the demo laptop (Screen 2), so the actors only speak. Make the 17 bookmarks in [Step links](../docs/playbook.md#step-links), named 1 to 17.
+- Before every round: Ctrl+C, `uv run python demo/prepare.py --reset`, start Datasette again (commands in the playbook). Check that step 1 shows Cold room 2, 03:05 to 06:55, 14.0.
+- Keep the plan B screenshots (`demo/screenshots/`, numbered like the steps) open in a second window.
+- Review the new write forms in `interface/metadata.yml` (they sit after your `shortage_list`) and `interface/static/forms.js`; your dashboard branch is included in this PR.
+- Lead both rehearsals. T-43 is now done by the playbook (review it instead of writing a new plan); T-46 has no video any more.
+
+**Everyone, in this order:**
+
+1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. At the fair we present **six times**, 10 minutes plus 5 minutes of questions each, so we rehearse three rounds in a row.
+3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video (the professor said no).
+4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
+
+
 ## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
 
 Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.

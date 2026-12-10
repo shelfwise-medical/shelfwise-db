@@ -76,25 +76,25 @@ Sprint 2 closed on 7 December with explicit carry-over ([evidence review](meetin
 | **M1 Integration** | Thu 10 → Fri 11 | PRs #57, #56, #16 merged; one build with every trigger; reservation and picking rules fixed; small and full load twice, 0 rejected, expected answer keys |
 | **M2 Proof and hardening** | Sat 12 | Index before/after, injection self-test, concurrency, reliability, incident replay, lifecycle test |
 | **M3 Consolidation** | Sun 13 | Named queries file, final interface, final ER diagram, report sections, final demo plan; mid-sprint review notes |
-| **Freeze** | **Mon 14** | Acceptance review, feature freeze, first timed rehearsal, fallback video |
+| **Freeze** | **Mon 14** | Acceptance review, feature freeze, first timed rehearsal (no video: plan B screenshots) |
 
 | Member | Packages | By Monday 14 Dec |
 |---|---|---|
-| Leviscus | T-42, T-44, T-46 (time), T-48 | Report skeleton and final edit; decision record and evidence links; issues and tracker for this plan |
+| Leviscus | T-42, T-44, T-48 | Report skeleton and final edit; decision record and evidence links; issues and tracker for this plan |
 | Erick | T-27, T-06, T-39, T-22 | PR #57 merged with one definition per trigger and the movement index; constraint tests; final ER diagram and 3NF rationale |
 | Roberto | T-28, T-34, T-35, T-45, T-47 | Integrated build and checks; concurrency test and engine decision; reliability tests; Sprint 3 reviews |
 | Anshpreet | T-30, T-36, T-37, T-22 | Atomic picking; full lifecycle and cancellation; FEFO pick list |
 | Chengpu | T-26, T-04, T-12, T-13, T-38, T-22 | Decision D; excursion and audit triggers merged; incident replay and recall queries |
 | Smit | T-29, T-31, T-32, T-40 | Reservation rule fixed; index proof; injection self-test; `queries/queries.sql` |
-| Chanbopha | T-33 | Final benchmark under the final rules, with a recommendation |
-| Ian | T-41, T-43, T-46 | Final Datasette interface; final demo plan; rehearsal 1 and fallback video |
+| Chanbopha | T-33 | Final benchmark under the final rules, with a recommendation; slides and timekeeping at rehearsals and the fair |
+| Ian | T-41, T-43, T-46 | Final Datasette interface; demo driver and playbook review; rehearsal 1 |
 | Everyone | report sections, T-49 | Own report section by Sun 13; reflection by Wed 16 |
 
 ## Final sprint: Present (Mon 14 Dec → Thu 17 Dec)
 
 | Day | What |
 |---|---|
-| Mon 14 Dec | Acceptance review (T-45), **feature freeze**: nothing new after this, only fixes. Rehearsal 1 with a timer and the fallback video (T-46) |
+| Mon 14 Dec | Acceptance review (T-45), **feature freeze**: nothing new after this, only fixes. Rehearsal 1 with a timer, two rounds with a reset (T-46; no video, see the [playbook](playbook.md)) |
 | Tue 15 Dec | Fix what the rehearsal showed; fresh-clone verification of the frozen `main` (T-47) |
 | Wed 16 Dec | Rehearsal 2 and README final (T-48); every member can explain their part and answer "how do you know?"; reflections (T-49) |
 | **Thu 17 Dec** | **Presentation** (table fair) |

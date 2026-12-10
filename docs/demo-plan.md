@@ -1,5 +1,7 @@
 # Module 7 Demonstration Plan (T-43)
 
+> **Superseded on 10 December 2026.** After the professor's briefing the presentation follows the minute-by-minute [playbook](playbook.md): a 10-minute business pitch given six times, two stories played by the roles, geek time, and no video. This plan is kept as the record of the earlier relay.
+
 **Work package:** [T-43 #76](https://github.com/shelfwise-medical/shelfwise-db/issues/76)
 
 **Target:** 12-15 minutes
