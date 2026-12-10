@@ -100,4 +100,12 @@ uv run python generator/generate.py          # raw files in data/raw/ (add --ful
 uv run python ingest/ingest.py --rebuild     # shelfwise.db from schema/schema.sql + integrity/cold-chain.sql, then data/raw/
 ```
 
-These three commands build the integrated database (T-28): every trigger is installed before the load, so the sensor file opens the quarantine holds (11 small, 96 full, one audit row each) and the first query shows the insulin shortage of 40. Running `ingest/ingest.py` again rejects 0 rows and changes nothing; `uv run python ingest/check.py` (add `--full`) proves both (see [ingest/README.md](ingest/README.md)). Start the verified preliminary interface with `uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001` and open `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for verified scope and remaining blockers.
+These three commands build the integrated database (T-28): every trigger is installed before the load, so the sensor file opens the quarantine holds (11 small, 96 full, one audit row each) and the first query shows the insulin shortage of 40. Running `ingest/ingest.py` again rejects 0 rows and changes nothing; `uv run python ingest/check.py` (add `--full`) proves both (see [ingest/README.md](ingest/README.md)).
+
+Start the Datasette dashboard with:
+
+```powershell
+uv run datasette shelfwise.db -m interface/metadata.yml --static assets:interface/static --host 127.0.0.1 --port 8001
+```
+
+Open `http://127.0.0.1:8001/shelfwise`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for the verified scope and remaining blockers.

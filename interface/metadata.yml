@@ -1,7 +1,162 @@
+extra_css_urls:
+  - /assets/dashboard.css
+extra_js_urls:
+  - /assets/dashboard.js
+  - /assets/forms.js
 databases:
   shelfwise:
     title: ShelfWise Medical
     description: Medical inventory, cold-chain and order-fulfilment database
+    description_html: >-
+      <section class="shelfwise-dashboard" aria-labelledby="shelfwise-dashboard-title">
+        <div class="sw-dashboard-header">
+          <div>
+            <p class="sw-eyebrow">Inventory risk overview</p>
+            <h2 id="shelfwise-dashboard-title">Safe stock and fulfilment risk</h2>
+            <p>Shortages are calculated from eligible stock after expiry, allocations and active room-level holds are considered.</p>
+          </div>
+          <div class="sw-controls">
+            <label for="sw-as-of-date">Reference date</label>
+            <input id="sw-as-of-date" type="date" value="2026-03-16">
+            <button id="sw-refresh" type="button">Refresh</button>
+            <a id="sw-export" class="sw-export" download="shelfwise-shortages.csv" href="/shelfwise/shortage_list.csv?as_of_date=2026-03-16">Export CSV</a>
+          </div>
+        </div>
+        <p id="sw-status" class="sw-status" role="status" aria-live="polite">Loading shortage data...</p>
+        <p id="sw-error" class="sw-error" role="alert" hidden></p>
+
+        <section class="sw-metrics" aria-label="Shortage summary">
+          <article class="sw-metric" id="sw-metric-count">
+            <p class="sw-metric-label">Products in shortage</p>
+            <p class="sw-metric-value" id="sw-shortage-count">-</p>
+            <p class="sw-metric-note">Products with unmet created-order demand</p>
+          </article>
+          <article class="sw-metric" id="sw-metric-deficit">
+            <p class="sw-metric-label">Total deficit units</p>
+            <p class="sw-metric-value" id="sw-deficit-total">-</p>
+            <p class="sw-metric-note">Units needed to cover current shortages</p>
+          </article>
+          <article class="sw-metric" id="sw-metric-cold-chain">
+            <p class="sw-metric-label">Cold-chain critical shortages</p>
+            <p class="sw-metric-value" id="sw-cold-chain-count">-</p>
+            <p class="sw-metric-note">Short products requiring temperature control</p>
+          </article>
+        </section>
+
+        <section class="sw-charts" aria-label="Shortage charts">
+          <article class="sw-panel">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Prioritize</p>
+                <h3>Top shortages</h3>
+              </div>
+              <span class="sw-chart-caption">Deficit units</span>
+            </div>
+            <div class="sw-legend" aria-label="Product type legend">
+              <span><i class="sw-legend-dot sw-cold"></i>Cold-chain</span>
+              <span><i class="sw-legend-dot sw-ambient"></i>Ambient</span>
+            </div>
+            <div id="sw-shortage-chart" class="sw-bar-chart"></div>
+          </article>
+
+          <article class="sw-panel">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Understand coverage</p>
+                <h3>Supply vs. demand coverage</h3>
+              </div>
+              <span class="sw-chart-caption">Units per product</span>
+            </div>
+            <div class="sw-legend" aria-label="Supply and deficit legend">
+              <span><i class="sw-legend-dot sw-safe"></i>Safe available</span>
+              <span><i class="sw-legend-dot sw-deficit"></i>Shortage</span>
+            </div>
+            <div id="sw-supply-chart" class="sw-stack-chart"></div>
+            <p class="sw-chart-note">Safe available plus shortage equals outstanding demand. Negative safe availability is shown as zero in the bar; the action table retains the actual value.</p>
+          </article>
+        </section>
+
+        <section class="sw-panel sw-action-panel" aria-labelledby="sw-action-title">
+          <div class="sw-panel-heading">
+            <div>
+              <p class="sw-eyebrow">Act</p>
+              <h3 id="sw-action-title">Shortage action list</h3>
+            </div>
+            <span class="sw-chart-caption">Sorted by largest deficit</span>
+          </div>
+          <div class="sw-table-scroll">
+            <table class="sw-action-table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col" class="sw-number">Eligible stock</th>
+                  <th scope="col" class="sw-number">Allocated</th>
+                  <th scope="col" class="sw-number">Safe available</th>
+                  <th scope="col" class="sw-number">Demand</th>
+                  <th scope="col" class="sw-number">Shortage</th>
+                </tr>
+              </thead>
+              <tbody id="sw-action-rows"></tbody>
+            </table>
+          </div>
+          <p class="sw-table-note">Select a product to inspect its catalogue record. Use Export CSV to download this result set.</p>
+        </section>
+
+        <p class="sw-model-note"><strong>How to read the model:</strong> receipts and transfers form the stock-movement history; sensor readings and open room-level holds describe cold-chain risk; expiry, batch status and active holds determine eligible stock; allocations reserve stock for orders.</p>
+      </section>
+    source: Seeded fictional project data; no real patients or customers
+    tables:
+      product:
+        description: Catalogue of products, including cold-chain handling limits.
+        label_column: name
+        columns:
+          cold_chain: 1 means temperature-controlled; 0 means ambient.
+          min_temp_c: Lowest allowed storage temperature for cold-chain products.
+          max_temp_c: Highest allowed storage temperature for cold-chain products.
+      supplier:
+        description: Suppliers that deliver product batches.
+        label_column: name
+      location:
+        description: Warehouse zones and cold rooms where stock is stored and temperatures are measured.
+        label_column: name
+      batch:
+        description: A supplier lot of one product; expiry and whole-batch status belong to the batch.
+        label_column: lot_no
+        columns:
+          expiry_date: A batch is eligible only when this date is later than the query reference date.
+          status: Whole-batch state (released or destroyed); room-level quarantine is recorded separately.
+      stock_movement:
+        description: Append-only stock events. Net stock for a batch at a location is the sum of its movement quantities.
+        columns:
+          qty: Positive quantities add stock; negative quantities remove stock.
+          source_ref: Unique source reference that prevents duplicate movement ingestion.
+      sensor_reading:
+        description: Timestamped temperature observations for warehouse locations.
+        columns:
+          temp_c: Measured temperature in degrees Celsius.
+          ts: Time the sensor reading was recorded.
+      quarantine_hold:
+        description: A hold blocks one batch in one location; an open hold has no end timestamp.
+        columns:
+          from_ts: When the hold began.
+          to_ts: When the hold ended; NULL means the hold is still open.
+          reason: Why this batch-location stock was held.
+      customer:
+        description: Fictional pharmacies, clinics and other customers placing orders.
+        label_column: name
+      customer_order:
+        description: Customer orders and their fulfilment lifecycle.
+        columns:
+          status: Order state; only allocated orders reserve stock in the shortage calculation.
+          created_at: When the order was created.
+      order_line:
+        description: Products and requested quantities in each customer order.
+      allocation:
+        description: Batch quantities reserved to fulfil individual order lines.
+      audit_log:
+        description: Audit events for recorded workflow and quarantine changes.
+      staff:
+        description: Staff and system actors recorded on workflow and audit events.
     queries:
       shortage_list:
         title: Safe-stock shortage list
@@ -91,3 +246,159 @@ databases:
           FROM product_stock_summary
           WHERE outstanding_demand_qty > safe_available_qty
           ORDER BY shortage_qty DESC, product_id ASC;
+
+      # ── Presentation forms and views (docs/playbook.md) ─────────────────
+      # Write forms (write: true) change the database; the triggers decide what is allowed.
+      # Every value is a bound parameter (:name), never pasted into the SQL text.
+      sensor_feed:
+        title: "Sensor feed: send cold-room readings"
+        description: >-
+          The cold-room sensor sends one reading every 5 minutes. This form sends all readings
+          from one time to another at one temperature. If a cold-chain product is out of its
+          range for 30 minutes, the excursion trigger opens a quarantine hold for every batch in that room.
+        write: true
+        on_success_message: "Readings received. Open the quarantine queue to see what the system did."
+        sql: |
+          WITH RECURSIVE feed(ts) AS (
+              SELECT :from_ts
+              UNION ALL
+              SELECT strftime('%Y-%m-%dT%H:%M:%S', ts, '+5 minutes') FROM feed WHERE ts < :to_ts
+          )
+          INSERT INTO sensor_reading (location_id, ts, temp_c)
+          SELECT (SELECT location_id FROM location WHERE name = :room), ts, CAST(:temp_c AS REAL)
+          FROM feed;
+      quarantine_queue:
+        title: "Quarantine queue: open holds (Roberto)"
+        description: >-
+          Stock that must not be picked or shipped: one row per batch and room with an open hold.
+          Leave product_id empty to see every product.
+        sql: |
+          SELECT h.hold_id, p.product_id, p.name AS product, b.lot_no, l.name AS room,
+                 (SELECT COALESCE(SUM(m.qty), 0) FROM stock_movement AS m
+                  WHERE m.batch_id = h.batch_id AND m.location_id = h.location_id) AS qty_in_room,
+                 h.from_ts AS held_since, s.name AS opened_by, h.reason
+          FROM quarantine_hold AS h
+          JOIN batch AS b ON b.batch_id = h.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = h.location_id
+          JOIN staff AS s ON s.staff_id = h.opened_by
+          WHERE h.to_ts IS NULL
+            AND (COALESCE(:product_id, '') = '' OR p.product_id = CAST(:product_id AS INTEGER))
+          ORDER BY p.product_id, b.lot_no;
+      pick_list:
+        title: "Pick list, first expiring first out (Anshpreet)"
+        description: >-
+          Every batch of one product with stock, by room. PICK is allowed; HELD (open quarantine hold),
+          EXPIRED and DESTROYED are not. Pick the first PICK row.
+        sql: |
+          SELECT CASE
+                     WHEN b.status = 'destroyed' THEN 'DESTROYED'
+                     WHEN b.expiry_date <= COALESCE(NULLIF(:as_of_date, ''), '2026-03-16') THEN 'EXPIRED'
+                     WHEN EXISTS (SELECT 1 FROM quarantine_hold AS h
+                                  WHERE h.batch_id = b.batch_id AND h.location_id = m.location_id
+                                    AND h.to_ts IS NULL) THEN 'HELD'
+                     ELSE 'PICK'
+                 END AS can_pick,
+                 b.lot_no, l.name AS room, SUM(m.qty) AS qty, b.expiry_date, p.name AS product
+          FROM stock_movement AS m
+          JOIN batch AS b ON b.batch_id = m.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = m.location_id
+          WHERE b.product_id = CAST(:product_id AS INTEGER)
+          GROUP BY b.batch_id, m.location_id
+          HAVING SUM(m.qty) > 0
+          ORDER BY can_pick <> 'PICK', b.expiry_date, b.lot_no, l.name;
+      record_pick:
+        title: "Record a pick (Anshpreet)"
+        description: >-
+          Takes stock out of one room for an order. Refused if the stock is under a quarantine hold
+          or if there is not enough stock.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          VALUES ((SELECT batch_id FROM batch WHERE lot_no = :lot_no),
+                  (SELECT location_id FROM location WHERE name = :room),
+                  -CAST(:qty AS INTEGER), 'pick', :ts, :pick_ref,
+                  (SELECT staff_id FROM staff WHERE name = :picked_by));
+      register_lot:
+        title: "Register a new lot (Erick)"
+        description: >-
+          A delivery brings a lot that the warehouse has not seen before: product, lot number from the
+          label, expiry date and supplier. Registering the same lot twice changes nothing.
+        write: true
+        sql: |
+          INSERT INTO batch (product_id, supplier_id, lot_no, expiry_date)
+          VALUES (CAST(:product_id AS INTEGER),
+                  (SELECT supplier_id FROM supplier WHERE name = :supplier),
+                  :lot_no, :expiry_date)
+          ON CONFLICT (product_id, lot_no) DO NOTHING;
+      book_delivery:
+        title: "Book a delivery into a room (Erick)"
+        description: >-
+          Puts the delivered quantity of a lot into a room. The delivery note number is the key:
+          if the same note is sent twice, the second booking is absorbed (0 rows affected), so stock is never counted twice.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          VALUES ((SELECT batch_id FROM batch WHERE lot_no = :lot_no),
+                  (SELECT location_id FROM location WHERE name = :room),
+                  CAST(:qty AS INTEGER), 'receipt', :ts, :delivery_note,
+                  (SELECT staff_id FROM staff WHERE name = :booked_by))
+          ON CONFLICT (source_ref) DO NOTHING;
+      stock_by_location:
+        title: "Stock of one product by room (Erick, Leviscus)"
+        description: Where every lot of one product is, and how much.
+        sql: |
+          SELECT b.lot_no, l.name AS room, SUM(m.qty) AS qty, b.expiry_date, b.status, p.name AS product
+          FROM stock_movement AS m
+          JOIN batch AS b ON b.batch_id = m.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = m.location_id
+          WHERE b.product_id = CAST(:product_id AS INTEGER)
+          GROUP BY b.batch_id, m.location_id
+          HAVING SUM(m.qty) <> 0
+          ORDER BY b.expiry_date, l.name;
+      record_destruction:
+        title: "Destroy the held stock of a lot in a room (Roberto)"
+        description: >-
+          Books a destruction movement for ALL stock of one lot in one room. Needed before a hold can
+          be closed as destroyed.
+        write: true
+        sql: |
+          INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+          SELECT m.batch_id, m.location_id, -SUM(m.qty), 'destruction', :ts, :destruction_ref,
+                 (SELECT staff_id FROM staff WHERE name = :destroyed_by)
+          FROM stock_movement AS m
+          WHERE m.batch_id = (SELECT batch_id FROM batch WHERE lot_no = :lot_no)
+            AND m.location_id = (SELECT location_id FROM location WHERE name = :room)
+          GROUP BY m.batch_id, m.location_id
+          HAVING SUM(m.qty) > 0;
+      close_hold:
+        title: "Close a quarantine hold: release or destroyed (quality only)"
+        description: >-
+          Only staff with the quality role may close a hold, and only with an assessment reason.
+          A hold can be closed as destroyed only after the stock has been destroyed.
+        write: true
+        sql: |
+          UPDATE quarantine_hold
+          SET to_ts = :ts,
+              closed_by = (SELECT staff_id FROM staff WHERE name = :closed_by),
+              outcome = :outcome,
+              reason = :reason
+          WHERE batch_id = (SELECT batch_id FROM batch WHERE lot_no = :lot_no)
+            AND location_id = (SELECT location_id FROM location WHERE name = :room)
+            AND to_ts IS NULL;
+      audit_trail:
+        title: "Audit trail: who opened and closed each hold"
+        description: Newest first. The sensor system opens holds; only quality staff close them.
+        sql: |
+          SELECT a.audit_id, a.change_ts AS recorded_at, s.name AS who, s.role,
+                 b.lot_no, l.name AS room, a.old_value, a.new_value, a.reason
+          FROM audit_log AS a
+          JOIN staff AS s ON s.staff_id = a.actor_id
+          LEFT JOIN quarantine_hold AS h ON a.table_name = 'quarantine_hold' AND h.hold_id = a.record_id
+          LEFT JOIN batch AS b ON b.batch_id = h.batch_id
+          LEFT JOIN location AS l ON l.location_id = h.location_id
+          WHERE (COALESCE(:lot_no, '') = '' OR b.lot_no = :lot_no)
+          ORDER BY a.audit_id DESC
+          LIMIT 50;

@@ -6,6 +6,20 @@ These are proposed demo views for review on 30 November 2026. View names,
 filters and displayed columns may change when Sprint 2 query and integrity work
 lands.
 
+## Dashboard landing page (implemented)
+
+The `/shelfwise` database page loads the parameterized `shortage_list` query and
+displays the total number of shortage products, total deficit units and
+cold-chain shortage count. Two responsive horizontal bar charts compare
+shortage sizes and safe availability against the deficit. The action table
+includes cold-chain badges, right-aligned quantities, links to product records
+and a CSV export.
+
+All dashboard totals and charts are derived from the same query response and
+reference date. The other views below remain proposals; this dashboard does not
+claim that their operational workflows or automatic quarantine activation are
+complete.
+
 ## 1. Leviscus: shortage control
 
 **Story role:** inventory planner
