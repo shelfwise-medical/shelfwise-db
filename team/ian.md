@@ -45,7 +45,7 @@ Full details, acceptance lines and due dates: [backlog](../docs/backlog.md). Put
 ## Sprint 1 tasks (closed 30 November)
 
 1. **Datasette runs:** once Roberto's generator v1 is merged, run `uv run datasette shelfwise.db` and check that every table opens. Write the exact commands in `interface/README.md`.
-2. **Plan the views** in `interface/views.md`: the 3 to 5 screens the demo needs, one per person in the story. For example: Jonas's shortage list (the first query), Dr. Hoffmann's quarantined batches, the picker's FEFO pick list, the excursion timeline of cold room 2.
+2. **Plan the views** in `interface/views.md`: the 3 to 5 screens the demo needs, one per person in the story. For example: Leviscus's shortage list (the first query), Roberto's quarantined batches, Anshpreet's FEFO pick list, the excursion timeline of cold room 2.
 3. **Demo outline v0** (in the same file): the order in which we tell the story in about 15 minutes.
 
 ## Definition of done for Sprint 1

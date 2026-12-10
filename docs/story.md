@@ -4,20 +4,22 @@ Back to the [README](../README.md)
 
 **ShelfWise Medical** is a regional distribution warehouse in Bielefeld that supplies pharmacies, clinics and doctors' practices across Ostwestfalen-Lippe. About a third of its products are **cold-chain goods**: vaccines, insulin and biologics that must stay between **2 °C and 8 °C** from the moment they arrive until the moment they leave.
 
-On a Saturday in March, the compressor of cold room 2 failed. The temperature climbed to 14 °C for six hours before anyone noticed. On Monday morning a picker shipped 40 packs of insulin from that room to a clinic, because the system still listed them as available. The quality manager, **Dr. Lena Hoffmann**, had to recall the whole batch, call every customer and report the incident to the authorities.
+On a Saturday in March, the compressor of cold room 2 failed. The temperature climbed to 14 °C for six hours before anyone noticed. On Monday morning a picker shipped 40 packs of insulin from that room to a clinic, because the system still listed them as available. The quality manager, **Roberto**, had to recall the whole batch, call every customer and report the incident to the authorities.
 
-The inventory planner, **Jonas Weber**, has a second problem. His spreadsheet counts what is on the shelf, but not what is already reserved for other orders, what has expired, or what is in quarantine after a temperature excursion. Twice this quarter a hospital order could not be filled, and he only found out when the picker reported an empty shelf.
+The inventory planner, **Leviscus**, has a second problem. The planning spreadsheet counts what is on the shelf, but not what is already reserved for other orders, what has expired, or what is in quarantine after a temperature excursion. Twice this quarter a hospital order could not be filled, and Leviscus only found out when **Anshpreet**, the warehouse picker, reported an empty shelf.
 
 Their question to us: *"Can the database refuse to ship what is not safe to ship, and tell us what we are short of before an order fails?"*
 
-## The cast (all fictional)
+## The cast
+
+The company and the incident are fictional. The people in the story are played by members of our team, so each of us presents the part of the story we own.
 
 | Person | Role | What they need from the database |
 |---|---|---|
-| **Jonas Weber**, inventory planner | **Main person** | Which products are short for outstanding orders, and how much to reorder |
-| **Dr. Lena Hoffmann**, quality manager | Releases or blocks quarantined batches, handles recalls | Which batches were in a cold room during an excursion; who received a recalled batch |
-| Receiving clerk | Records deliveries | Every delivery recorded once, with lot number and expiry date |
-| Warehouse picker | Picks orders | The batch to pick (first expiring, first out), and never a quarantined or expired batch |
+| **Leviscus**, inventory planner | **Main person** | Which products are short for outstanding orders, and how much to reorder |
+| **Roberto**, quality manager | Releases or blocks quarantined batches, handles recalls | Which batches were in a cold room during an excursion; who received a recalled batch |
+| **Erick**, receiving clerk | Records deliveries | Every delivery recorded once, with lot number and expiry date |
+| **Anshpreet**, warehouse picker | Picks orders | The batch to pick (first expiring, first out), and never a quarantined or expired batch |
 
 ## What the cold chain adds
 
