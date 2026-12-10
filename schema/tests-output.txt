@@ -1,4 +1,4 @@
-Constraint tests: 66 (SQLite 3.53.1)
+Constraint tests: 67 (SQLite 3.53.1)
 
 PASS  01  staff accepts a valid person
       accepted
@@ -125,13 +125,15 @@ PASS  61  order_line.product_id must exist
       error: FOREIGN KEY constraint failed
 PASS  62  the same batch is allocated only once to the same order line (composite primary key)
       error: UNIQUE constraint failed: allocation.order_id, allocation.product_id, allocation.batch_id
-PASS  63  audit_log accepts a hold opened by the system
+PASS  63  the allocated batch must be of the ordered product (insulin line, paracetamol batch)
+      error: FOREIGN KEY constraint failed
+PASS  64  audit_log accepts a hold opened by the system
       accepted
-PASS  64  audit_log.table_name only allows the audited tables
+PASS  65  audit_log.table_name only allows the audited tables
       error: CHECK constraint failed: table_name IN ('batch', 'quarantine_hold', 'customer_order')
-PASS  65  audit_log.change_ts rejects text that is not a time
+PASS  66  audit_log.change_ts rejects text that is not a time
       error: CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
-PASS  66  audit_log.actor_id must be a known person
+PASS  67  audit_log.actor_id must be a known person
       error: FOREIGN KEY constraint failed
 
-Result: 66 of 66 as expected
+Result: 67 of 67 as expected

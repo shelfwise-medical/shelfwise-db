@@ -20,7 +20,7 @@ erDiagram
     staff          |o--o{ quarantine_hold : "closes"
     customer       ||--o{ customer_order  : "places"
     staff          |o--o{ customer_order  : "cancels"
-    customer_order ||--|{ order_line      : "contains"
+    customer_order ||--o{ order_line      : "contains"
     product        ||--o{ order_line      : "is ordered in"
     order_line     ||--o{ allocation      : "is served by"
     batch          ||--o{ allocation      : "is reserved in"
@@ -127,14 +127,14 @@ erDiagram
 | Between | Bridge table | Why |
 |---|---|---|
 | `customer_order` and `product` | `order_line` | An order contains many products, and a product appears in many orders |
-| `order_line` and `batch` | `allocation` | One order line can be served from several batches (FEFO), and one batch serves many order lines |
+| `order_line` and `batch` | `allocation` | One order line can be served from several batches (FEFO), and one batch serves many order lines. The batch must be of the line's product: `(batch_id, product_id)` is a second composite foreign key, to `batch` (T-39 review). |
 
 ## Tables that are linked by triggers, not by foreign keys
 
 | Table | Why no line | Who uses it |
 |---|---|---|
 | `order_status_transition` | No column anywhere stores a reference to it. It is a rule sheet: the 8 allowed `(from_status, to_status)` steps. | `trg_order_status_transition` (in `schema.sql`) looks up `(OLD.status, NEW.status)` on every status change of `customer_order` and rejects pairs that are not listed. |
-| `audit_log.record_id` | It points to a row in one of three tables, chosen by `table_name`. A foreign key can only point to one table, so this is a documented reference, not a constraint. | Written only by triggers: `trg_hold_open_audit` and `trg_hold_close_audit` (in `integrity/cold-chain.sql`). |
+| `audit_log.record_id` | It points to a row in one of three tables, chosen by `table_name`. A foreign key can only point to one table, so this is a documented reference, not a constraint. | Written by triggers: `trg_hold_open_audit` and `trg_hold_close_audit` (in `integrity/cold-chain.sql`). This is the intended use, **not enforced**: the schema does not stop a manual `INSERT`, `UPDATE` or `DELETE` on `audit_log`. |
 
 ## Triggers on the model
 
@@ -149,4 +149,4 @@ erDiagram
 
 ## Stored or calculated stock
 
-Stock is **calculated** (`SUM(stock_movement.qty)` per batch and location); there is no stored stock table in the schema. Chanbopha's benchmark (T-33) measures both designs; the final decision and its numbers are in [`docs/benchmarks/`](../docs/benchmarks/).
+Stock is **calculated** (`SUM(stock_movement.qty)` per batch and location); there is no stored stock table in the schema. Chanbopha's benchmark (T-33) measures both designs. **The final decision waits for her final T-33 results** in [`docs/benchmarks/`](../docs/benchmarks/); this section will be updated then.

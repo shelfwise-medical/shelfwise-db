@@ -10,7 +10,7 @@
 -- EXPECT: <text>  = the statement must be rejected with exactly this SQLite error
 -- Every test changes ONE thing against a valid row, so the error comes from ONE constraint.
 -- Coverage: every UNIQUE, CHECK and FOREIGN KEY in schema.sql has at least one test
--- (all 17 foreign keys individually), plus the composite primary key of allocation.
+-- (all 18 foreign keys individually), plus the composite primary key of allocation.
 -- NOT NULL is shown once (staff.name) and STRICT once (product.min_temp_c), as examples
 -- of rules SQLite applies the same way to every column.
 
@@ -19,7 +19,7 @@ INSERT INTO staff (staff_id, name, role) VALUES (1, 'Lena Hoffmann', 'quality'),
 INSERT INTO product VALUES (1, 'Insulin glargine pen', 1, 2.0, 8.0), (2, 'Paracetamol 500 mg', 0, NULL, NULL);
 INSERT INTO supplier VALUES (1, 'Supplier A');
 INSERT INTO location VALUES (1, 'Zone A', 0), (7, 'Cold room 2', 1);
-INSERT INTO batch (batch_id, product_id, supplier_id, lot_no, expiry_date) VALUES (1, 1, 1, 'L-001', '2026-09-30');
+INSERT INTO batch (batch_id, product_id, supplier_id, lot_no, expiry_date) VALUES (1, 1, 1, 'L-001', '2026-09-30'), (2, 2, 1, 'P-001', '2027-01-31');
 INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref) VALUES (1, 7, 100, 'receipt', '2026-03-01T08:00:00', 'RCV-1');
 INSERT INTO sensor_reading VALUES (7, '2026-03-14T03:05:00', 9.1);
 INSERT INTO quarantine_hold (hold_id, batch_id, location_id, from_ts, reason) VALUES (1, 1, 7, '2026-03-14T03:35:00', 'excursion');
@@ -294,6 +294,10 @@ INSERT INTO order_line VALUES (1, 99, 5);
 -- TEST: the same batch is allocated only once to the same order line (composite primary key)
 -- EXPECT: UNIQUE constraint failed: allocation.order_id, allocation.product_id, allocation.batch_id
 INSERT INTO allocation VALUES (1, 1, 1, 5), (1, 1, 1, 3);
+
+-- TEST: the allocated batch must be of the ordered product (insulin line, paracetamol batch)
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO allocation VALUES (1, 1, 2, 5);
 
 -- ── audit_log ───────────────────────────────────────────────────────────
 
