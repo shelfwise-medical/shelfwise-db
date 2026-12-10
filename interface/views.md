@@ -6,7 +6,7 @@ These are proposed demo views for review on 30 November 2026. View names,
 filters and displayed columns may change when Sprint 2 query and integrity work
 lands.
 
-## 1. Jonas: shortage control
+## 1. Leviscus: shortage control
 
 **Story role:** inventory planner
 
@@ -23,7 +23,7 @@ and active allocations are considered.
 This is the primary management view and the main answer to the first-query
 question.
 
-## 2. Dr. Hoffmann: quarantined batches
+## 2. Roberto: quarantined batches
 
 **Story role:** quality manager
 
@@ -37,7 +37,7 @@ expiry date, status and remaining stock.
 - Demo highlight: the 11 batches that were in cold room 2 when the excursion
   began
 
-## 3. Picker: FEFO pick list
+## 3. Anshpreet: FEFO pick list
 
 **Story role:** warehouse picker
 
@@ -86,16 +86,16 @@ Target duration: approximately 12-15 minutes.
 1. **The warehouse problem - 1 minute**
    - Introduce ShelfWise, the cold chain and the three operational roles.
 2. **Shortage control - 3 minutes**
-   - Open Jonas's shortage view and explain safe available stock.
+   - Open Leviscus's shortage view and explain safe available stock.
    - Show how allocations, expiry and quarantine remove stock from the answer.
 3. **Cold-room incident - 3 minutes**
    - Replay cold room 2 on 14 March.
    - Show the 14.0 °C peak and identify affected batches.
 4. **Quarantine and shipping risk - 2 minutes**
-   - Open Dr. Hoffmann's batch view.
+   - Open Roberto's batch view.
    - Explain that released and unexpired batches only remain eligible.
 5. **The Monday insulin order - 2 minutes**
-   - Follow the picker and FEFO list.
+   - Follow Anshpreet's FEFO pick list.
    - Show that the only insulin batch cannot be selected safely.
 6. **Order lifecycle and close - 2 minutes**
    - Open customer fulfilment status.

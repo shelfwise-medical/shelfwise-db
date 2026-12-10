@@ -18,10 +18,10 @@ Back to the [README](../README.md) · [Story](story.md) · [Requirements](requir
 
 | Actor | Does | Needs from the database |
 |---|---|---|
-| **Jonas Weber**, inventory planner (**main person**) | Plans reorders, watches outstanding orders | Which products are short for outstanding orders, and by how much |
-| **Dr. Lena Hoffmann**, quality manager | Releases or destroys quarantined batches, runs recalls | Which batches were in a cold room during an excursion; who received a batch |
-| **Receiving clerk** | Books deliveries into a location | Every delivery stored once, with lot number and expiry date, even if the delivery note is sent twice |
-| **Warehouse picker** | Picks and packs orders | The batch to pick (first expiring, first out), never a quarantined or expired one |
+| **Leviscus**, inventory planner (**main person**) | Plans reorders, watches outstanding orders | Which products are short for outstanding orders, and by how much |
+| **Roberto**, quality manager | Releases or destroys quarantined batches, runs recalls | Which batches were in a cold room during an excursion; who received a batch |
+| **Erick**, receiving clerk | Books deliveries into a location | Every delivery stored once, with lot number and expiry date, even if the delivery note is sent twice |
+| **Anshpreet**, warehouse picker | Picks and packs orders | The batch to pick (first expiring, first out), never a quarantined or expired one |
 
 The **cold-room sensors** are not an actor but a data source: a temperature reading every 5 minutes per cold room.
 
@@ -66,13 +66,13 @@ Parameters are bound (`:name`), never pasted into the SQL text.
 
 | # | Named query | Actor | Question it answers | Parameters | When |
 |---|---|---|---|---|---|
-| UC1 | **`shortage_list`** (the first query) | Jonas | Which products have insufficient safe available stock for outstanding orders, and how much more is needed? | `:as_of_date` | **Slice**, Sprint 2 (T-14) |
-| UC2 | `fefo_pick_list` | Picker | Which batches, from which location, should be picked for this order (first expiring, first out)? | `:order_id`, `:as_of_date` | Sprint 3 (Anshpreet) |
-| UC3 | `excursion_batches` | Lena | Which batches had stock in this cold room during this time window? | `:location_id`, `:from_ts`, `:to_ts` | Sprint 3 (Chengpu) |
-| UC4 | `recall_trace` | Lena | Which customers received units of this batch, when, and how many? | `:batch_id` | Sprint 3 (Chengpu) |
-| UC5 | `expiring_soon` | Jonas | Which batches with stock left expire within the next N days? | `:as_of_date`, `:days` | Sprint 3 (Smit) |
-| UC6 | `quarantine_queue` | Lena | Which batch/location pairs have an open hold, since when, and how much stock is blocked? | none | Sprint 3 (Chengpu) |
-| UC7 | `stock_by_location` | Clerk, Jonas | How much of this product is in each location, split by batch and status? | `:product_id` | Sprint 3 (Ian, interface) |
+| UC1 | **`shortage_list`** (the first query) | Leviscus | Which products have insufficient safe available stock for outstanding orders, and how much more is needed? | `:as_of_date` | **Slice**, Sprint 2 (T-14) |
+| UC2 | `fefo_pick_list` | Anshpreet | Which batches, from which location, should be picked for this order (first expiring, first out)? | `:order_id`, `:as_of_date` | Sprint 3 (Anshpreet) |
+| UC3 | `excursion_batches` | Roberto | Which batches had stock in this cold room during this time window? | `:location_id`, `:from_ts`, `:to_ts` | Sprint 3 (Chengpu) |
+| UC4 | `recall_trace` | Roberto | Which customers received units of this batch, when, and how many? | `:batch_id` | Sprint 3 (Chengpu) |
+| UC5 | `expiring_soon` | Leviscus | Which batches with stock left expire within the next N days? | `:as_of_date`, `:days` | Sprint 3 (Smit) |
+| UC6 | `quarantine_queue` | Roberto | Which batch/location pairs have an open hold, since when, and how much stock is blocked? | none | Sprint 3 (Chengpu) |
+| UC7 | `stock_by_location` | Erick, Leviscus | How much of this product is in each location, split by batch and status? | `:product_id` | Sprint 3 (Ian, interface) |
 
 ## 5. The slice we build first
 
