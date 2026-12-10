@@ -16,7 +16,7 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 | 6 | `customer_order` | New columns `status_changed_at`, `cancelled_at`, `cancelled_by` → `staff`, `cancel_reason`. CHECKs: only a `cancelled` order can have `cancelled_at`; who/why only together with `cancelled_at`. | order-rules.md section 5. |
 | 7 | `stock_movement` | New column `created_by` → `staff`, default `0`. | order-rules.md section 5 ("who did it"). Default `0` keeps the generator and `ingest.py` loading unchanged. |
 | 8 | `product` | CHECK: a cold-chain product has both limits; `min_temp_c < max_temp_c`. | Backlog T-05. |
-| 9 | all date/time columns | Format CHECKs: dates `YYYY-MM-DD` (`date(x) IS x`), times `YYYY-MM-DDTHH:MM:SS` (`strftime(...) IS x`). | Backlog T-05. Uses `IS`, not `=`: for text that is not a date, `date()` returns NULL, and a CHECK that evaluates to NULL lets the row through. With `=`, `'hola'` and `'05/03/2026'` were accepted (found while testing; see `docs/ai-log.md`). |
+| 9 | all date/time columns | Format CHECKs: dates `YYYY-MM-DD` (`date(x) IS x`), times `YYYY-MM-DDTHH:MM:SS` (`strftime(...) IS x`). | Backlog T-05. Uses `IS`, not `=`: for text that is not a date, `date()` returns NULL, and a CHECK that evaluates to NULL lets the row through. **Correction:** PR #39 was merged with `=` by mistake, so `'hola'` and `'05/03/2026'` were accepted. Leviscus spotted it and fixed it on 7 Dec (`2358cf8`, with a `'+0 days'` / `'+0 seconds'` modifier and `IS NULL OR` on optional columns); T-06 below tests it. |
 | 10 | indexes | `ix_hold_location`, `ix_audit_record`, `ux_hold_open`. | Foreign key / lookup indexes for the new tables. |
 
 ## Tested (3 December 2026)
@@ -25,6 +25,18 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 - Generator v1.1, small and full: internal checks pass and the planted shortages match (`(2, 32), (7, 50), (8, 20)` small). Only change needed in the generator: `INSERT INTO customer_order` must name its 4 columns (T-09, Roberto).
 - `ingest/ingest.py --rebuild` + second run + `check.py`: same row counts and the same 2 planted rejections as `ingest/evidence/seed42-small-2026-12-03.txt`.
 - The constraint tests with exact errors follow in `schema/tests.sql` (T-06).
+
+## T-06: constraint tests (10 December 2026, Issue #28)
+
+**Schema change:** `customer_order` gets `CHECK (status <> 'cancelled' OR cancelled_at IS NOT NULL)`. Together with the existing check, a cancellation date exists **exactly** when the order is cancelled. Possible since T-09: the generator writes the cancellation fields.
+
+**Tests:** [`tests.sql`](tests.sql) has 49 tests on the table constraints, each against a valid fixture so that only one constraint can fail: 42 rejections with the exact SQLite error and 7 valid rows that must be accepted (valid ISO dates, NULL in optional dates, a fully closed hold, a properly cancelled order). Run `uv run python schema/run_tests.py`; the result is in [`tests-output.txt`](tests-output.txt): **49 of 49 as expected**. Triggers (T-10 to T-13, T-27) are tested in `integrity/`.
+
+**Evidence that the tests catch real defects:**
+- Against the schema merged in PR #39 (with `=`): 38 of 49. Accepted by mistake: `'hola'` in 6 date/time columns, `'30.09.2026'` in `batch.expiry_date`, `'zzz'` in `quarantine_hold.to_ts` (it also passes `to_ts > from_ts`, because `'z'` sorts after digits) and a cancelled order without a date.
+- Against `main` before this PR (Leviscus's fix): 48 of 49. Only the cancelled order without a date is still accepted.
+
+**Regression (seed 42, 10 Dec):** generator small and full, `ingest.py --rebuild` and `check.py` small and full: every check PASS, identical to Roberto's `ingest/evidence/seed42-*-2026-12-10-t28.txt` (11 / 96 holds, insulin short by 40). `integrity/test_integrity_corrections.py`: 94/94 after one change: its "cancelled_at NULL" case now uses a `created` order, because a cancelled order without a date is rejected on purpose.
 
 ## Effect on teammates
 
@@ -52,7 +64,7 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 
 ## Still open
 
-1. **Cancelled order without `cancelled_at`** is still accepted, because the generator creates one. Tighten to "cancelled ⇔ `cancelled_at` set" once the generator writes the date (after T-09).
+1. ~~Cancelled order without `cancelled_at`~~: closed in T-06 (the generator writes the date since T-09).
 2. **Requested delivery date** for outstanding orders (v1 open point 4): not needed by any Sprint 2 query.
 3. **Role checks** (only `quality` closes a hold, only the transition table's steps) are enforced by triggers (T-11, T-12, T-13), not by this schema.
 4. **ER diagram** with the new tables: Sprint 3.

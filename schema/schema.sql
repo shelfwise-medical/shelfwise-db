@@ -171,8 +171,9 @@ CREATE TABLE customer_order (
     cancelled_at      TEXT    CHECK (cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')),
     cancelled_by      INTEGER REFERENCES staff(staff_id),
     cancel_reason     TEXT,
-    -- cancellation data only on a cancelled order
+    -- cancellation date exactly when the order is cancelled (both directions; T-06)
     CHECK (cancelled_at IS NULL OR status = 'cancelled'),
+    CHECK (status <> 'cancelled' OR cancelled_at IS NOT NULL),
     CHECK (cancelled_at IS NOT NULL OR (cancelled_by IS NULL AND cancel_reason IS NULL))
 ) STRICT;
 
