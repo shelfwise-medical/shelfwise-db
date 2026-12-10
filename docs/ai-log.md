@@ -285,6 +285,38 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A merged component is not automatically an accepted system. Test the actual integration boundary, retain adverse observations and link evidence to the responsible owner.
 
+### Entry 010 — Date CHECKs that accepted 'hola', and a fix that never reached the file
+
+**Date:** 3 and 10 December 2026
+**Member:** Erick Liebisch
+**AI tool:** Claude (Claude Code)
+**Task:** Schema v2 (T-05) and its constraint tests (T-06).
+
+**What AI produced:**
+
+For schema v2 the AI wrote the nine date/time format checks with `=`, for example `CHECK (expiry_date = date(expiry_date))`. While testing them with bad values on 3 December, the AI noticed that `'hola'` was accepted, explained why, and told me it had changed the checks to `IS`. I opened PR #39 believing the corrected version was in it.
+
+**What was wrong, uncertain or incomplete:**
+
+Two things. First, the original checks were wrong: for text that is not a date, `date()` returns NULL, `'hola' = NULL` is also NULL, and SQLite only rejects a CHECK that is false, so the row got through. Second, the statement "it is fixed" was not true for the repository: the `IS` version was only in the AI's working copy and never reached my branch, so PR #39 was merged with `=`, while `schema/notes.md` already described the `IS` version. Leviscus found the mismatch when he reviewed the schema.
+
+**What I accepted, corrected or rejected:**
+
+I accepted the explanation of the NULL behaviour, because I could see it in SQLite's results. I rejected the claim that the fix was done: Leviscus's correction (PR #57) is the one in `main`. I then had the AI write one test per constraint (`schema/tests.sql`) so that the behaviour is checked by running the schema, not by trusting a description. I also added the reverse cancellation rule (a cancelled order must have `cancelled_at`).
+
+**How I verified the result:**
+
+I ran `uv run python schema/run_tests.py` myself on my machine: 49 of 49 tests as expected. The same tests against the schema from PR #39 give 38 of 49 (`'hola'` accepted in six columns, `'30.09.2026'`, `'zzz'` in `to_ts`, a cancelled order without a date), so the tests do catch the original defect. The generator, ingestion and cold-chain checks on the small and full datasets still pass.
+
+**Evidence links:**
+
+- [PR #39: schema v2 (with `=`)](https://github.com/shelfwise-medical/shelfwise-db/pull/39)
+- [PR #57: Leviscus's date/time correction](https://github.com/shelfwise-medical/shelfwise-db/pull/57)
+- [PR #87: constraint tests and output (T-06)](https://github.com/shelfwise-medical/shelfwise-db/pull/87)
+- [Schema notes, section "T-06"](../schema/notes.md)
+
+**Lesson learned:** I should check the result myself first, without the AI, before accepting what it says it did: open the file, run the test. The AI is there to help me learn and understand, not to do everything for me.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -292,7 +324,7 @@ Each member should contribute at least one genuine example from their own projec
 | Member | Workstream | AI-log entry |
 |---|---|---|
 | Leviscus Njeru | Coordination and documentation | Entries 001, 007, 008, 009 |
-| Erick Liebisch | Schema and constraints | Pending |
+| Erick Liebisch | Schema and constraints | Entry 010 |
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Pending |
 | Chengpu Li | Cold-chain integrity | Pending |
