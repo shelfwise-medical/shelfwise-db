@@ -1,7 +1,161 @@
+extra_css_urls:
+  - /assets/dashboard.css
+extra_js_urls:
+  - /assets/dashboard.js
 databases:
   shelfwise:
     title: ShelfWise Medical
     description: Medical inventory, cold-chain and order-fulfilment database
+    description_html: >-
+      <section class="shelfwise-dashboard" aria-labelledby="shelfwise-dashboard-title">
+        <div class="sw-dashboard-header">
+          <div>
+            <p class="sw-eyebrow">Inventory risk overview</p>
+            <h2 id="shelfwise-dashboard-title">Safe stock and fulfilment risk</h2>
+            <p>Shortages are calculated from eligible stock after expiry, allocations and active room-level holds are considered.</p>
+          </div>
+          <div class="sw-controls">
+            <label for="sw-as-of-date">Reference date</label>
+            <input id="sw-as-of-date" type="date" value="2026-03-16">
+            <button id="sw-refresh" type="button">Refresh</button>
+            <a id="sw-export" class="sw-export" download="shelfwise-shortages.csv" href="/shelfwise/shortage_list.csv?as_of_date=2026-03-16">Export CSV</a>
+          </div>
+        </div>
+        <p id="sw-status" class="sw-status" role="status" aria-live="polite">Loading shortage data...</p>
+        <p id="sw-error" class="sw-error" role="alert" hidden></p>
+
+        <section class="sw-metrics" aria-label="Shortage summary">
+          <article class="sw-metric" id="sw-metric-count">
+            <p class="sw-metric-label">Products in shortage</p>
+            <p class="sw-metric-value" id="sw-shortage-count">-</p>
+            <p class="sw-metric-note">Products with unmet created-order demand</p>
+          </article>
+          <article class="sw-metric" id="sw-metric-deficit">
+            <p class="sw-metric-label">Total deficit units</p>
+            <p class="sw-metric-value" id="sw-deficit-total">-</p>
+            <p class="sw-metric-note">Units needed to cover current shortages</p>
+          </article>
+          <article class="sw-metric" id="sw-metric-cold-chain">
+            <p class="sw-metric-label">Cold-chain critical shortages</p>
+            <p class="sw-metric-value" id="sw-cold-chain-count">-</p>
+            <p class="sw-metric-note">Short products requiring temperature control</p>
+          </article>
+        </section>
+
+        <section class="sw-charts" aria-label="Shortage charts">
+          <article class="sw-panel">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Prioritize</p>
+                <h3>Top shortages</h3>
+              </div>
+              <span class="sw-chart-caption">Deficit units</span>
+            </div>
+            <div class="sw-legend" aria-label="Product type legend">
+              <span><i class="sw-legend-dot sw-cold"></i>Cold-chain</span>
+              <span><i class="sw-legend-dot sw-ambient"></i>Ambient</span>
+            </div>
+            <div id="sw-shortage-chart" class="sw-bar-chart"></div>
+          </article>
+
+          <article class="sw-panel">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Understand coverage</p>
+                <h3>Supply vs. demand coverage</h3>
+              </div>
+              <span class="sw-chart-caption">Units per product</span>
+            </div>
+            <div class="sw-legend" aria-label="Supply and deficit legend">
+              <span><i class="sw-legend-dot sw-safe"></i>Safe available</span>
+              <span><i class="sw-legend-dot sw-deficit"></i>Shortage</span>
+            </div>
+            <div id="sw-supply-chart" class="sw-stack-chart"></div>
+            <p class="sw-chart-note">Safe available plus shortage equals outstanding demand. Negative safe availability is shown as zero in the bar; the action table retains the actual value.</p>
+          </article>
+        </section>
+
+        <section class="sw-panel sw-action-panel" aria-labelledby="sw-action-title">
+          <div class="sw-panel-heading">
+            <div>
+              <p class="sw-eyebrow">Act</p>
+              <h3 id="sw-action-title">Shortage action list</h3>
+            </div>
+            <span class="sw-chart-caption">Sorted by largest deficit</span>
+          </div>
+          <div class="sw-table-scroll">
+            <table class="sw-action-table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col" class="sw-number">Eligible stock</th>
+                  <th scope="col" class="sw-number">Allocated</th>
+                  <th scope="col" class="sw-number">Safe available</th>
+                  <th scope="col" class="sw-number">Demand</th>
+                  <th scope="col" class="sw-number">Shortage</th>
+                </tr>
+              </thead>
+              <tbody id="sw-action-rows"></tbody>
+            </table>
+          </div>
+          <p class="sw-table-note">Select a product to inspect its catalogue record. Use Export CSV to download this result set.</p>
+        </section>
+
+        <p class="sw-model-note"><strong>How to read the model:</strong> receipts and transfers form the stock-movement history; sensor readings and open room-level holds describe cold-chain risk; expiry, batch status and active holds determine eligible stock; allocations reserve stock for orders.</p>
+      </section>
+    source: Seeded fictional project data; no real patients or customers
+    tables:
+      product:
+        description: Catalogue of products, including cold-chain handling limits.
+        label_column: name
+        columns:
+          cold_chain: 1 means temperature-controlled; 0 means ambient.
+          min_temp_c: Lowest allowed storage temperature for cold-chain products.
+          max_temp_c: Highest allowed storage temperature for cold-chain products.
+      supplier:
+        description: Suppliers that deliver product batches.
+        label_column: name
+      location:
+        description: Warehouse zones and cold rooms where stock is stored and temperatures are measured.
+        label_column: name
+      batch:
+        description: A supplier lot of one product; expiry and whole-batch status belong to the batch.
+        label_column: lot_no
+        columns:
+          expiry_date: A batch is eligible only when this date is later than the query reference date.
+          status: Whole-batch state (released or destroyed); room-level quarantine is recorded separately.
+      stock_movement:
+        description: Append-only stock events. Net stock for a batch at a location is the sum of its movement quantities.
+        columns:
+          qty: Positive quantities add stock; negative quantities remove stock.
+          source_ref: Unique source reference that prevents duplicate movement ingestion.
+      sensor_reading:
+        description: Timestamped temperature observations for warehouse locations.
+        columns:
+          temp_c: Measured temperature in degrees Celsius.
+          ts: Time the sensor reading was recorded.
+      quarantine_hold:
+        description: A hold blocks one batch in one location; an open hold has no end timestamp.
+        columns:
+          from_ts: When the hold began.
+          to_ts: When the hold ended; NULL means the hold is still open.
+          reason: Why this batch-location stock was held.
+      customer:
+        description: Fictional pharmacies, clinics and other customers placing orders.
+        label_column: name
+      customer_order:
+        description: Customer orders and their fulfilment lifecycle.
+        columns:
+          status: Order state; only allocated orders reserve stock in the shortage calculation.
+          created_at: When the order was created.
+      order_line:
+        description: Products and requested quantities in each customer order.
+      allocation:
+        description: Batch quantities reserved to fulfil individual order lines.
+      audit_log:
+        description: Audit events for recorded workflow and quarantine changes.
+      staff:
+        description: Staff and system actors recorded on workflow and audit events.
     queries:
       shortage_list:
         title: Safe-stock shortage list
