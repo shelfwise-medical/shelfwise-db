@@ -74,3 +74,12 @@ Receipts: [seed42-small-2026-12-10-t28.txt](evidence/seed42-small-2026-12-10-t28
 - **Schema v2 (Erick, T-05): done in T-09.** The cancellation columns of `customer_order` are in the raw file and in `TABLES`; `staff` row 0 comes from the schema, and `stock_movement.created_by` takes its default 0 (system/import). Evidence: [seed42-small-2026-12-03-v2.txt](evidence/seed42-small-2026-12-03-v2.txt) Â· [seed42-full-2026-12-03-v2.txt](evidence/seed42-full-2026-12-03-v2.txt).
 - **Triggers (T-10 to T-13): done in T-28.** All triggers are installed by `--rebuild` (see build order above). The movements file is in time order, so the negative-stock trigger sees every receipt before the picks of that batch.
 - **Sprint 3, reliability:** write the rejected rows to a file, and test a missing file and a cut-off last line.
+
+## Independent verification (10 December 2026)
+
+Leviscus independently reproduced the small and full integrated builds on a separate workstation. All seven cold-chain checks passed on each dataset, and the Datasette shortage list matched the seven expected small-dataset results.
+
+- [Independent T-28 verification record](evidence/T-28-independent-review-2026-12-10.md)
+- [Integrated Datasette screenshot](../interface/evidence/T-28-integrated-shortage-list-2026-12-10.png)
+
+The review records the remaining verification limitations and T-29 dependency.
