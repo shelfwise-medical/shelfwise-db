@@ -1,0 +1,66 @@
+SQLite 3.50.4, Python 3.14.0, 12 CPU threads
+Base database: 1,002 movements, 288 sensor readings, built with ingest.py --rebuild (all triggers installed)
+Real write demand in the seeded data: 14 movements per day on average; busiest minute: 2 movements; sensors: 1 reading per room every 5 minutes
+Test load: 4 processes as fast as possible for 10 s per configuration (31 batch/room pairs in the normal zones)
+
+Configuration A: rollback journal, busy_timeout 0 (journal_mode = delete)
+  process    attempts      ok  locked  locked %    ok/s  p50 ms  p95 ms   max ms
+  sensor        1,258     462     796     63.3%      46     4.7     7.6     49.8
+  receiving     1,108     388     720     65.0%      39     4.9     6.5     37.4
+  picker        1,165     412     753     64.6%      41     5.0     7.2     46.4
+  planner         866     751     115     13.3%      75     1.6    30.1     56.6
+    sensor error: database is locked
+    receiving error: database is locked
+    picker error: database is locked
+    planner error: database is locked
+  committed rows reported / found in the database: sensor 462/462, receiving 388/388, picker 404/404
+  negative stock: 0; integrity_check: ok; quarantine holds before/after: 11/11; consistent
+
+Configuration B: rollback journal, busy_timeout 5000 ms (journal_mode = delete)
+  process    attempts      ok  locked  locked %    ok/s  p50 ms  p95 ms   max ms
+  sensor          309     309       0      0.0%      31     4.9   128.0   2280.6
+  receiving       235     235       0      0.0%      24     5.3   157.4   1403.8
+  picker          319     319       0      0.0%      32     5.3   143.1   1140.8
+  planner         154     154       0      0.0%      15    60.3   138.5    321.0
+  committed rows reported / found in the database: sensor 309/309, receiving 235/235, picker 319/319
+  negative stock: 0; integrity_check: ok; quarantine holds before/after: 11/11; consistent
+
+Configuration C: WAL, busy_timeout 0 (journal_mode = wal)
+  process    attempts      ok  locked  locked %    ok/s  p50 ms  p95 ms   max ms
+  sensor        4,177   1,297   2,880     68.9%     130     2.3     4.8     37.8
+  receiving     3,933   1,314   2,619     66.6%     131     2.4     5.3     53.5
+  picker        3,463   1,336   2,127     61.4%     134     2.8     6.1     58.0
+  planner       2,973   2,973       0      0.0%     297     1.6     3.1     56.9
+    sensor error: database is locked
+    receiving error: database is locked
+    picker error: database is locked
+  committed rows reported / found in the database: sensor 1297/1297, receiving 1314/1314, picker 1336/1336
+  negative stock: 0; integrity_check: ok; quarantine holds before/after: 11/11; consistent
+
+Configuration D: WAL, busy_timeout 5000 ms (proposed) (journal_mode = wal)
+  process    attempts      ok  locked  locked %    ok/s  p50 ms  p95 ms   max ms
+  sensor          956     956       0      0.0%      96     1.2    31.7   1524.3
+  receiving     1,245   1,245       0      0.0%     124     1.2    32.3    278.7
+  picker        1,040   1,040       0      0.0%     104     1.3    32.9   1431.4
+  planner       3,763   3,763       0      0.0%     376     1.4     2.5     29.7
+  committed rows reported / found in the database: sensor 956/956, receiving 1245/1245, picker 1040/1040
+  negative stock: 0; integrity_check: ok; quarantine holds before/after: 11/11; consistent
+
+Configuration E: WAL, busy_timeout 5000 ms, picker uses plain BEGIN (journal_mode = wal)
+  process    attempts      ok  locked  locked %    ok/s  p50 ms  p95 ms   max ms
+  sensor          312     312       0      0.0%      31    12.0    61.0   1221.1
+  receiving       162     162       0      0.0%      16    14.2   185.8   2699.0
+  picker        3,143   2,414     729     23.2%     241     1.6     2.9    512.4
+  planner       2,620   2,620       0      0.0%     262     2.2     5.0    112.0
+    picker error: database is locked
+  committed rows reported / found in the database: sensor 312/312, receiving 162/162, picker 2109/2109
+  negative stock: 0; integrity_check: ok; quarantine holds before/after: 11/11; consistent
+
+Summary: 'database is locked' errors per configuration (all processes)
+  A  rollback journal, busy_timeout 0                     locked  2,384 of   4,397 ( 54.2%), committed writes    126/s
+  B  rollback journal, busy_timeout 5000 ms               locked      0 of   1,017 (  0.0%), committed writes     86/s
+  C  WAL, busy_timeout 0                                  locked  7,626 of  14,546 ( 52.4%), committed writes    395/s
+  D  WAL, busy_timeout 5000 ms (proposed)                 locked      0 of   7,004 (  0.0%), committed writes    324/s
+  E  WAL, busy_timeout 5000 ms, picker uses plain BEGIN   locked    729 of   6,237 ( 11.7%), committed writes    289/s
+
+Data consistent after every configuration: True

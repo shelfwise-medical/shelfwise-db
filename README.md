@@ -70,6 +70,7 @@ shelfwise-db/
 ├── generator/            ← seeded data generator
 ├── ingest/               ← idempotent data ingestion
 ├── integrity/            ← triggers and integrity rules
+├── concurrency/          ← concurrent writers test (T-34)
 ├── queries/              ← shortage query and indexes
 └── interface/            ← Datasette setup and demo
 ```
