@@ -1,7 +1,7 @@
 """ShelfWise Medical: idempotent ingestion of the raw CSV files (T-08).
 
 Run from the repo root, after the generator has written data/raw/:
-    uv run python ingest/ingest.py --rebuild     # fresh shelfwise.db from schema/schema.sql, then load
+    uv run python ingest/ingest.py --rebuild     # fresh shelfwise.db from the build files below, then load
     uv run python ingest/ingest.py               # load again into the existing database: nothing changes
 
 Every value reaches SQLite as a bound parameter (never pasted into the SQL text), and every
@@ -9,6 +9,11 @@ INSERT is an UPSERT on the table's natural key, so running the script twice, or 
 file that contains re-sent rows, never stores a row twice. A row that cannot be stored
 (wrong type, missing value, unknown foreign key, failed CHECK) is skipped and reported,
 instead of stopping the whole load.
+
+A new database is built from BUILD_FILES, in that order (T-28): the schema with its own triggers
+(T-10 negative stock, T-11 order status), then the cold-chain triggers (T-12/T-13). The cold-chain
+triggers are installed before any row is loaded, so the sensor file opens the quarantine holds as
+it loads, after the stock file. Each trigger is defined in exactly one of these files.
 """
 import argparse
 import csv
@@ -17,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCHEMA = ROOT / "schema" / "schema.sql"
+BUILD_FILES = [ROOT / "schema" / "schema.sql", ROOT / "integrity" / "cold-chain.sql"]
 
 # Load order follows the foreign keys: parents before children.
 # For each table: the expected CSV columns, their Python types, and what happens on a conflict.
@@ -136,8 +141,9 @@ def main() -> None:
     con = sqlite3.connect(args.db)
     con.execute("PRAGMA foreign_keys = ON")
     if not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'product'").fetchone():
-        con.executescript(SCHEMA.read_text(encoding="utf-8"))
-        print(f"Built {args.db.name} from {SCHEMA.relative_to(ROOT).as_posix()}")
+        for path in BUILD_FILES:
+            con.executescript(path.read_text(encoding="utf-8-sig"))
+        print(f"Built {args.db.name} from {' + '.join(p.relative_to(ROOT).as_posix() for p in BUILD_FILES)}")
 
     rejects = []
     where = args.raw.relative_to(ROOT).as_posix() if args.raw.is_relative_to(ROOT) else f"{args.raw.name}/ (outside the repo)"
@@ -151,6 +157,13 @@ def main() -> None:
     fk = con.execute("PRAGMA foreign_key_check").fetchall()
     print(f"\nForeign key check: {len(fk)} problems")
     print(f"Rejected rows: {len(rejects)}")
+    if con.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'trg_sensor_excursion'").fetchone():
+        holds, open_holds = con.execute(
+            "SELECT COUNT(*), COUNT(*) FILTER (WHERE to_ts IS NULL) FROM quarantine_hold").fetchone()
+        audits = con.execute("SELECT COUNT(*) FROM audit_log WHERE table_name = 'quarantine_hold'").fetchone()[0]
+        print(f"Cold chain: {holds} quarantine holds ({open_holds} open), {audits} hold audit rows")
+    else:
+        print("Cold chain: triggers not installed in this database (rebuild it with --rebuild)")
     for name, line, reason in rejects[:20]:
         print(f"  {name} line {line}: {reason}")
     if len(rejects) > 20:
