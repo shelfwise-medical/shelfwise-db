@@ -317,3 +317,21 @@ BEGIN
               HAVING SUM(m.qty) > 0))
   WHERE taken_before < need;
 END;
+
+-- T-36: cancelling a picked or packed order puts its stock back (order-rules.md section 1).
+-- One compensating 'adjustment' row per pick movement of the order, same batch and room,
+-- opposite qty, source_ref 'cancel:<pick source_ref>' (the ledger is never edited).
+-- Same statement as the status change, so the order and its stock change together.
+-- Cancelling an allocated order needs no row: only allocated orders reserve (decision A).
+-- Stock that goes back into a held room stays blocked by the hold (trg_no_held_pick).
+CREATE TRIGGER trg_cancel_restock
+AFTER UPDATE OF status ON customer_order
+WHEN NEW.status = 'cancelled' AND OLD.status IN ('picked', 'packed')
+BEGIN
+  INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+  SELECT batch_id, location_id, -qty, 'adjustment', NEW.cancelled_at,
+         'cancel:' || source_ref, COALESCE(NEW.cancelled_by, 0)
+  FROM stock_movement
+  WHERE kind = 'pick' AND qty < 0
+    AND source_ref LIKE printf('OPK-%05d-%%', NEW.order_id);
+END;
