@@ -9,7 +9,8 @@
 -- EXPECT: OK      = the statement must be accepted
 -- EXPECT: <text>  = the statement must be rejected with exactly this SQLite error
 -- Every test changes ONE thing against a valid row, so the error comes from ONE constraint.
--- Coverage: every UNIQUE, CHECK and FOREIGN KEY in schema.sql has at least one test.
+-- Coverage: every UNIQUE, CHECK and FOREIGN KEY in schema.sql has at least one test
+-- (all 17 foreign keys individually), plus the composite primary key of allocation.
 -- NOT NULL is shown once (staff.name) and STRICT once (product.min_temp_c), as examples
 -- of rules SQLite applies the same way to every column.
 
@@ -202,6 +203,14 @@ INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason) VALUES (99,
 -- EXPECT: FOREIGN KEY constraint failed
 UPDATE quarantine_hold SET to_ts = '2026-03-15T10:00:00', closed_by = 99, outcome = 'released' WHERE hold_id = 1;
 
+-- TEST: quarantine_hold.location_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason) VALUES (1, 99, '2026-03-14T03:35:00', 'excursion');
+
+-- TEST: quarantine_hold.opened_by must be a known person
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason, opened_by) VALUES (1, 1, '2026-03-14T03:35:00', 'excursion', 99);
+
 -- ── customer_order ──────────────────────────────────────────────────────
 
 -- TEST: a cancelled order with date, person and reason is accepted
@@ -277,6 +286,14 @@ INSERT INTO order_line VALUES (99, 1, 5);
 -- TEST: allocation.batch_id must exist
 -- EXPECT: FOREIGN KEY constraint failed
 INSERT INTO allocation VALUES (1, 1, 99, 5);
+
+-- TEST: order_line.product_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO order_line VALUES (1, 99, 5);
+
+-- TEST: the same batch is allocated only once to the same order line (composite primary key)
+-- EXPECT: UNIQUE constraint failed: allocation.order_id, allocation.product_id, allocation.batch_id
+INSERT INTO allocation VALUES (1, 1, 1, 5), (1, 1, 1, 3);
 
 -- ── audit_log ───────────────────────────────────────────────────────────
 
