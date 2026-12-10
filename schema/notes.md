@@ -44,11 +44,34 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 4. `order_line` and `allocation` are the bridge tables for the two m:n relationships.
 5. Temperature limits live on `product`; readings live on `sensor_reading` per room.
 
-## Why this is in 3NF
+## Why this is in 3NF (final, T-39)
 
-- **1NF:** every column holds one value.
-- **2NF:** in tables with a composite key (`order_line`, `allocation`, `sensor_reading`, `order_status_transition`) every non-key column depends on the whole key.
-- **3NF:** no non-key column depends on another non-key column. New in v2: a person's name and role are stored only in `staff`; the quarantine fact is stored only in `quarantine_hold` (not also in `batch.status`).
+The rule behind all three forms: **every fact is written in one place**, and every other column of a row depends on **the key, the whole key, and nothing but the key**. Diagram: [`er-diagram.md`](er-diagram.md).
+
+- **1NF:** every column holds one value (no lists such as "box 1, box 2", no repeated column groups).
+- **2NF:** in the tables with a composite key every non-key column needs the **whole** key: `sensor_reading.temp_c` needs the room **and** the time; `order_line.qty` needs the order **and** the product; `allocation.qty` needs the order, the product **and** the batch. `order_status_transition` has no non-key column.
+- **3NF:** no non-key column depends on another non-key column. Checked table by table:
+
+| Table | Key | Depends only on the key | What is deliberately **not** stored here, and where it lives |
+|---|---|---|---|
+| `staff` | `staff_id` | name, role | – |
+| `product` | `product_id` | name, cold chain, temperature limits | expiry date (→ `batch`, every lot expires on its own day) |
+| `supplier`, `customer`, `location` | their `_id` | name (and `is_cold_room`) | – |
+| `batch` | `batch_id` | product, supplier, lot number, expiry date, whole-lot status | location (→ `stock_movement`, a lot can be split between rooms); quarantine (→ `quarantine_hold`, decision C) |
+| `stock_movement` | `movement_id` | batch, location, signed qty, kind, time, who | stock on hand (calculated as `SUM(qty)`, never stored, so it cannot disagree with the movements) |
+| `sensor_reading` | `(location_id, ts)` | temperature | the limits (→ `product`, the rule belongs to the product, the measurement to the room) |
+| `quarantine_hold` | `hold_id` | batch, room, from/to, reason, who opened/closed, outcome | product (→ via `batch_id`); person's name (→ `staff`) |
+| `customer_order` | `order_id` | customer, status, dates, who cancelled, why | customer name (→ `customer`); person's name (→ `staff`) |
+| `order_line` | `(order_id, product_id)` | qty | product name (→ `product`) |
+| `allocation` | `(order_id, product_id, batch_id)` | qty | expiry date (→ via `batch_id`) |
+| `order_status_transition` | `(from_status, to_status)` | – (all-key rule table) | – |
+| `audit_log` | `audit_id` | table, record, old/new value, actor, time, reason | actor name and role (→ `staff`) |
+
+**Example of the anomaly 3NF prevents:** if `quarantine_hold` also stored `product_id`, the hold of batch 511 could say product 2 while `batch` 511 says product 1. Nobody could tell which is true. Without the copy, the product is reached with one JOIN and cannot disagree.
+
+**One dependency inside a key (allowed by 3NF, documented on purpose):** in `allocation`, `batch_id` already determines `product_id` (through `batch.product_id`). 3NF allows this because `product_id` is part of the key, and it is needed for the composite foreign key to `order_line`. The schema does **not** check that `allocation.product_id` equals the batch's product; the allocation logic (Anshpreet, T-30 and T-37) must keep them equal, or a trigger can enforce it later. Checked on the generated small dataset (10 Dec): 0 allocations with a product different from their batch.
+
+**Stored vs. calculated stock:** the schema stores no stock total. Whether a trigger-maintained stock table is worth its extra writes is measured in Chanbopha's benchmark (T-33); if it is adopted, it is a deliberate, documented copy of `SUM(stock_movement.qty)`, kept in step by a trigger.
 
 ## Still open
 
