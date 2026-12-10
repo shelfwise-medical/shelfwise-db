@@ -1,0 +1,23 @@
+﻿SQLite 3.53.1
+
+=== PART 1: FIXTURE ===
+PASS | 1. FEFO: batch 10 first (room 1 then room 2), then batch 11 | [('PICK', 10, 1, 20), ('PICK', 10, 2, 10), ('PICK', 11, 1, 15)]
+PASS | 1. expired (12), destroyed (13) and held (14) batches never offered | [('PICK', 10, 1, 20), ('PICK', 10, 2, 10), ('PICK', 11, 1, 15)]
+PASS | 2. not enough eligible stock: all 80 offered, SHORT 20 | [('PICK', 10, 1, 20), ('PICK', 10, 2, 10), ('PICK', 11, 1, 50), ('SHORT', None, None, 20)]
+PASS | 3. stock reserved by another allocated order is not offered (25 of 30 in batch 10) | [('PICK', 10, 2, 5), ('PICK', 11, 1, 40)]
+PASS | 4. an allocated order is picked from its own allocation, its reservation not subtracted | [('PICK', 10, 1, 20), ('PICK', 10, 2, 5)]
+PASS | 5. allocated to a later batch: list follows the allocation (what T-30 books), not FEFO | [('PICK', 11, 1, 5)]
+PASS | 6. one list for several lines, ordered by product, other reservations respected | [('PICK', 10, 2, 5), ('PICK', 11, 1, 5), ('PICK', 20, 3, 4)]
+PASS | 7. as_of_date moves the expiry line: batch 10 expires on 2026-04-15 and is no longer offered | [('PICK', 11, 1, 45)]
+PASS | 8. bound parameter: the injection string ' OR '1'='1 returns no rows | []
+PASS | 9. T-30 books exactly the rows the pick list showed for order 3 | [(10, 1, 20), (10, 2, 5)]
+
+=== PART 2: GENERATED SMALL DATASET ===
+PASS | small rebuild loads with 0 rejected rows
+PASS | insulin order 50: nothing to pick, SHORT 40 (only lot is held) | [('SHORT', None, None, 40)]
+PASS | every open order: no held, expired or destroyed lot, and PICK + SHORT = ordered qty | 22 rows
+PASS | planted expired batch never offered | [(2,)]
+INFO | 4 batches expiring within 30 days with eligible stock
+PASS | planted expiring-soon batches: a new order for their product picks the first-expiring lot first | [True, True, True, True]
+
+Checks: 15/15 PASS; failed: 0
