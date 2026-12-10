@@ -1,0 +1,121 @@
+﻿
+==============================================================================
+1. Generator twice (full dataset): are the raw files byte-identical?
+==============================================================================
+run 1: 920f534c4a1f8393c3f3590893f96166f61cc18b7bc3fcce6f965bf2c0424464
+run 2: 920f534c4a1f8393c3f3590893f96166f61cc18b7bc3fcce6f965bf2c0424464
+identical: True
+
+Raw files of run 2:
+  data/raw/product.csv              200 rows  sha256 6b6f26c807b33ae8
+  data/raw/supplier.csv              15 rows  sha256 3e9b3df31ed7435a
+  data/raw/location.csv               8 rows  sha256 55dfadfb086cfe11
+  data/raw/batch.csv              1,500 rows  sha256 814d623692c96fdd
+  data/raw/stock_movement.csv   118,008 rows  sha256 ab58165d3d7ba6c0
+  data/raw/sensor_reading.csv    64,548 rows  sha256 d739bca1c4127d00
+  data/raw/customer.csv             120 rows  sha256 1bc9da0efcd73ed4
+  data/raw/customer_order.csv     3,000 rows  sha256 8fb09a92c6460b8f
+  data/raw/order_line.csv        14,755 rows  sha256 7b0003bd5112f2e1
+  data/raw/allocation.csv           865 rows  sha256 c589921662201970
+  fingerprint of all raw files: 920f534c4a1f8393c3f3590893f96166f61cc18b7bc3fcce6f965bf2c0424464
+
+==============================================================================
+2a. ingest.py --rebuild (first load into an empty database)
+==============================================================================
+Built ingested.db from schema/schema.sql + integrity/cold-chain.sql
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200       200        0         0         0       200
+  supplier              15        15        0         0         0        15
+  location               8         8        0         0         0         8
+  batch              1,500     1,500        0         0         0     1,500
+  stock_movement   118,008   117,993        0        15         0   117,993
+  sensor_reading    64,548    64,227        0       321         0    64,227
+  customer             120       120        0         0         0       120
+  customer_order     3,000     3,000        0         0         0     3,000
+  order_line        14,755    14,755        0         0         0    14,755
+  allocation           865       865        0         0         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 0
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+
+
+==============================================================================
+2b. ingest.py again (second load: every row must be absorbed)
+==============================================================================
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200         0        0       200         0       200
+  supplier              15         0        0        15         0        15
+  location               8         0        0         8         0         8
+  batch              1,500         0        0     1,500         0     1,500
+  stock_movement   118,008         0        0   118,008         0   117,993
+  sensor_reading    64,548         0        0    64,548         0    64,227
+  customer             120         0        0       120         0       120
+  customer_order     3,000         0        0     3,000         0     3,000
+  order_line        14,755         0        0    14,755         0    14,755
+  allocation           865         0        0       865         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 0
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+
+
+==============================================================================
+3. Ingested database vs. the generator's shelfwise.db, table by table
+==============================================================================
+  product         only in ingested: 0   only in generator: 0
+  supplier        only in ingested: 0   only in generator: 0
+  location        only in ingested: 0   only in generator: 0
+  batch           only in ingested: 0   only in generator: 0
+  stock_movement  only in ingested: 0   only in generator: 0
+  sensor_reading  only in ingested: 0   only in generator: 0
+  customer        only in ingested: 0   only in generator: 0
+  customer_order  only in ingested: 0   only in generator: 0
+  order_line      only in ingested: 0   only in generator: 0
+  allocation      only in ingested: 0   only in generator: 0
+same content: True
+
+==============================================================================
+3b. Cold chain on the integrated build (T-28): holds, audit rows, first query
+==============================================================================
+  triggers installed: trg_hold_authorized_close, trg_hold_close_audit, trg_hold_open_audit, trg_no_held_pick, trg_no_negative_stock, trg_order_status_transition, trg_sensor_excursion
+  PASS | cold-chain triggers installed by --rebuild: True (expected True)
+  PASS | rejected rows, first and second load: (True, True) (expected (True, True))
+  PASS | open quarantine holds: 96 (expected 96)
+  PASS | holds with exactly one opening audit row: 96 (expected 96)
+  PASS | second load leaves the holds unchanged: True (expected True)
+  first query, generator database (no holds): [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]
+  first query, integrated build (with holds): [(1, 40), (5, 60), (12, 9), (15, 8), (16, 137), (30, 38), (37, 76), (45, 3), (49, 19), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]
+  PASS | insulin (product 1) short because of the holds: [(1, 40)] (expected [(1, 40)])
+  PASS | integrity_check: 'ok' (expected 'ok')
+cold chain on the normal build: all checks passed
+
+==============================================================================
+4. Damaged copy of the raw files: change, bad rows and a duplicate
+==============================================================================
+  order_line.csv line 2: order 1, product 153: qty changed to 16
+  stock_movement.csv: + qty 'twelve' (not a number), + batch 99999 (does not exist), + RCV-000657 sent again
+Loading raw/ (outside the repo) into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200         0        0       200         0       200
+  supplier              15         0        0        15         0        15
+  location               8         0        0         8         0         8
+  batch              1,500         0        0     1,500         0     1,500
+  stock_movement   118,011         0        0   118,009         2   117,993
+  sensor_reading    64,548         0        0    64,548         0    64,227
+  customer             120         0        0       120         0       120
+  customer_order     3,000         0        0     3,000         0     3,000
+  order_line        14,755         0        1    14,754         0    14,755
+  allocation           865         0        0       865         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 2
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+  stock_movement.csv line 118010: invalid literal for int() with base 10: 'twelve'
+  stock_movement.csv line 118011: FOREIGN KEY constraint failed
+

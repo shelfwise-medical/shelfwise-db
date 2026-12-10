@@ -6,6 +6,9 @@ Run from the repo root (add --full for the full dataset):
 1. Runs the generator twice and compares the fingerprints of data/raw/ (must be identical).
 2. Loads data/raw/ into a fresh database with ingest.py, then a second time.
 3. Compares every table of the ingested database with the generator's own shelfwise.db (must be equal).
+   3b. Checks the cold chain on that normal build (T-28): the triggers are installed, the sensor file
+   opens 11 holds (small) or 96 (full) with one audit row each, a second load changes nothing, and
+   the first query shows the insulin shortage of 40 caused by the holds.
 4. Loads a damaged copy of the files (one changed quantity, one bad number, one unknown batch,
    one re-sent movement) to show that changes are applied, bad rows are skipped and reported,
    and duplicates are absorbed.
@@ -54,9 +57,11 @@ with tempfile.TemporaryDirectory() as tmp:
     db = tmp / "ingested.db"
 
     section("2a. ingest.py --rebuild (first load into an empty database)")
-    print(run("ingest/ingest.py", "--rebuild", "--db", str(db)))
+    out_a = run("ingest/ingest.py", "--rebuild", "--db", str(db))
+    print(out_a)
     section("2b. ingest.py again (second load: every row must be absorbed)")
-    print(run("ingest/ingest.py", "--db", str(db)))
+    out_b = run("ingest/ingest.py", "--db", str(db))
+    print(out_b)
 
     section("3. Ingested database vs. the generator's shelfwise.db, table by table")
     con = sqlite3.connect(db)
@@ -70,6 +75,44 @@ with tempfile.TemporaryDirectory() as tmp:
         equal &= only_ing == only_gen == 0
         print(f"  {t:15s} only in ingested: {only_ing}   only in generator: {only_gen}")
     print(f"same content: {equal}")
+
+    section("3b. Cold chain on the integrated build (T-28): holds, audit rows, first query")
+    passed = []
+
+    def verdict(label, actual, expected):
+        passed.append(actual == expected)
+        print(f"  {'PASS' if actual == expected else 'FAIL'} | {label}: {actual!r} (expected {expected!r})")
+
+    expected_holds = 96 if full else 11
+    triggers = sorted(r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'"))
+    print(f"  triggers installed: {', '.join(triggers)}")
+    verdict("cold-chain triggers installed by --rebuild", "trg_sensor_excursion" in triggers, True)
+    verdict("rejected rows, first and second load",
+            ("Rejected rows: 0" in out_a, "Rejected rows: 0" in out_b), (True, True))
+    verdict("open quarantine holds",
+            con.execute("SELECT COUNT(*) FROM quarantine_hold WHERE to_ts IS NULL").fetchone()[0], expected_holds)
+    verdict("holds with exactly one opening audit row", con.execute(
+        """SELECT COUNT(*) FROM quarantine_hold AS h
+           WHERE (SELECT COUNT(*) FROM audit_log AS a
+                  WHERE a.table_name = 'quarantine_hold' AND a.record_id = h.hold_id
+                    AND a.old_value IS NULL AND a.new_value = 'open') = 1""").fetchone()[0], expected_holds)
+    cold = [line for line in (out_a + out_b).splitlines() if line.startswith("Cold chain:")]
+    verdict("second load leaves the holds unchanged", len(cold) == 2 and cold[0] == cold[1], True)
+    query = (ROOT / "queries" / "first-query.sql").read_text(encoding="utf-8-sig")
+
+    def shortages(c):
+        cur = c.execute(query, {"as_of_date": "2026-03-16"})
+        names = [d[0] for d in cur.description]
+        return sorted((r[names.index("product_id")], r[names.index("shortage_qty")]) for r in cur)
+    gen_con = sqlite3.connect(gen_db)
+    before, after = shortages(gen_con), shortages(con)
+    gen_con.close()
+    print(f"  first query, generator database (no holds): {before}")
+    print(f"  first query, integrated build (with holds): {after}")
+    verdict("insulin (product 1) short because of the holds",
+            [row for row in after if row[0] == 1], [(1, 40)])
+    verdict("integrity_check", con.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+    print(f"cold chain on the normal build: {'all checks passed' if all(passed) else 'FAILED'}")
     con.close()
 
     section("4. Damaged copy of the raw files: change, bad rows and a duplicate")
