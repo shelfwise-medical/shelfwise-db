@@ -1,6 +1,6 @@
 # Schema v2: design notes
 
-Back to the [README](../README.md) · [`schema.sql`](schema.sql) · [ER diagram](er-diagram.md) (still v1; the new tables are added in Sprint 3)
+Back to the [README](../README.md) · [`schema.sql`](schema.sql) · [ER diagram](er-diagram.md) (final, 14 tables, T-39)
 
 Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 
@@ -78,4 +78,4 @@ The rule behind all three forms: **every fact is written in one place**, and eve
 1. **Cancelled order without `cancelled_at`** is still accepted, because the generator creates one. Tighten to "cancelled ⇔ `cancelled_at` set" once the generator writes the date (after T-09).
 2. **Requested delivery date** for outstanding orders (v1 open point 4): not needed by any Sprint 2 query.
 3. **Role checks** (only `quality` closes a hold, only the transition table's steps) are enforced by triggers (T-11, T-12, T-13), not by this schema.
-4. **ER diagram** with the new tables: Sprint 3.
+4. ~~ER diagram with the new tables~~: done in T-39.
