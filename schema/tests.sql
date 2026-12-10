@@ -9,6 +9,9 @@
 -- EXPECT: OK      = the statement must be accepted
 -- EXPECT: <text>  = the statement must be rejected with exactly this SQLite error
 -- Every test changes ONE thing against a valid row, so the error comes from ONE constraint.
+-- Coverage: every UNIQUE, CHECK and FOREIGN KEY in schema.sql has at least one test.
+-- NOT NULL is shown once (staff.name) and STRICT once (product.min_temp_c), as examples
+-- of rules SQLite applies the same way to every column.
 
 -- FIXTURE
 INSERT INTO staff (staff_id, name, role) VALUES (1, 'Lena Hoffmann', 'quality'), (2, 'Jonas Weber', 'planner');
@@ -74,6 +77,14 @@ INSERT INTO supplier VALUES (2, 'Supplier A');
 -- EXPECT: CHECK constraint failed: is_cold_room IN (0, 1)
 INSERT INTO location VALUES (9, 'Cold room 9', 5);
 
+-- TEST: location.name is unique
+-- EXPECT: UNIQUE constraint failed: location.name
+INSERT INTO location VALUES (9, 'Zone A', 0);
+
+-- TEST: customer.name is unique
+-- EXPECT: UNIQUE constraint failed: customer.name
+INSERT INTO customer VALUES (2, 'Pharmacy Nord');
+
 -- ── batch ───────────────────────────────────────────────────────────────
 
 -- TEST: batch accepts a valid ISO date
@@ -104,6 +115,10 @@ INSERT INTO batch (product_id, supplier_id, lot_no, expiry_date) VALUES (1, 1, '
 -- EXPECT: FOREIGN KEY constraint failed
 INSERT INTO batch (product_id, supplier_id, lot_no, expiry_date) VALUES (99, 1, 'L-002', '2026-09-30');
 
+-- TEST: batch.supplier_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO batch (product_id, supplier_id, lot_no, expiry_date) VALUES (1, 99, 'L-002', '2026-09-30');
+
 -- ── stock_movement ──────────────────────────────────────────────────────
 
 -- TEST: stock_movement.qty cannot be 0
@@ -126,6 +141,14 @@ INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref) VA
 -- EXPECT: FOREIGN KEY constraint failed
 INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by) VALUES (1, 7, -5, 'pick', '2026-03-02T08:00:00', 'PCK-1', 99);
 
+-- TEST: stock_movement.batch_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref) VALUES (99, 7, 10, 'receipt', '2026-03-02T08:00:00', 'RCV-2');
+
+-- TEST: stock_movement.location_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref) VALUES (1, 99, 10, 'receipt', '2026-03-02T08:00:00', 'RCV-2');
+
 -- ── sensor_reading ──────────────────────────────────────────────────────
 
 -- TEST: sensor_reading.ts rejects text that is not a time
@@ -135,6 +158,10 @@ INSERT INTO sensor_reading VALUES (7, 'hola', 5.0);
 -- TEST: one reading per room and time
 -- EXPECT: UNIQUE constraint failed: sensor_reading.location_id, sensor_reading.ts
 INSERT INTO sensor_reading VALUES (7, '2026-03-14T03:05:00', 9.1);
+
+-- TEST: sensor_reading.location_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO sensor_reading VALUES (99, '2026-03-14T03:10:00', 5.0);
 
 -- ── quarantine_hold ─────────────────────────────────────────────────────
 
@@ -166,6 +193,14 @@ UPDATE quarantine_hold SET to_ts = '2026-03-15T10:00:00', closed_by = 1, outcome
 -- TEST: only one OPEN hold per batch and room
 -- EXPECT: UNIQUE constraint failed: quarantine_hold.batch_id, quarantine_hold.location_id
 INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason) VALUES (1, 7, '2026-03-14T03:40:00', 'excursion');
+
+-- TEST: quarantine_hold.batch_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason) VALUES (99, 7, '2026-03-14T03:35:00', 'excursion');
+
+-- TEST: quarantine_hold.closed_by must be a known person
+-- EXPECT: FOREIGN KEY constraint failed
+UPDATE quarantine_hold SET to_ts = '2026-03-15T10:00:00', closed_by = 99, outcome = 'released' WHERE hold_id = 1;
 
 -- ── customer_order ──────────────────────────────────────────────────────
 
@@ -201,6 +236,18 @@ UPDATE customer_order SET cancel_reason = 'no reason' WHERE order_id = 1;
 -- EXPECT: OK
 INSERT INTO customer_order (customer_id, status, created_at, status_changed_at, cancelled_at) VALUES (1, 'allocated', '2026-03-15T09:30:00', NULL, NULL);
 
+-- TEST: customer_order.status_changed_at rejects text that is not a time
+-- EXPECT: CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+UPDATE customer_order SET status_changed_at = 'hola' WHERE order_id = 1;
+
+-- TEST: customer_order.customer_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO customer_order (customer_id, created_at) VALUES (99, '2026-03-15T09:30:00');
+
+-- TEST: customer_order.cancelled_by must be a known person
+-- EXPECT: FOREIGN KEY constraint failed
+UPDATE customer_order SET status = 'cancelled', cancelled_at = '2026-03-15T12:00:00', cancelled_by = 99 WHERE order_id = 1;
+
 -- ── order_line, allocation, order_status_transition ─────────────────────
 
 -- TEST: order_line.qty must be positive
@@ -222,6 +269,14 @@ INSERT INTO allocation VALUES (1, 1, 1, 0);
 -- TEST: each allowed status step is listed once
 -- EXPECT: UNIQUE constraint failed: order_status_transition.from_status, order_status_transition.to_status
 INSERT INTO order_status_transition VALUES ('created', 'allocated');
+
+-- TEST: order_line.order_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO order_line VALUES (99, 1, 5);
+
+-- TEST: allocation.batch_id must exist
+-- EXPECT: FOREIGN KEY constraint failed
+INSERT INTO allocation VALUES (1, 1, 99, 5);
 
 -- ── audit_log ───────────────────────────────────────────────────────────
 

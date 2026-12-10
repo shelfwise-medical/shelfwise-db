@@ -30,11 +30,13 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 
 **Schema change:** `customer_order` gets `CHECK (status <> 'cancelled' OR cancelled_at IS NOT NULL)`. Together with the existing check, a cancellation date exists **exactly** when the order is cancelled. Possible since T-09: the generator writes the cancellation fields.
 
-**Tests:** [`tests.sql`](tests.sql) has 49 tests on the table constraints, each against a valid fixture so that only one constraint can fail: 42 rejections with the exact SQLite error and 7 valid rows that must be accepted (valid ISO dates, NULL in optional dates, a fully closed hold, a properly cancelled order). Run `uv run python schema/run_tests.py`; the result is in [`tests-output.txt`](tests-output.txt): **49 of 49 as expected**. Triggers (T-10 to T-13, T-27) are tested in `integrity/`.
+**Tests:** [`tests.sql`](tests.sql) has **62 tests** on the table constraints, each against a valid fixture so that only one constraint can fail: **56 rejections** with the exact SQLite error and **6 valid rows** that must be accepted (a valid person, a valid ISO date, a fully closed hold, a properly cancelled order, NULL in optional dates, a system audit row). Every `UNIQUE`, `CHECK` and `FOREIGN KEY` in `schema.sql` has at least one test; `NOT NULL` and `STRICT` are shown once each. Run `uv run python schema/run_tests.py`; the result is in [`tests-output.txt`](tests-output.txt): **62 of 62 as expected**. Triggers (T-10 to T-13, T-27) are tested in `integrity/`.
+
+*Correction (10 Dec, follow-up to PR #87, spotted by Leviscus):* the first version had 49 tests, of which 43 rejections and 6 acceptances (it said 42/7 by mistake), and it missed 13 constraints: `location.name` and `customer.name` UNIQUE, the `status_changed_at` format, and 10 foreign keys. They were added in the follow-up PR.
 
 **Evidence that the tests catch real defects:**
-- Against the schema merged in PR #39 (with `=`): 38 of 49. Accepted by mistake: `'hola'` in 6 date/time columns, `'30.09.2026'` in `batch.expiry_date`, `'zzz'` in `quarantine_hold.to_ts` (it also passes `to_ts > from_ts`, because `'z'` sorts after digits) and a cancelled order without a date.
-- Against `main` before this PR (Leviscus's fix): 48 of 49. Only the cancelled order without a date is still accepted.
+- Against the schema merged in PR #39 (with `=`), with the first 49 tests: 38 of 49. Accepted by mistake: `'hola'` in 6 date/time columns, `'30.09.2026'` in `batch.expiry_date`, `'zzz'` in `quarantine_hold.to_ts` (it also passes `to_ts > from_ts`, because `'z'` sorts after digits) and a cancelled order without a date.
+- Against `main` before PR #87 (Leviscus's fix), with the first 49 tests: 48 of 49. Only the cancelled order without a date is still accepted.
 
 **Regression (seed 42, 10 Dec):** generator small and full, `ingest.py --rebuild` and `check.py` small and full: every check PASS, identical to Roberto's `ingest/evidence/seed42-*-2026-12-10-t28.txt` (11 / 96 holds, insulin short by 40). `integrity/test_integrity_corrections.py`: 94/94 after one change: its "cancelled_at NULL" case now uses a `created` order, because a cancelled order without a date is rejected on purpose.
 
