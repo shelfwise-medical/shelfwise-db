@@ -1,0 +1,85 @@
+﻿SQLite 3.50.4; raw files: data/raw/ (1,003 movements)
+
+Baseline: complete files into a new database
+  PASS | exit code: 0
+  PASS | rejected rows: True
+
+A. Missing file: sensor_reading.csv deleted
+  PASS | into the existing database: the run stops (exit code): 1
+  PASS | into the existing database: message names the problem: True
+  PASS | into the existing database: 'Nothing was loaded' is reported: True
+  PASS | into the existing database: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  PASS | with --rebuild: the run stops (exit code): 1
+  PASS | with --rebuild: message names the problem: True
+  PASS | with --rebuild: 'Nothing was loaded' is reported: True
+  PASS | with --rebuild: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  message: sensor_reading.csv: file is missing (run generator/generate.py first)
+
+B. Wrong header in allocation.csv, the LAST file loaded (9 files before it are fine)
+  PASS | into the existing database: the run stops (exit code): 1
+  PASS | into the existing database: message names the problem: True
+  PASS | into the existing database: 'Nothing was loaded' is reported: True
+  PASS | into the existing database: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  PASS | with --rebuild: the run stops (exit code): 1
+  PASS | with --rebuild: message names the problem: True
+  PASS | with --rebuild: 'Nothing was loaded' is reported: True
+  PASS | with --rebuild: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  message: allocation.csv: header ['order', 'product_id', 'batch_id', 'qty'] does not match the expected columns ['order_id', 'product_id', 'batch_id', 'qty']
+
+C. Bytes that are not UTF-8 in the middle of order_line.csv
+  PASS | into the existing database: the run stops (exit code): 1
+  PASS | into the existing database: message names the problem: True
+  PASS | into the existing database: 'Nothing was loaded' is reported: True
+  PASS | into the existing database: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  PASS | with --rebuild: the run stops (exit code): 1
+  PASS | with --rebuild: message names the problem: True
+  PASS | with --rebuild: 'Nothing was loaded' is reported: True
+  PASS | with --rebuild: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  message: order_line.csv: not valid UTF-8 text (byte 696); the file is damaged
+
+D. Empty customer.csv
+  PASS | into the existing database: the run stops (exit code): 1
+  PASS | into the existing database: message names the problem: True
+  PASS | into the existing database: 'Nothing was loaded' is reported: True
+  PASS | into the existing database: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  PASS | with --rebuild: the run stops (exit code): 1
+  PASS | with --rebuild: message names the problem: True
+  PASS | with --rebuild: 'Nothing was loaded' is reported: True
+  PASS | with --rebuild: database file unchanged (SHA-256): 'e9b830801d8d1e0654e3bda161a1b03c8b2a57cb0b30a119d20e94a3375f7d93'
+  message: customer.csv: file is empty
+
+E. Six corrupt rows added in the middle of stock_movement.csv and sensor_reading.csv
+  PASS | exit code (row problems do not stop the load): 0
+  PASS | rejected rows: file and line of each: [('sensor_reading.csv', 11), ('stock_movement.csv', 503), ('stock_movement.csv', 504), ('stock_movement.csv', 505), ('stock_movement.csv', 506), ('stock_movement.csv', 507)]
+  PASS | line 503 reason mentions 'fields, expected 6': True
+  PASS | line 504 reason mentions 'fields, expected 6': True
+  PASS | line 505 reason mentions 'twelve': True
+  PASS | line 506 reason mentions 'FOREIGN KEY': True
+  PASS | line 507 reason mentions 'CHECK': True
+  PASS | sensor_reading.csv line 11 reason mentions 'hot': True
+  PASS | printed summary: True
+  PASS | every good row stored: database content equals the baseline: True
+  rejects file (data/rejects.csv format):
+    stock_movement.csv line 503: 4 fields, expected 6 | 6,3,253,receipt
+    stock_movement.csv line 504: 7 fields, expected 6 | 6,3,253,receipt,2026-01-01T01:14:00,TEST-EXTRA,surplus
+    stock_movement.csv line 505: invalid literal for int() with base 10: 'twelve' | 6,3,twelve,receipt,2026-01-01T01:14:00,TEST-NAN
+    stock_movement.csv line 506: FOREIGN KEY constraint failed | 99999,3,10,receipt,2026-01-01T01:14:00,TEST-FK
+    stock_movement.csv line 507: CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds') | 6,3,10,receipt,2026-13-45T99:00:00,TEST-TS
+    sensor_reading.csv line 11: could not convert string to float: 'hot' | 4,2026-03-20T00:00:00,hot
+
+F. Cut-off last line: the end of stock_movement.csv is lost in the middle of the source_ref
+  last line sent:     36,2,-2,pick,2026-03-16T03:35:00,PCK-000571
+  last line received: 36,2,-2,pick,2026-03-16T03:35:00,PCK-000  (6 fields, looks valid)
+  PASS | exit code: 0
+  PASS | rejected rows: [('stock_movement.csv', 'cut-off last line (no line break at the end of the file)')]
+  PASS | cut source_ref 'PCK-000' not stored: 0
+  PASS | 'PCK-000571' not stored either (it was not received completely): 0
+  PASS | movements stored: baseline minus the cut-off one: 1001
+
+G. Recovery: the complete files arrive and are loaded into the same database
+  PASS | exit code: 0
+  PASS | rejected rows: True
+  PASS | source_ref 'PCK-000571' now stored once: 1
+  PASS | database content equals the baseline: True
+
+53 of 53 checks passed: ALL PASSED
