@@ -4,14 +4,14 @@
 
 **Purpose:** Make the design choices for the final database project inspectable and revisable. Record evidence from *this project* as it becomes available; do not substitute benchmark numbers from individual portfolios for project results.
 
-**Status:** This record includes the asynchronous Sprint 1 review compiled on 1 December 2026 and subsequent Sprint 2 decisions. Decisions A (picking and reservation), B (expiry eligibility) and C (room-level quarantine) were agreed during 1–3 December 2026, as documented below. Agreement does not imply that all associated queries, constraints or triggers have been implemented and verified. Decision D (temperature excursion and release) remains partially agreed, with implementation and validation pending. No in-person Sprint 1 review took place on 30 November.
+**Status:** This record includes the asynchronous Sprint 1 review compiled on 1 December 2026 and subsequent Sprint 2 decisions. Decisions A (picking and reservation), B (expiry eligibility) and C (room-level quarantine) were agreed during 1–3 December 2026, as documented below. Agreement does not imply that all associated queries, constraints or triggers have been implemented and verified. Decision D (temperature excursion and release) was agreed by Erick and Chengpu on 10 December 2026 (T-04). No in-person Sprint 1 review took place on 30 November.
 
 
 | Decision | Options | Choice | Evidence | Cost accepted |
 | --- | --- | --- | --- | --- |
-| Operational database location and engine | Local SQLite; cloud database; on-premises PostgreSQL | **Proposed:** one local SQLite file on the warehouse machine | [Story and offline requirement](story.md); [team architecture starting point](../README.md). **Project concurrency, load and recovery tests pending.** Prior module tests are background only. | Single-machine availability, backup/recovery design, coordination of concurrent writers and local security controls |
+| Operational database location and engine | Local SQLite; cloud database; on-premises PostgreSQL | **Decided by measurement (T-34, 10 Dec 2026):** one local SQLite file on the warehouse machine, with `journal_mode = WAL`, `busy_timeout` = 5000 ms on every connection and `BEGIN IMMEDIATE` for every read-then-write transaction. PostgreSQL is not needed for one warehouse. | [Story and offline requirement](story.md); [concurrency test](../concurrency/README.md): four processes (sensor, receiving, picker, planner) at once on the full dataset. Without `busy_timeout` 70.6 % (WAL) to 99.4 % (rollback journal) of attempts got `database is locked`; with WAL and `busy_timeout` 0 of 3,906, 388 committed writes per second (about 100 times the busiest minute of the seeded data), no write lost, `integrity_check` ok. A read-then-write transaction started with plain `BEGIN` still failed 32.5 % of the time even with `busy_timeout`. Recovery (backup and restore) not tested. | One writer at a time (writes queue for milliseconds, in rare cases over one second); database must stay on a local disk (WAL does not work on a network share); one machine is a single point of failure, so a tested backup is still needed; would need PostgreSQL for several warehouses or writers on other machines |
 | What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **Agreed rules A-C:** strict expiry, allocated-only reservations, and room-level quarantine without double-counting exclusions. | [Definitions](../queries/definitions.md), [first query](../queries/first-query.sql), [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47). A/B and the room-level physical-stock filter are merged ([PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52)). Independent small/full and manual-hold tests passed on `68c830e`; reservation coverage and automatic excursion integration remain open. Earlier Sprint 1 results are preserved below. | More complex lot/location accounting and reservation state changes |
-| How to handle cold-room excursions? | Alert only; automatically quarantine affected stock until documented release | **Partially agreed:** room-level holds (Decision C) and 30 continuous minutes out of range (Decision D); release authorization and audit contract still need completion. | [Schema v2](../schema/schema.sql); SQLite adaptation [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) merged through [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16) on 9 December. [Evidence](../integrity/tests-cold-chain-integrated.out): 31/31 regression and 32/32 CSV compatibility checks; 11/96 holds, insulin shortage 40 in both. Owner agreement and normal rebuild activation remain pending. | False positives, audit/release workflow, validation and recovery effort |
+| How to handle cold-room excursions? | Alert only; automatically quarantine affected stock until documented release | **Agreed (Erick Liebisch, Chengpu Li, 10 Dec 2026, T-04):** room-level holds (Decision C); 30 continuous minutes out of range open a hold; only `quality` staff close it, with a new reason; `destroyed` only after the destruction movements; one audit row on open and one on close (Decision D). | [Schema v2](../schema/schema.sql); SQLite adaptation [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) merged through [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16) on 9 December. [Evidence](../integrity/tests-cold-chain-integrated.out): 31/31 regression and 32/32 CSV compatibility checks; 11/96 holds, insulin shortage 40 in both. Owner agreement: Erick and Chengpu, 10 December (T-04, see Decision D). Normal rebuild activation: done in T-28, [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86) (`ingest.py --rebuild` installs the schema and `integrity/cold-chain.sql` before loading; `check.py` verifies the cold chain), independently verified in [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91) ([review](../ingest/evidence/T-28-independent-review-2026-12-10.md); receipts `ingest/evidence/seed42-small-2026-12-10-t28.txt` and `seed42-full-2026-12-10-t28.txt`: 11/96 holds, insulin short by 40). | False positives, audit/release workflow, validation and recovery effort |
 | Quarantine granularity (decision C, T-03) | Whole batch (`batch.status`); only the stock in the affected room | **Agreed (Erick Liebisch, Chengpu Li, 3 Dec 2026):** quarantine only the stock of a batch **in the room that had the excursion**, stored in `quarantine_hold(batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`; open hold = `to_ts IS NULL`. `batch.status` keeps only whole-batch facts (`released`, `destroyed`), so the quarantine fact lives in one place. Moving held stock is a normal `transfer`. | Generator v1.1, full dataset: cold room 2 was out of 2-8 °C on 14 March 03:05-06:55 (47 readings, peak 14.0 °C); batches 511, 216 and 1470 had moved part of their stock to cold room 1 on 4, 6 and 8 March, before the excursion, so batch-wide quarantine would block good stock. 96 cold room 2 batches → 96 holds (11 small); the Monday insulin order is still short by 40 (its only batch is in cold room 2). Schema change merged in [PR #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39); details in [schema notes](../schema/notes.md). | One more table and join in every availability query; the excursion trigger must find the stock per batch and location at the reading time; release is per hold, not per batch |
 | Historical reporting and backups | Report directly on operational file; scheduled snapshot/export; remote operational DB | **Proposed:** report export (Parquet/DuckDB) only if workload justifies it; independent backup/recovery procedure required | [Sprint 3 plan](sprint-plan.md). **Export/backup not implemented or measured.** | Stale snapshots, refresh validation and monitoring; reporting export is not a backup by itself |
 
@@ -50,7 +50,7 @@ These results verify the small dataset and current implementation assumptions, n
 | Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
 | Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
 | Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
-| Temperature excursion and release | Chengpu's PR #16 proposes detection and release rules | Chengpu, Erick |
+| Temperature excursion and release | Proposed in Chengpu's PR #16; **agreed on 10 December 2026 (see Decision D below)** | Chengpu, Erick |
 
 ### Pending review at Sprint 1 close-out
 
@@ -114,13 +114,23 @@ Schema v2 also restricts `batch.status` to `released` and `destroyed`. Room-leve
 
 ### Decision D — Temperature excursion and release
 
-**Status:** The 30-minute threshold has team support; the complete release and audit contract remains pending.
+**Status:** Agreed by Erick Liebisch and Chengpu Li on 10 December 2026 (T-04), on the rules as implemented in [`integrity/cold-chain.sql`](../integrity/cold-chain.sql) (merged through PR #56/#16, built by `--rebuild` since T-28).
+
+**Agreed rules:**
+1. **Open:** 7 consecutive out-of-range readings (30 continuous minutes on the 5-minute grid, against the product's own limits) open one `quarantine_hold` per batch with stock in that room, with `opened_by = 0` (system) (`trg_sensor_excursion`).
+2. **Close:** only staff with role `quality` can close a hold, and only with a new, non-empty assessment reason (`trg_hold_authorized_close`).
+3. **Destroy:** *business rule:* destroyed stock must first be recorded as destruction movements in `stock_movement`, so no stock that no longer exists becomes available again. *What the trigger enforces:* `trg_hold_authorized_close` accepts `outcome = 'destroyed'` only when the net stock (`SUM(qty)`) of that batch in that room is 0. It checks the balance, not the movement kind, so a zero balance reached by other movements (for example a transfer out) would also pass.
+4. **Audit and picking:** `audit_log` gets one row when a hold opens and one when it closes (who, when, why) (`trg_hold_open_audit`, `trg_hold_close_audit`); a pick from stock under an open hold is refused (`trg_no_held_pick`).
+
+**Limits (not claimed):** the role check uses `staff.role`, not an authenticated login; `audit_log` is insert-only by convention, not enforced by the schema.
+
+**Earlier status (3–9 December):** The 30-minute threshold had team support; the complete release and audit contract was pending.
 
 **Evidence:** Erick accepted Chengpu's proposed 30-minute sustained excursion threshold on 3 December. Chengpu accepted Erick's related proposal.
 
 **Threshold:** A confirmed excursion requires an uninterrupted 30-minute out-of-range interval, evaluated against the relevant product temperature limits.
 
-**Still to specify and verify:**
+**Still to specify and verify (historical, 3 December; specified by the agreed rules above and implemented in `integrity/cold-chain.sql`):**
 - Exact trigger logic for a sequence of sensor readings.
 - Opening and closing room-level quarantine holds.
 - Quality-manager release conditions and authorization.
@@ -136,7 +146,7 @@ Schema v2 also restricts `batch.status` to `released` and `destroyed`. Room-leve
 
 ### Sprint 2 coordination follow-up
 
-See the [7 December Sprint 2 evidence review](meetings/2026-12-07.md) for the independently observed checks, board snapshot and outstanding acceptance requirements. Decisions A–C are agreed; D is partially agreed. Full integration and collective acceptance are not claimed.
+See the [7 December Sprint 2 evidence review](meetings/2026-12-07.md) for the independently observed checks, board snapshot and outstanding acceptance requirements. Decisions A–C are agreed; D was partially agreed at that time and was agreed on 10 December (T-04). Full integration and collective acceptance are not claimed.
 
 ## Integration update — 9 December 2026
 
@@ -145,3 +155,17 @@ See the [7 December Sprint 2 evidence review](meetings/2026-12-07.md) for the in
 - T-28: install schema then cold-chain SQL before loading; generator remains pre-quarantine. Full explicit-activation ingestion 73.132 s, repeat 7.391 s; these separate single-run observations are not controlled comparisons. Default rebuild and fresh-clone verification remain Roberto's work. The canonical T-10/T-11 triggers stay in the schema pending clarification of the final placement convention. T-29/T-30, T-33 and T-34 decisions/evidence remain pending.
 
 See the [dated handover](meetings/2026-12-09.md) for issue links and ownership.
+
+## Engine decision: concurrency test (T-34, 10 December 2026)
+
+Roberto ran [concurrency/test_concurrency.py](../concurrency/test_concurrency.py): a sensor writer, a receiving writer, a picker (read stock, then pick, in one transaction) and the planner's first query, as four separate processes at the same time, for 10 s in each of five configurations, on the small and the full dataset ([receipts](../concurrency/evidence/), [explanation](../concurrency/README.md)).
+
+| Configuration (full dataset) | `database is locked` | Committed writes per second |
+|---|---|---|
+| Rollback journal, no `busy_timeout` (SQLite default) | 6,503 of 6,540 (99.4 %) | 2 |
+| Rollback journal, `busy_timeout` 5000 ms | 0 of 134 | 12 |
+| WAL, no `busy_timeout` | 11,285 of 15,980 (70.6 %) | 467 |
+| **WAL, `busy_timeout` 5000 ms, picker uses `BEGIN IMMEDIATE`** | **0 of 3,906** | **388** |
+| WAL, `busy_timeout` 5000 ms, picker uses plain `BEGIN` | 1,232 of 4,963 (24.8 %), all picker | 371 |
+
+**Decision: keep SQLite** with WAL, `busy_timeout` = 5000 ms and `BEGIN IMMEDIATE` for read-then-write transactions. All five configurations kept the data consistent (every committed row present, no negative stock, holds unchanged, `integrity_check` ok); the problem without these settings is refused writes, not corruption. The test runs one laptop and four processes with seeded data; it does not test recovery after a disk failure. T-30 (Anshpreet's atomic picking) and the loader should open their connections with the same settings.

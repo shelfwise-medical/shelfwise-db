@@ -17,7 +17,7 @@ uv run python ingest/check.py                # the evidence below (add --full fo
 
 **Build order (T-28).** `--rebuild` runs the files in `BUILD_FILES` before loading any row: `schema/schema.sql` (tables, indexes, the T-10 negative-stock and T-11 order-status triggers), then `integrity/cold-chain.sql` (excursion, hold audit, authorised close and held-pick triggers). Each trigger is defined in exactly one of these files. Because the triggers exist before the load, the sensor file opens the quarantine holds while it loads; the stock file loads first, so every hold sees its stock. At the end the script prints a `Cold chain:` line with the number of holds and hold audit rows.
 
-Options: `--raw <folder>` reads another folder, `--db <file>` writes another database file.
+Options: `--raw <folder>` reads another folder, `--db <file>` writes another database file, `--rejects <file>` writes the skipped rows somewhere else than `data/rejects.csv`.
 
 ## How it works
 
@@ -29,8 +29,10 @@ Options: `--raw <folder>` reads another folder, `--db <file>` writes another dat
 | Master data (names, expiry dates, order quantities): **`DO UPDATE ... WHERE` a value changed** | A corrected file updates the row; an unchanged file reports 0 updates |
 | `batch.status` and the order status columns are **set only on the first insert**, never overwritten by a re-load | They belong to the warehouse workflow and its triggers: a re-load must not undo a destruction or move an order back to `created`. Quarantine is a `quarantine_hold` row written by the excursion trigger (schema v2), not a raw file |
 | Parents before children, `PRAGMA foreign_keys = ON` | A movement for a batch that does not exist is refused |
-| **One transaction per file**; a bad row is **skipped and reported** with its file and line | One broken line does not stop the whole load (start of must-have 7, reliability) |
-| The CSV header must match the expected columns | A file in the wrong format stops the load with a clear message instead of loading wrong columns |
+| **Every file is read and checked before anything is written** (T-35): a missing file, an empty file, a wrong header or bytes that are not UTF-8 stop the run, and the database is not touched (with `--rebuild` it is not even deleted) | A load is never half done: a problem in the last file cannot leave the first nine loaded |
+| **One transaction per file**; a bad row (too few or too many fields, wrong type, unknown foreign key, failed CHECK) is **skipped and reported** with its file and line | One broken line does not stop the whole load (must-have 7, reliability) |
+| A **last line without a line break is cut off** and is skipped | The generator ends every line with a line break. A cut can leave a row that still looks valid (`RCV-000123` received as `RCV-000`), so the line break is the only safe sign that it arrived completely |
+| Every skipped row is written to **`data/rejects.csv`** (file, line, reason, row) | The rejects can be corrected and sent again; the next load stores them and absorbs everything else |
 
 The output table per run: rows **read** from the file, **inserted**, **updated**, **absorbed** (already there, unchanged) and **rejected**, plus the row count of the table afterwards.
 
@@ -69,8 +71,35 @@ These are the answer keys of the integrated build. Measurements taken before 10 
 
 Receipts: [seed42-small-2026-12-10-t28.txt](evidence/seed42-small-2026-12-10-t28.txt) and [seed42-full-2026-12-10-t28.txt](evidence/seed42-full-2026-12-10-t28.txt). The full check takes about 90 seconds.
 
+## Evidence (10 December 2026, T-35: reliability, small dataset)
+
+`uv run python ingest/test_reliability.py` damages copies of `data/raw/` in a temporary folder and loads them into temporary databases (the repository's files are not changed). **53 of 53 checks passed.**
+
+| Case | Damage | Result |
+|---|---|---|
+| A | `sensor_reading.csv` missing | Run stops, message names the file, database byte-for-byte unchanged (SHA-256), also with `--rebuild` |
+| B | Wrong header in `allocation.csv`, the **last** file loaded | Same: the nine good files before it are **not** loaded |
+| C | Bytes that are not UTF-8 in the middle of `order_line.csv` | Same |
+| D | Empty `customer.csv` | Same |
+| E | Six corrupt rows: too few fields, too many fields, `qty = twelve`, unknown batch, impossible timestamp, temperature `hot` | All six skipped with file, line and reason in the rejects file; every other row stored (content equal to the clean load) |
+| F | Last line cut off in the middle of its `source_ref` (`PCK-000571` received as `PCK-000`, still 6 fields) | Skipped as "cut-off last line"; neither `PCK-000` nor `PCK-000571` stored |
+| G | Recovery: the complete files are loaded into the same database | `PCK-000571` stored once, 0 rejected, content equal to the clean load |
+
+Receipt: [reliability-small-2026-12-10.txt](evidence/reliability-small-2026-12-10.txt). The T-28 regression (`ingest/check.py`, small) still passes.
+
+If `shelfwise.db` is open in another program (for example Datasette), Windows cannot delete it: `--rebuild` then stops with "Nothing was loaded: shelfwise.db is open in another program" instead of a traceback.
+
 ## Next (T-09 and Sprint 3)
 
 - **Schema v2 (Erick, T-05): done in T-09.** The cancellation columns of `customer_order` are in the raw file and in `TABLES`; `staff` row 0 comes from the schema, and `stock_movement.created_by` takes its default 0 (system/import). Evidence: [seed42-small-2026-12-03-v2.txt](evidence/seed42-small-2026-12-03-v2.txt) Â· [seed42-full-2026-12-03-v2.txt](evidence/seed42-full-2026-12-03-v2.txt).
 - **Triggers (T-10 to T-13): done in T-28.** All triggers are installed by `--rebuild` (see build order above). The movements file is in time order, so the negative-stock trigger sees every receipt before the picks of that batch.
-- **Sprint 3, reliability:** write the rejected rows to a file, and test a missing file and a cut-off last line.
+- **Sprint 3, reliability: done in T-35** (see evidence above).
+
+## Independent verification (10 December 2026)
+
+Leviscus independently reproduced the small and full integrated builds on a separate workstation. All seven cold-chain checks passed on each dataset, and the Datasette shortage list matched the seven expected small-dataset results.
+
+- [Independent T-28 verification record](evidence/T-28-independent-review-2026-12-10.md)
+- [Integrated Datasette screenshot](../interface/evidence/T-28-integrated-shortage-list-2026-12-10.png)
+
+The review records the remaining verification limitations and T-29 dependency.

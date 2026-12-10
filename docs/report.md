@@ -13,7 +13,23 @@ This report summarizes the repository evidence using the five headings required 
 
 **Owners: Roberto Navia Guillen (story and scope), Leviscus Njeru (contributions and coordination).**
 
-- [ ] **Roberto:** Summarize the fictional warehouse, the named personas, the cold-room incident, the planner's stock decision, the first query, data source, the delivered vertical slice and the cut list. Explain why the problem matters to the team. Link the agreed charter and requirements; distinguish implemented features from deferred work. Related review: [T-45 #78](https://github.com/shelfwise-medical/shelfwise-db/issues/78).
+### Story and scope (Roberto Navia Guillen, Product Owner)
+
+**ShelfWise Medical** is a fictional regional distribution warehouse in Bielefeld that supplies pharmacies, clinics and hospitals in Ostwestfalen-Lippe. About a third of its products are cold-chain goods (vaccines, insulin, biologics) that must stay between 2 °C and 8 °C. On a Saturday in March the compressor of cold room 2 fails: the temperature reaches 14.0 °C and stays out of range from 03:05 to 06:55. On Monday the old system still lists the insulin as available, it is shipped, and the quality manager has to recall the whole batch.
+
+The people in the story are played by team members, so each of us presents the part we own ([story](story.md), [PR #88](https://github.com/shelfwise-medical/shelfwise-db/pull/88)): **Leviscus**, the inventory planner and main person, decides what to reorder; **Roberto**, the quality manager, releases or destroys quarantined stock and runs recalls; **Erick**, the receiving clerk, books deliveries; **Anshpreet**, the warehouse picker, picks orders first expiring, first out.
+
+**The decision the data changes:** what to reorder, and what may be allocated, picked and shipped. The headline query asks: *"Which products have insufficient safe available stock to fulfil outstanding customer orders, and how much more is needed?"* Safe means released, not expired on the reference date and not in a room with an open quarantine hold, after allocated reservations are subtracted (decisions A to C in the [decision record](decision-record.md)).
+
+**Data source:** a seeded generator (seed 42) writes the warehouse's raw CSV files: deliveries, picks, sensor readings every 5 minutes, orders. A small dataset (1,002 movements) and a full one (117,993 movements) contain planted answers, so every result can be checked against a known key (section 3).
+
+**The delivered slice** runs end to end from a fresh clone with three commands ([README](../README.md#rebuild-everything)): generator, raw files, `ingest/ingest.py --rebuild` with every trigger installed before the load, `shelfwise.db`, the `shortage_list` query, Datasette. On the integrated build the sensor file opens 11 quarantine holds (96 on the full dataset), each with an audit row, and the shortage list shows the Monday insulin order short by 40 before it is shipped ([T-28 evidence](../ingest/README.md#evidence-10-december-2026-t-28-integrated-build-seed-42)).
+
+**Cut list** ([charter section 7](charter.md#7-cut-list-what-we-will-not-build)): no real sensor hardware, no user accounts or logins, one warehouse only, no purchasing, prices or invoices, no transport or returns, no custom web app (Datasette with canned queries instead; `app.py` cut in the Sprint 3 plan), no real customer or patient data, no regulatory forms, no second dataset. Proposed but not delivered unless evidence is added before the final edit: the nightly Parquet export and a tested backup and restore.
+
+**Why it matters to us:** the problem is invisible from outside (insulin stored at 14 °C looks the same), so only the data can protect the patient at the end of the chain. For Roberto: "we are building a scenario very close to reality, and I think it prepares me well for my future as an industrial engineer."
+
+**How the work was planned:** as Product Owner, Roberto reviewed every Sprint 2 package against its acceptance line on a fresh clone (T-25), carried unfinished work under its original ID, and set the Sprint 3 packages T-27 to T-49 with one owner, dependencies, an acceptance line and a date each ([backlog](backlog.md), [PR #59](https://github.com/shelfwise-medical/shelfwise-db/pull/59)). The review found that the negative-stock trigger existed in two versions and had no index to use (full generator about 7 minutes instead of under 40 seconds); both were fixed in T-27.
 - [ ] **Leviscus:** Summarize the eight members' actual contributions and ownership, including both pods, Product Owner and process keeper. Link the contribution record and evidence of implementation, testing, review, debugging and demonstration; do not treat an assignment alone as a completed contribution. Related final evidence register: [T-44 #77](https://github.com/shelfwise-medical/shelfwise-db/issues/77).
 
 **Starting evidence:** [Story](story.md), [Charter](charter.md), [Team and contribution record](team.md), [Sprint plan](sprint-plan.md), [Requirements](requirements.md), [Demo plan](demo-plan.md). The story is fictional and the data are seeded; do not present either as actual patient or warehouse data.
@@ -34,10 +50,34 @@ This report summarizes the repository evidence using the five headings required 
 
 **Owner: Roberto Navia Guillen.**
 
-- [ ] Describe seed 42, small/full datasets, raw CSV sources and reproducibility. State actual row counts, fingerprints or equivalent evidence.
-- [ ] Explain the fixed schema/trigger installation and load order, bound parameters, natural-key UPSERT/conflict behavior and transaction boundaries. Show a fresh build and a second load with unchanged content, zero rejects and zero foreign-key violations on valid data.
-- [ ] Link the final `ingest/check.py` and receipts, including cold-chain hold counts, audit counts and the insulin answer key. State rebuild commands as actually verified. Distinguish the pre-quarantine generator from the integrated ingestion result.
-- [ ] Summarize reliability behavior and refer to the failure-injection evidence in section 5.
+**Raw files and reproducibility.** The generator ([generator/generate.py](../generator/generate.py), seed 42) plays the outside world: it writes one CSV file per table into `data/raw/`, including deliveries and sensor readings that are deliberately sent twice. Running it twice gives byte-identical files (SHA-256 of every file and one fingerprint of all files; small `e2c3aa52387dfd10...`, full `920f534c4a1f8393...`).
+
+| Dataset | Movements read / stored | Sensor readings read / stored | Re-sent rows absorbed |
+|---|---|---|---|
+| Small | 1,003 / 1,002 | 289 / 288 | 1 + 1 |
+| Full | 118,008 / 117,993 | 64,548 / 64,227 | 15 + 321 |
+
+**Build and load order.** `ingest/ingest.py --rebuild` builds a new database from `schema/schema.sql` (tables, `STRICT`, keys, `CHECK`s, indexes, the negative-stock and order-status triggers) and then `integrity/cold-chain.sql` (excursion, hold audit, authorised close and held-pick triggers), before any row is loaded. Each trigger is defined in exactly one file. Files load parents before children with `PRAGMA foreign_keys = ON`; the stock file loads before the sensor file, so the excursion trigger sees the stock of every room when it opens a hold.
+
+**Bound parameters and idempotence.** Every value reaches SQLite as a named bound parameter, never pasted into SQL text. Every `INSERT` is an `UPSERT` on the natural key: movements and readings are facts (`ON CONFLICT DO NOTHING`, keys `source_ref` and `(location_id, ts)`), master data is updated only when a value really changed (`DO UPDATE ... WHERE (row) IS NOT (excluded)`), and workflow state (`batch.status`, order status and cancellation) is set only on the first insert, so a re-load can never undo a destruction or move an order back. Each file is one transaction.
+
+**Verified result** ([ingest/check.py](../ingest/check.py), receipts [small](../ingest/evidence/seed42-small-2026-12-10-t28.txt) and [full](../ingest/evidence/seed42-full-2026-12-10-t28.txt), 10 December; the README's three commands were also run on a fresh clone with the small dataset):
+
+| Check | Small | Full |
+|---|---|---|
+| Rejected rows, first / second load | 0 / 0 | 0 / 0 |
+| Second load: inserted / updated | 0 / 0, every row absorbed | 0 / 0 |
+| Foreign key problems | 0 | 0 |
+| Source tables equal to the generator's own database (`EXCEPT` both ways) | equal | equal |
+| Open quarantine holds, each with exactly one opening audit row; unchanged by the second load | 11 | 96 |
+| First query: insulin (product 1) short by | 40 | 40 |
+| `PRAGMA integrity_check` | ok | ok |
+
+The generator's own database is the **pre-quarantine** baseline (no cold-chain triggers): there the first query gives the planted keys `(2, 32), (7, 50), (8, 20)` on the small dataset. The **integrated** build applies the holds, so held stock no longer counts: `(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)` on the small dataset. Leviscus reproduced both datasets independently in their own checkout ([verification record](../ingest/evidence/T-28-independent-review-2026-12-10.md)).
+
+**Reliability** (T-35, details in section 5): every raw file is read and checked before anything is written, so a damaged delivery is reported and the database is never half loaded.
+
+**Limitations:** the raw files are seeded, not a real feed; the cut-off-line rule relies on the generator ending every line with a line break; the final fresh-clone verification of the frozen `main` is T-47 (Tue 15 Dec).
 
 **Work packages:** [T-28 #61](https://github.com/shelfwise-medical/shelfwise-db/issues/61), [T-35 #68](https://github.com/shelfwise-medical/shelfwise-db/issues/68), [T-47 #80](https://github.com/shelfwise-medical/shelfwise-db/issues/80).
 
@@ -63,7 +103,29 @@ This report summarizes the repository evidence using the five headings required 
 - [ ] **Chengpu:** Explain the product-specific 30-minute excursion rule, room-level hold, quality closure, release/destruction audit and incident/recall queries. Link the agreed Decision D and integrated small/full evidence; distinguish role-field checks from authenticated identity and record any remaining audit limitation. Link [T-04/T-12/T-13 carry-over #31](https://github.com/shelfwise-medical/shelfwise-db/issues/31) and [T-38 #71](https://github.com/shelfwise-medical/shelfwise-db/issues/71). Starting evidence: [Cold-chain rules](../integrity/cold-chain-rules.md), [SQL](../integrity/cold-chain.sql), [Integration notes](../integrity/cold-chain-integration.md), [63-check receipt](../integrity/tests-cold-chain-integrated.out), [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16).
 - [ ] **Smit:** Describe bound parameters at the external input boundary and show the injection self-test: vulnerable string-built query versus safe bound query in a disposable test. Link [T-32 #65](https://github.com/shelfwise-medical/shelfwise-db/issues/65), the script and committed output; check the final named queries and interface inputs. Do not claim security of untested inputs.
 - [ ] **Chanbopha:** Compare calculated versus stored stock under the final rules. Establish identical answers before comparing read time, write cost and storage; report measured values and recommendation. Link [T-33 #66](https://github.com/shelfwise-medical/shelfwise-db/issues/66), [preliminary report](benchmarks/Plan%26Report/benchmark_report.md) and final benchmark evidence separately.
-- [ ] **Roberto:** Report concurrent sensor, picker and receiving writers with/without WAL and `busy_timeout`, lock counts and measured engine recommendation. Report missing-file, corrupt-row and truncated-last-line handling with rejects evidence and transaction consistency. Link [T-34 #67](https://github.com/shelfwise-medical/shelfwise-db/issues/67), [T-35 #68](https://github.com/shelfwise-medical/shelfwise-db/issues/68), [decision record](decision-record.md) and final test receipts.
+### Concurrency and reliability (Roberto Navia Guillen)
+
+**Concurrency** ([T-34 #67](https://github.com/shelfwise-medical/shelfwise-db/issues/67), [test and explanation](../concurrency/README.md), receipts [small](../concurrency/evidence/concurrency-small-2026-12-10.txt) and [full](../concurrency/evidence/concurrency-full-2026-12-10.txt)). Four separate processes worked on one database file at the same time for 10 s per configuration: a sensor writer, a receiving writer, a picker that reads the stock and then picks in one transaction, and the planner running the first query. All triggers were installed.
+
+| Full dataset | `database is locked` | Committed writes/s |
+|---|---|---|
+| Rollback journal (default), no `busy_timeout` | 99.4 % of attempts | 2 |
+| Rollback journal, `busy_timeout` 5000 ms | 0 | 12 |
+| WAL, no `busy_timeout` | 70.6 % | 467 |
+| **WAL, `busy_timeout` 5000 ms, `BEGIN IMMEDIATE`** | **0 of 3,906** | **388** |
+| WAL, `busy_timeout` 5000 ms, plain `BEGIN` for the picker | 24.8 % (all picker) | 371 |
+
+Three findings. Without `busy_timeout` a busy writer gives up at once, so most writes are refused. With the rollback journal the planner's half-second query blocks every writer; WAL lets reads and writes run side by side. A transaction that reads and then writes must start with `BEGIN IMMEDIATE`: with plain `BEGIN` SQLite cannot upgrade it to a writer after another write, and `busy_timeout` does not help. No configuration lost or corrupted data: every committed row was present, no stock was negative, the 96 holds were unchanged and `integrity_check` was ok. The small dataset gave the same pattern.
+
+**Engine decision** ([decision record](decision-record.md#engine-decision-concurrency-test-t-34-10-december-2026)): keep SQLite, with WAL, `busy_timeout` = 5000 ms and `BEGIN IMMEDIATE`. The recommended setting committed about 100 times the busiest minute of the full dataset (233 movements) with zero errors. PostgreSQL would be needed only for several warehouses or writers on other machines, which the charter excludes. **Limits:** one laptop, four processes, seeded data, timings vary between runs; backup and recovery after a disk failure were not tested.
+
+**Reliability** ([T-35 #68](https://github.com/shelfwise-medical/shelfwise-db/issues/68), [PR #94](https://github.com/shelfwise-medical/shelfwise-db/pull/94), [evidence table](../ingest/README.md#evidence-10-december-2026-t-35-reliability-small-dataset), [receipt](../ingest/evidence/reliability-small-2026-12-10.txt)). The loader now reads and checks every raw file before it writes anything. `ingest/test_reliability.py` damages copies of the raw files and passes 53 of 53 checks:
+
+- **Missing file, empty file, wrong header, damaged bytes:** the run stops with "Nothing was loaded", and the database is byte-for-byte unchanged (SHA-256), also with `--rebuild`. Before T-35, a wrong header in the last file stopped the run after the first nine files were already committed.
+- **Corrupt rows** (too few or too many fields, text in a number, unknown batch, impossible timestamp): each one is skipped and written to `data/rejects.csv` with file, line and reason; every other row is stored, so the content equals the clean load.
+- **Cut-off last line:** a cut can leave a row that still looks valid (`PCK-000571` received as `PCK-000`). The loader rejects a last line without a line break. When the complete file arrives, the row is stored once, with 0 rejects.
+
+Each file is one transaction, and the preflight check runs before the first one, so a load is never half done. **Limit:** a damaged row in the middle of a file is detected only if it breaks a type, key or `CHECK` rule; a wrong but valid-looking value (for example 12 instead of 21) cannot be detected by the database.
 
 **Shared evidence and final evaluation:** Link the [AI verification log](ai-log.md), [Requirements](requirements.md), [Demo plan](demo-plan.md) and [T-47 frozen-main verification #80](https://github.com/shelfwise-medical/shelfwise-db/issues/80) when available. Ian supplies the final interface/demo and rehearsal evidence ([T-41 #74](https://github.com/shelfwise-medical/shelfwise-db/issues/74), [T-43 #76](https://github.com/shelfwise-medical/shelfwise-db/issues/76), [T-46 #79](https://github.com/shelfwise-medical/shelfwise-db/issues/79)); Leviscus integrates the summary during the final edit. Each member writes their own authentic AI-log and portfolio reflection contribution; link the actual reflection file under [T-49 #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82).
 

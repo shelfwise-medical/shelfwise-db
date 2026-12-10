@@ -1,0 +1,137 @@
+Constraint tests: 66 (SQLite 3.53.1)
+
+PASS  01  staff accepts a valid person
+      accepted
+PASS  02  staff.name is required
+      error: NOT NULL constraint failed: staff.name
+PASS  03  staff.name is unique (one name, one row)
+      error: UNIQUE constraint failed: staff.name
+PASS  04  staff.role only allows the fixed roles
+      error: CHECK constraint failed: role IN ('planner', 'quality', 'receiving', 'picker', 'system')
+PASS  05  product.name is unique
+      error: UNIQUE constraint failed: product.name
+PASS  06  product.cold_chain is 0 or 1
+      error: CHECK constraint failed: cold_chain IN (0, 1)
+PASS  07  a cold-chain product needs both temperature limits
+      error: CHECK constraint failed: cold_chain = 0 OR (min_temp_c IS NOT NULL AND max_temp_c IS NOT NULL)
+PASS  08  min_temp_c must be below max_temp_c
+      error: CHECK constraint failed: min_temp_c IS NULL OR max_temp_c IS NULL OR min_temp_c < max_temp_c
+PASS  09  STRICT rejects text in a REAL column
+      error: cannot store TEXT value in REAL column product.min_temp_c
+PASS  10  supplier.name is unique
+      error: UNIQUE constraint failed: supplier.name
+PASS  11  location.is_cold_room is 0 or 1
+      error: CHECK constraint failed: is_cold_room IN (0, 1)
+PASS  12  location.name is unique
+      error: UNIQUE constraint failed: location.name
+PASS  13  customer.name is unique
+      error: UNIQUE constraint failed: customer.name
+PASS  14  batch accepts a valid ISO date
+      accepted
+PASS  15  batch.expiry_date rejects text that is not a date
+      error: CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS  16  batch.expiry_date rejects the German format
+      error: CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS  17  batch.expiry_date rejects a day that does not exist
+      error: CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS  18  batch.status no longer allows 'quarantined' (decision C)
+      error: CHECK constraint failed: status IN ('released', 'destroyed')
+PASS  19  one lot number per product
+      error: UNIQUE constraint failed: batch.product_id, batch.lot_no
+PASS  20  batch.product_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  21  batch.supplier_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  22  stock_movement.qty cannot be 0
+      error: CHECK constraint failed: qty <> 0
+PASS  23  stock_movement.kind only allows the known kinds
+      error: CHECK constraint failed: kind IN ('receipt', 'pick', 'transfer', 'adjustment', 'destruction')
+PASS  24  stock_movement.ts rejects a space instead of T
+      error: CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS  25  a re-sent delivery (same source_ref) is rejected by a plain INSERT
+      error: UNIQUE constraint failed: stock_movement.source_ref
+PASS  26  stock_movement.created_by must be a known person
+      error: FOREIGN KEY constraint failed
+PASS  27  stock_movement.batch_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  28  stock_movement.location_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  29  sensor_reading.ts rejects text that is not a time
+      error: CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS  30  one reading per room and time
+      error: UNIQUE constraint failed: sensor_reading.location_id, sensor_reading.ts
+PASS  31  sensor_reading.location_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  32  a closed hold with all closing data is accepted
+      accepted
+PASS  33  quarantine_hold.from_ts rejects text that is not a time
+      error: CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS  34  quarantine_hold.to_ts rejects 'zzz' (it would pass the to_ts > from_ts check)
+      error: CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS  35  a hold cannot end before it starts
+      error: CHECK constraint failed: to_ts IS NULL OR to_ts > from_ts
+PASS  36  a closed hold needs who closed it (all or nothing)
+      error: CHECK constraint failed: (to_ts IS NULL AND closed_by IS NULL AND outcome IS NULL)
+        OR (to_ts IS NOT NULL AND closed_by IS NOT NULL AND outcome IS NOT NULL)
+PASS  37  quarantine_hold.outcome only allows released or destroyed
+      error: CHECK constraint failed: outcome IN ('released', 'destroyed')
+PASS  38  only one OPEN hold per batch and room
+      error: UNIQUE constraint failed: quarantine_hold.batch_id, quarantine_hold.location_id
+PASS  39  quarantine_hold.batch_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  40  quarantine_hold.closed_by must be a known person
+      error: FOREIGN KEY constraint failed
+PASS  41  quarantine_hold.location_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  42  quarantine_hold.opened_by must be a known person
+      error: FOREIGN KEY constraint failed
+PASS  43  a cancelled order with date, person and reason is accepted
+      accepted
+PASS  44  customer_order.status only allows the lifecycle states
+      error: CHECK constraint failed: status IN ('created', 'allocated', 'picked', 'packed', 'shipped', 'cancelled')
+PASS  45  customer_order.created_at rejects text that is not a time
+      error: CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS  46  customer_order.cancelled_at rejects text that is not a time
+      error: CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS  47  a cancelled order must have a cancellation date (tightened in T-06)
+      error: CHECK constraint failed: status <> 'cancelled' OR cancelled_at IS NOT NULL
+PASS  48  only a cancelled order can have a cancellation date
+      error: CHECK constraint failed: cancelled_at IS NULL OR status = 'cancelled'
+PASS  49  who/why only together with a cancellation date
+      error: CHECK constraint failed: cancelled_at IS NOT NULL OR (cancelled_by IS NULL AND cancel_reason IS NULL)
+PASS  50  an ordinary order keeps its optional dates empty (NULL is still valid)
+      accepted
+PASS  51  customer_order.status_changed_at rejects text that is not a time
+      error: CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS  52  customer_order.customer_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  53  customer_order.cancelled_by must be a known person
+      error: FOREIGN KEY constraint failed
+PASS  54  order_line.qty must be positive
+      error: CHECK constraint failed: qty > 0
+PASS  55  one line per product in an order
+      error: UNIQUE constraint failed: order_line.order_id, order_line.product_id
+PASS  56  an allocation must belong to an existing order line
+      error: FOREIGN KEY constraint failed
+PASS  57  allocation.qty must be positive
+      error: CHECK constraint failed: qty > 0
+PASS  58  each allowed status step is listed once
+      error: UNIQUE constraint failed: order_status_transition.from_status, order_status_transition.to_status
+PASS  59  order_line.order_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  60  allocation.batch_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  61  order_line.product_id must exist
+      error: FOREIGN KEY constraint failed
+PASS  62  the same batch is allocated only once to the same order line (composite primary key)
+      error: UNIQUE constraint failed: allocation.order_id, allocation.product_id, allocation.batch_id
+PASS  63  audit_log accepts a hold opened by the system
+      accepted
+PASS  64  audit_log.table_name only allows the audited tables
+      error: CHECK constraint failed: table_name IN ('batch', 'quarantine_hold', 'customer_order')
+PASS  65  audit_log.change_ts rejects text that is not a time
+      error: CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS  66  audit_log.actor_id must be a known person
+      error: FOREIGN KEY constraint failed
+
+Result: 66 of 66 as expected
