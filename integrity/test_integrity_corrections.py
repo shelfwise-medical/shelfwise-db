@@ -65,7 +65,8 @@ cases = [
  ('customer_order.status_changed_at', True, GOOD_TS, BAD_TIMES,
   "INSERT INTO customer_order(order_id,customer_id,created_at,status_changed_at) VALUES(1,1,'2024-02-28T00:00:00',?)", lambda x: (x,)),
  ('customer_order.cancelled_at', True, GOOD_TS, BAD_TIMES,
-  "INSERT INTO customer_order(order_id,customer_id,status,created_at,cancelled_at) VALUES(1,1,'cancelled','2024-02-28T00:00:00',?)", lambda x: (x,)),
+  # T-06: a cancelled order must have cancelled_at, so the NULL case uses a 'created' order
+  "INSERT INTO customer_order(order_id,customer_id,status,created_at,cancelled_at) VALUES(1,1,?,'2024-02-28T00:00:00',?)", lambda x: ('created' if x is None else 'cancelled', x)),
  ('audit_log.change_ts', False, GOOD_TS, BAD_TIMES,
   "INSERT INTO audit_log(table_name,record_id,new_value,actor_id,change_ts) VALUES('batch',1,'released',0,?)", lambda x: (x,)),
 ]
