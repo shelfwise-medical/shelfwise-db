@@ -166,8 +166,23 @@ with tempfile.TemporaryDirectory() as tmp:
     print("\nF. Cut-off last line: the end of stock_movement.csv is lost in the middle of the source_ref")
     raw = copy_raw(tmp, "cutoff")
     moves = rows(raw / "stock_movement.csv")
-    while moves[-1][-1] in {r[-1] for r in moves[1:-1]}:     # the generator ends with a planted re-sent
-        moves.pop()                                          # delivery; cut a row that arrives only once
+    # The generator data is pre-quarantine: it has picks from rooms that the sensor file later
+    # puts under a hold (full dataset: OPK-02976-1037-07, hold on batch 1037 room 7 from 14 Mar).
+    # A clean load accepts them because movements load before readings, but a pick re-sent after
+    # the hold exists is refused by trg_no_held_pick, as it should be. So G could never recover
+    # such a row. The cut row is the last pick that arrives only once and is not from a room
+    # held in the baseline; it is moved to the end of the file. Moving a pick later can never
+    # make stock negative, and the content comparison does not depend on row order. With the
+    # small dataset this is the row that was last anyway (PCK-000571).
+    con = sqlite3.connect(base)
+    held = set(con.execute("SELECT batch_id, location_id FROM quarantine_hold WHERE to_ts IS NULL"))
+    con.close()
+    refs = {}
+    for r in moves[1:]:
+        refs[r[-1]] = refs.get(r[-1], 0) + 1
+    cut_at = max(i for i, r in enumerate(moves) if i > 0 and r[3] == "pick" and refs[r[-1]] == 1
+                 and (int(r[0]), int(r[1])) not in held)
+    moves.append(moves.pop(cut_at))
     write_rows(raw / "stock_movement.csv", moves)
     blob = (raw / "stock_movement.csv").read_bytes()
     cut_blob = blob[:-4]                                     # drops the line break and 3 characters

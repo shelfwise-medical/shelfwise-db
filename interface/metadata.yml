@@ -216,10 +216,13 @@ databases:
           ),
           outstanding_demand AS (
               SELECT ol.product_id,
-                     COALESCE(SUM(ol.qty), 0) AS outstanding_demand_qty
+                     COALESCE(SUM(ol.qty - COALESCE((SELECT SUM(a.qty) FROM allocation AS a
+                                                     WHERE a.order_id = ol.order_id
+                                                       AND a.product_id = ol.product_id
+                                                       AND co.status = 'allocated'), 0)), 0) AS outstanding_demand_qty
               FROM order_line AS ol
               JOIN customer_order AS co ON co.order_id = ol.order_id
-              WHERE co.status = 'created'
+              WHERE co.status IN ('created', 'allocated')
               GROUP BY ol.product_id
           ),
           product_stock_summary AS (
