@@ -77,15 +77,20 @@ active_allocations AS (
     GROUP BY a.product_id
 ),
 
--- 3. Unallocated demand from open orders still in 'created' status.
+-- 3. Unallocated demand: every line of an order still in 'created' status, plus (T-29) the
+--    part of a line of an 'allocated' order that has no allocation (100 ordered, 60
+--    allocated -> 40 still outstanding). Same rule as fefo_pick_list and the picking trigger.
 outstanding_demand AS (
     SELECT
         ol.product_id,
-        COALESCE(SUM(ol.qty), 0) AS outstanding_demand_qty
+        COALESCE(SUM(ol.qty - COALESCE((SELECT SUM(a.qty) FROM allocation AS a
+                                        WHERE a.order_id = ol.order_id
+                                          AND a.product_id = ol.product_id
+                                          AND co.status = 'allocated'), 0)), 0) AS outstanding_demand_qty
     FROM order_line AS ol
     JOIN customer_order AS co
         ON co.order_id = ol.order_id
-    WHERE co.status = 'created'
+    WHERE co.status IN ('created', 'allocated')
     GROUP BY ol.product_id
 ),
 
