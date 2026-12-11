@@ -9,100 +9,223 @@ databases:
     description: Medical inventory, cold-chain and order-fulfilment database
     description_html: >-
       <section class="shelfwise-dashboard" aria-labelledby="shelfwise-dashboard-title">
-        <div class="sw-dashboard-header">
-          <div>
-            <p class="sw-eyebrow">Inventory risk overview</p>
-            <h2 id="shelfwise-dashboard-title">Safe stock and fulfilment risk</h2>
-            <p>Shortages are calculated from eligible stock after expiry, allocations and active room-level holds are considered.</p>
+        <header class="sw-dashboard-header">
+          <div class="sw-heading-copy">
+            <p class="sw-eyebrow">ShelfWise Medical · Inventory intelligence</p>
+            <h2 id="shelfwise-dashboard-title">Inventory overview</h2>
+            <p>Review refrigerator excursions and affected batches, then monitor stock availability and fulfilment demand.</p>
           </div>
-          <div class="sw-controls">
-            <label for="sw-as-of-date">Reference date</label>
-            <input id="sw-as-of-date" type="date" value="2026-03-16">
-            <button id="sw-refresh" type="button">Refresh</button>
+          <div class="sw-controls" aria-label="Dashboard controls">
+            <label class="sw-field" for="sw-as-of-date">
+              <span>Shortage reference date</span>
+              <input id="sw-as-of-date" type="date" value="2026-03-16">
+            </label>
+            <button id="sw-refresh" type="button">Refresh shortages</button>
             <a id="sw-export" class="sw-export" download="shelfwise-shortages.csv" href="/shelfwise/shortage_list.csv?as_of_date=2026-03-16">Export CSV</a>
           </div>
-        </div>
-        <p id="sw-status" class="sw-status" role="status" aria-live="polite">Loading shortage data...</p>
-        <p id="sw-error" class="sw-error" role="alert" hidden></p>
+        </header>
 
-        <section class="sw-metrics" aria-label="Shortage summary">
-          <article class="sw-metric" id="sw-metric-count">
-            <p class="sw-metric-label">Products in shortage</p>
-            <p class="sw-metric-value" id="sw-shortage-count">-</p>
-            <p class="sw-metric-note">Products with unmet created-order demand</p>
-          </article>
-          <article class="sw-metric" id="sw-metric-deficit">
-            <p class="sw-metric-label">Total deficit units</p>
-            <p class="sw-metric-value" id="sw-deficit-total">-</p>
-            <p class="sw-metric-note">Units needed to cover current shortages</p>
-          </article>
-          <article class="sw-metric" id="sw-metric-cold-chain">
-            <p class="sw-metric-label">Cold-chain critical shortages</p>
-            <p class="sw-metric-value" id="sw-cold-chain-count">-</p>
-            <p class="sw-metric-note">Short products requiring temperature control</p>
-          </article>
-        </section>
+        <nav class="sw-nav" aria-label="Inventory sections">
+          <a class="sw-nav-link sw-nav-active" href="/shelfwise">Overview</a>
+          <a class="sw-nav-link" href="/shelfwise/product">Products</a>
+          <a class="sw-nav-link" href="/shelfwise/batch">Batches</a>
+          <a class="sw-nav-link" href="/shelfwise/location">Locations</a>
+          <a class="sw-nav-link" href="/shelfwise/customer_order">Orders</a>
+          <a class="sw-nav-link" href="/shelfwise/supplier">Suppliers</a>
+          <a class="sw-nav-link" href="/shelfwise/audit_log">Audit log</a>
+        </nav>
 
-        <section class="sw-charts" aria-label="Shortage charts">
-          <article class="sw-panel">
-            <div class="sw-panel-heading">
-              <div>
-                <p class="sw-eyebrow">Prioritize</p>
-                <h3>Top shortages</h3>
-              </div>
-              <span class="sw-chart-caption">Deficit units</span>
-            </div>
-            <div class="sw-legend" aria-label="Product type legend">
-              <span><i class="sw-legend-dot sw-cold"></i>Cold-chain</span>
-              <span><i class="sw-legend-dot sw-ambient"></i>Ambient</span>
-            </div>
-            <div id="sw-shortage-chart" class="sw-bar-chart"></div>
-          </article>
-
-          <article class="sw-panel">
-            <div class="sw-panel-heading">
-              <div>
-                <p class="sw-eyebrow">Understand coverage</p>
-                <h3>Supply vs. demand coverage</h3>
-              </div>
-              <span class="sw-chart-caption">Units per product</span>
-            </div>
-            <div class="sw-legend" aria-label="Supply and deficit legend">
-              <span><i class="sw-legend-dot sw-safe"></i>Safe available</span>
-              <span><i class="sw-legend-dot sw-deficit"></i>Shortage</span>
-            </div>
-            <div id="sw-supply-chart" class="sw-stack-chart"></div>
-            <p class="sw-chart-note">Safe available plus shortage equals outstanding demand. Negative safe availability is shown as zero in the bar; the action table retains the actual value.</p>
-          </article>
-        </section>
-
-        <section class="sw-panel sw-action-panel" aria-labelledby="sw-action-title">
-          <div class="sw-panel-heading">
+        <section aria-labelledby="sw-cold-chain-title">
+          <div class="sw-section-intro">
             <div>
-              <p class="sw-eyebrow">Act</p>
-              <h3 id="sw-action-title">Shortage action list</h3>
+              <p class="sw-eyebrow">Cold-chain incident workflow</p>
+              <h3 id="sw-cold-chain-title">Refrigerator excursion and affected stock</h3>
+              <p>Compare sensor readings with a selected product's temperature limits and trace batches held in the room. A single out-of-range reading is not itself a confirmed excursion.</p>
             </div>
-            <span class="sw-chart-caption">Sorted by largest deficit</span>
           </div>
-          <div class="sw-table-scroll">
-            <table class="sw-action-table">
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col" class="sw-number">Eligible stock</th>
-                  <th scope="col" class="sw-number">Allocated</th>
-                  <th scope="col" class="sw-number">Safe available</th>
-                  <th scope="col" class="sw-number">Demand</th>
-                  <th scope="col" class="sw-number">Shortage</th>
-                </tr>
-              </thead>
-              <tbody id="sw-action-rows"></tbody>
-            </table>
+          <div class="sw-controls sw-incident-controls" aria-label="Cold-chain incident filters">
+            <label class="sw-field" for="sw-room-select">
+              <span>Cold room</span>
+              <select id="sw-room-select"></select>
+            </label>
+            <label class="sw-field" for="sw-product-select">
+              <span>Product temperature band</span>
+              <select id="sw-product-select"></select>
+            </label>
+            <label class="sw-field" for="sw-from-ts">
+              <span>From</span>
+              <input id="sw-from-ts" type="datetime-local" step="60" value="2026-03-14T03:00">
+            </label>
+            <label class="sw-field" for="sw-to-ts">
+              <span>To</span>
+              <input id="sw-to-ts" type="datetime-local" step="60" value="2026-03-14T07:00">
+            </label>
+            <button id="sw-incident-refresh" type="button">Refresh incident</button>
           </div>
-          <p class="sw-table-note">Select a product to inspect its catalogue record. Use Export CSV to download this result set.</p>
+          <p id="sw-incident-status" class="sw-status" role="status" aria-live="polite">Loading cold-room data...</p>
+          <p id="sw-incident-error" class="sw-error" role="alert" hidden></p>
+
+          <section class="sw-metrics" aria-label="Cold-chain incident summary">
+            <article class="sw-metric sw-metric-cold" id="sw-metric-out-of-range">
+              <p class="sw-metric-label">Out-of-range readings</p>
+              <p class="sw-metric-value" id="sw-out-of-range-count">-</p>
+              <p class="sw-metric-note">For the selected product and time window</p>
+            </article>
+            <article class="sw-metric" id="sw-metric-peak">
+              <p class="sw-metric-label">Peak temperature</p>
+              <p class="sw-metric-value" id="sw-peak-temperature">-</p>
+              <p class="sw-metric-note" id="sw-temperature-band">Selected product limits</p>
+            </article>
+            <article class="sw-metric sw-metric-warning" id="sw-metric-holds">
+              <p class="sw-metric-label">Affected batch holds</p>
+              <p class="sw-metric-value" id="sw-hold-count">-</p>
+              <p class="sw-metric-note">Holds overlapping this time window</p>
+            </article>
+            <article class="sw-metric sw-metric-critical" id="sw-metric-blocked">
+              <p class="sw-metric-label">Units in open holds</p>
+              <p class="sw-metric-value" id="sw-blocked-units">-</p>
+              <p class="sw-metric-note">Current stock blocked in this room</p>
+            </article>
+          </section>
+
+          <section class="sw-charts" aria-label="Cold-chain readings and affected batches">
+            <article class="sw-panel">
+              <div class="sw-panel-heading">
+                <div>
+                  <p class="sw-eyebrow">Sensor evidence</p>
+                  <h3>Temperature timeline</h3>
+                </div>
+                <span class="sw-chart-caption">°C by sample time</span>
+              </div>
+              <div class="sw-legend" aria-label="Temperature reading legend">
+                <span><i class="sw-legend-dot sw-safe"></i>Within limits</span>
+                <span><i class="sw-legend-dot sw-deficit"></i>Outside limits</span>
+              </div>
+              <div id="sw-sensor-timeline" class="sw-sensor-timeline" role="list"></div>
+              <p class="sw-chart-note">Limits are product-specific. Confirmed holds follow the database rule requiring seven consecutive five-minute out-of-range samples.</p>
+            </article>
+
+            <article class="sw-panel">
+              <div class="sw-panel-heading">
+                <div>
+                  <p class="sw-eyebrow">Trace and contain</p>
+                  <h3>Affected batches</h3>
+                </div>
+                <span class="sw-chart-caption">Room-level hold records</span>
+              </div>
+              <div class="sw-table-scroll">
+                <table class="sw-action-table sw-affected-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Product / lot</th>
+                      <th scope="col">Hold began</th>
+                      <th scope="col">Status / reason</th>
+                      <th scope="col" class="sw-number">Current units</th>
+                      <th scope="col">Expiry</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sw-affected-rows"></tbody>
+                </table>
+              </div>
+              <p class="sw-table-note">Open holds block stock at this location; historical closed holds remain visible for traceability.</p>
+            </article>
+          </section>
         </section>
 
-        <p class="sw-model-note"><strong>How to read the model:</strong> receipts and transfers form the stock-movement history; sensor readings and open room-level holds describe cold-chain risk; expiry, batch status and active holds determine eligible stock; allocations reserve stock for orders.</p>
+        <section aria-labelledby="sw-shortage-title">
+          <div class="sw-section-intro">
+            <div>
+              <p class="sw-eyebrow">Live operational view</p>
+              <h3 id="sw-shortage-title">Safe stock and fulfilment risk</h3>
+              <p>Shortages account for expiry, allocations and active room-level holds at the selected reference date.</p>
+            </div>
+          </div>
+          <p id="sw-status" class="sw-status" role="status" aria-live="polite">Loading shortage data...</p>
+          <p id="sw-error" class="sw-error" role="alert" hidden></p>
+
+          <section class="sw-metrics" aria-label="Shortage summary">
+            <article class="sw-metric sw-metric-critical" id="sw-metric-count">
+              <p class="sw-metric-label">Products in shortage</p>
+              <p class="sw-metric-value" id="sw-shortage-count">-</p>
+              <p class="sw-metric-note">Products with unmet created-order demand</p>
+            </article>
+            <article class="sw-metric sw-metric-warning" id="sw-metric-deficit">
+              <p class="sw-metric-label">Total deficit units</p>
+              <p class="sw-metric-value" id="sw-deficit-total">-</p>
+              <p class="sw-metric-note">Units needed to cover current shortages</p>
+            </article>
+            <article class="sw-metric sw-metric-cold" id="sw-metric-cold-chain">
+              <p class="sw-metric-label">Cold-chain critical shortages</p>
+              <p class="sw-metric-value" id="sw-cold-chain-count">-</p>
+              <p class="sw-metric-note">Short products requiring temperature control</p>
+            </article>
+          </section>
+
+          <section class="sw-charts" aria-label="Shortage analysis charts">
+            <article class="sw-panel">
+              <div class="sw-panel-heading">
+                <div>
+                  <p class="sw-eyebrow">Prioritise</p>
+                  <h3>Largest product shortages</h3>
+                </div>
+                <span class="sw-chart-caption">Deficit units</span>
+              </div>
+              <div class="sw-legend" aria-label="Product type legend">
+                <span><i class="sw-legend-dot sw-cold"></i>Cold-chain</span>
+                <span><i class="sw-legend-dot sw-ambient"></i>Ambient</span>
+              </div>
+              <div id="sw-shortage-chart" class="sw-bar-chart"></div>
+            </article>
+
+            <article class="sw-panel">
+              <div class="sw-panel-heading">
+                <div>
+                  <p class="sw-eyebrow">Understand coverage</p>
+                  <h3>Available stock vs. demand</h3>
+                </div>
+                <span class="sw-chart-caption">Units per product</span>
+              </div>
+              <div class="sw-legend" aria-label="Supply and deficit legend">
+                <span><i class="sw-legend-dot sw-safe"></i>Safe available</span>
+                <span><i class="sw-legend-dot sw-deficit"></i>Shortage</span>
+              </div>
+              <div id="sw-supply-chart" class="sw-stack-chart"></div>
+              <p class="sw-chart-note">Safe available plus shortage equals outstanding demand. Negative safe availability is shown as zero in the bar; the action table retains the actual value.</p>
+            </article>
+          </section>
+
+          <section class="sw-panel sw-action-panel" aria-labelledby="sw-action-title">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Recommended action</p>
+                <h3 id="sw-action-title">Shortage action list</h3>
+                <p class="sw-panel-subtitle">Products requiring replenishment or further review.</p>
+              </div>
+              <span class="sw-chart-caption">Largest deficit first</span>
+            </div>
+            <div class="sw-table-scroll">
+              <table class="sw-action-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col" class="sw-number">Eligible stock</th>
+                    <th scope="col" class="sw-number">Allocated</th>
+                    <th scope="col" class="sw-number">Safe available</th>
+                    <th scope="col" class="sw-number">Demand</th>
+                    <th scope="col" class="sw-number">Shortage</th>
+                  </tr>
+                </thead>
+                <tbody id="sw-action-rows"></tbody>
+              </table>
+            </div>
+            <p class="sw-table-note">Select a product to inspect its catalogue record. Export the current result set using the CSV control above.</p>
+          </section>
+        </section>
+
+        <aside class="sw-model-note" aria-label="How the stock model works">
+          <strong>How to read the stock model</strong>
+          <p>Receipts and transfers form the stock-movement history. Sensor readings and open room-level holds describe cold-chain risk. Expiry, batch status and active holds determine eligible stock; allocations reserve stock for orders.</p>
+        </aside>
       </section>
     source: Seeded fictional project data; no real patients or customers
     tables:
@@ -158,6 +281,60 @@ databases:
       staff:
         description: Staff and system actors recorded on workflow and audit events.
     queries:
+      cold_room_temperature_log:
+        title: Cold-room temperature timeline
+        description: Sensor readings compared with the selected cold-chain product's temperature limits for a room and time window.
+        sql: |
+          SELECT sr.ts,
+                 sr.temp_c,
+                 p.min_temp_c,
+                 p.max_temp_c,
+                 CASE
+                     WHEN sr.temp_c < p.min_temp_c THEN 'Below limits'
+                     WHEN sr.temp_c > p.max_temp_c THEN 'Above limits'
+                     ELSE 'Within limits'
+                 END AS temperature_status
+          FROM sensor_reading AS sr
+          JOIN product AS p
+            ON p.product_id = :product_id
+           AND p.cold_chain = 1
+          WHERE sr.location_id = :location_id
+            AND sr.ts >= :from_ts
+            AND sr.ts <= :to_ts
+          ORDER BY sr.ts ASC;
+      cold_room_affected_batches:
+        title: Cold-room affected batches
+        description: Batch holds overlapping a selected room and incident window, including current stock at that location.
+        sql: |
+          SELECT qh.hold_id,
+                 b.batch_id,
+                 b.lot_no,
+                 p.name AS product_name,
+                 b.expiry_date,
+                 qh.from_ts,
+                 qh.to_ts,
+                 CASE WHEN qh.to_ts IS NULL THEN 'Open' ELSE COALESCE(qh.outcome, 'Closed') END AS hold_status,
+                 qh.reason,
+                 COALESCE(SUM(sm.qty), 0) AS current_qty
+          FROM quarantine_hold AS qh
+          JOIN batch AS b ON b.batch_id = qh.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          LEFT JOIN stock_movement AS sm
+            ON sm.batch_id = qh.batch_id
+           AND sm.location_id = qh.location_id
+          WHERE qh.location_id = :location_id
+            AND qh.from_ts <= :to_ts
+            AND COALESCE(qh.to_ts, '9999-12-31T23:59:59') >= :from_ts
+          GROUP BY qh.hold_id,
+                   b.batch_id,
+                   b.lot_no,
+                   p.name,
+                   b.expiry_date,
+                   qh.from_ts,
+                   qh.to_ts,
+                   qh.outcome,
+                   qh.reason
+          ORDER BY qh.from_ts DESC, p.name, b.batch_id;
       shortage_list:
         title: Safe-stock shortage list
         description: Products whose outstanding demand exceeds eligible, unallocated stock after room-level quarantine holds.

@@ -2,23 +2,24 @@
 
 Back to the [README](../README.md) · [Datasette setup](README.md)
 
-These are proposed demo views for review on 30 November 2026. View names,
-filters and displayed columns may change when Sprint 2 query and integrity work
-lands.
+The company and incident are fictional. The dashboard overview and its
+cold-chain incident section are implemented; the remaining workflows below are
+demonstration sketches unless explicitly noted.
 
 ## Dashboard landing page (implemented)
 
-The `/shelfwise` database page loads the parameterized `shortage_list` query and
-displays the total number of shortage products, total deficit units and
-cold-chain shortage count. Two responsive horizontal bar charts compare
-shortage sizes and safe availability against the deficit. The action table
-includes cold-chain badges, right-aligned quantities, links to product records
-and a CSV export.
+The `/shelfwise` database page leads with refrigerator sensor evidence and
+affected room-level holds. Cold-room and product selectors are populated from
+the database; readings are compared with the selected product's temperature
+limits. The batch table shows open or historical holds, current room stock and
+expiry. The view uses `cold_room_temperature_log` and
+`cold_room_affected_batches`.
 
-All dashboard totals and charts are derived from the same query response and
-reference date. The other views below remain proposals; this dashboard does not
-claim that their operational workflows or automatic quarantine activation are
-complete.
+The shortage section below it retains the `shortage_list` reference-date
+parameter, KPIs, charts, action table and CSV export. The incident section
+reports sensor and hold records; it does not activate quarantine itself. The
+two cold-chain queries are provisional pending reconciliation with the T-40
+query bundle.
 
 ## 1. Leviscus: shortage control
 
@@ -27,7 +28,7 @@ complete.
 Show products that cannot cover outstanding created orders after eligible stock
 and active allocations are considered.
 
-- Source: `queries/first-query.sql`
+- Source: `shortage_list`
 - Reference date: `2026-03-16`
 - Main columns: product, eligible stock, allocated stock, safe available stock,
   outstanding demand, shortage
@@ -41,12 +42,12 @@ question.
 
 **Story role:** quality manager
 
-Show batches that must not be released or shipped, with their product, lot,
-expiry date, status and remaining stock.
+Show batches blocked in a specific location, with their product, lot, expiry
+date, hold status and current room stock.
 
-- Source: `batch` joined to `stock_movement` and `product`
-- Main filter: `batch.status = 'quarantined'`
-- Supporting filter: batch location, especially cold room 2
+- Source: `batch`, `stock_movement`, `product` and `quarantine_hold`
+- Main filter: open `quarantine_hold` records (`to_ts IS NULL`)
+- Supporting filter: `quarantine_hold.location_id`, especially cold room 2
 - Main columns: lot number, product, expiry date, status, stock on hand
 - Demo highlight: the 11 batches that were in cold room 2 when the excursion
   began
@@ -66,18 +67,21 @@ destroyed and quarantined stock.
 
 This view depends on Sprint 2 FEFO and allocation rules.
 
-## 4. Incident: cold room 2 temperature timeline
+## 4. Incident: cold room 2 temperature timeline (implemented)
 
-**Story role:** cold-chain incident replay
+**Story role:** Roberto, quality manager
 
-Plot `temp_c` for cold room 2 over 14 March 2026, with the 2 °C to 8 °C safe
-band and the excursion period marked.
+Compare cold room 2 readings with the selected product's temperature limits
+for a chosen time window, then trace room-level holds that overlap it.
 
-- Source: `sensor_reading`
-- Filter: cold room 2, `2026-03-14`
-- Main columns: timestamp, temperature
-- Highlight: threshold crossings, peak of 14.0 °C and 47 readings above 8 °C
-- Follow-on: show affected batches and the planned quarantine action
+- Source: `cold_room_temperature_log` and `cold_room_affected_batches`
+- Filters: cold room, cold-chain product, start and end timestamps
+- Main columns: timestamp, temperature, product limits, lot, hold status and
+  current stock
+- Highlight: 14.0 °C peak, 47 readings above the selected 8 °C limit, and 11
+  open holds blocking 1,147 units
+- Interpretation: seven consecutive five-minute out-of-range samples confirm
+  the excursion; an individual threshold crossing does not create a hold
 
 ## 5. Customer: order fulfilment status
 
@@ -98,13 +102,15 @@ or remain at risk.
 Target duration: approximately 12-15 minutes.
 
 1. **The warehouse problem - 1 minute**
-   - Introduce ShelfWise, the cold chain and the three operational roles.
+   - Introduce the fictional ShelfWise incident and the roles: Leviscus
+     (inventory planner), Roberto (quality manager), Erick (receiving clerk)
+     and Anshpreet (warehouse picker).
 2. **Shortage control - 3 minutes**
    - Open Leviscus's shortage view and explain safe available stock.
    - Show how allocations, expiry and quarantine remove stock from the answer.
 3. **Cold-room incident - 3 minutes**
    - Replay cold room 2 on 14 March.
-   - Show the 14.0 °C peak and identify affected batches.
+   - Show the 14.0 °C peak, product-specific limit and affected-batch holds.
 4. **Quarantine and shipping risk - 2 minutes**
    - Open Roberto's batch view.
    - Explain that released and unexpired batches only remain eligible.

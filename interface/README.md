@@ -56,22 +56,36 @@ The forms are demo tools: Datasette has no login, so the person's name is typed 
 
 ## Dashboard guide
 
-The ShelfWise database page loads the parameterized `shortage_list` query and
-uses its results for the shortage KPIs, triage charts, action table and CSV
-export. Changing the reference date refreshes all dashboard sections together.
-The bar chart distinguishes cold-chain from ambient products; the supply chart
-compares positive safe availability with the calculated deficit. The table
-keeps actual safe-availability values, including negative values.
+The ShelfWise overview leads with refrigerator incident evidence: select a cold
+room, a cold-chain product (to apply its temperature limits), and a time window.
+The timeline distinguishes readings inside and outside that product's limits.
+The affected-batches table comes from room-level quarantine holds; open holds
+show the current stock blocked in that room. A single out-of-range reading is
+not treated as a confirmed excursion—the database trigger requires seven
+consecutive five-minute samples.
+
+The default incident window shows the seeded Cold room 2 event on 14 March
+2026. Cold-room and product selectors are populated from the database, so the
+dashboard does not rely on fixed IDs. The two interface-owned canned queries,
+`cold_room_temperature_log` and `cold_room_affected_batches`, are provisional
+until reconciled with Smit's T-40 query bundle.
+
+The existing shortage section remains available below the incident view. It
+loads the parameterized `shortage_list` query for the selected reference date
+and uses its results for the shortage KPIs, triage charts, action table and CSV
+export. The bar chart distinguishes cold-chain from ambient products; the
+supply chart compares positive safe availability with the calculated deficit.
+The table keeps actual safe-availability values, including negative values.
 
 The dashboard assets are local files in `interface/static/`; the `--static`
 option in the startup command serves them without adding a package dependency.
 Other demonstration views in [`views.md`](views.md) remain proposals. The
-dashboard reports what the current database query returns; it does not imply
-that automatic quarantine activation is complete. A generated dataset may
-contain no open holds.
+dashboard reports what the current database queries return; it does not imply
+that a closed hold is still blocking stock. A generated dataset may contain no
+open holds.
 
-The screenshot for the verified small-dataset result is at
-[`evidence/T-18-shortage-list.png`](evidence/T-18-shortage-list.png).
+The [`T-18 screenshot`](evidence/T-18-shortage-list.png) documents the earlier
+shortage-only layout.
 
 Stop the server with `Ctrl+C`.
 
