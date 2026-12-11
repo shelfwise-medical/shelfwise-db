@@ -30,9 +30,26 @@ The people in the story are played by team members, so each of us presents the p
 **Why it matters to us:** the problem is invisible from outside (insulin stored at 14 °C looks the same), so only the data can protect the patient at the end of the chain. For Roberto: "we are building a scenario very close to reality, and I think it prepares me well for my future as an industrial engineer."
 
 **How the work was planned:** as Product Owner, Roberto reviewed every Sprint 2 package against its acceptance line on a fresh clone (T-25), carried unfinished work under its original ID, and set the Sprint 3 packages T-27 to T-49 with one owner, dependencies, an acceptance line and a date each ([backlog](backlog.md), [PR #59](https://github.com/shelfwise-medical/shelfwise-db/pull/59)). The review found that the negative-stock trigger existed in two versions and had no index to use (full generator about 7 minutes instead of under 40 seconds); both were fixed in T-27.
-- [ ] **Leviscus:** Summarize the eight members' actual contributions and ownership, including both pods, Product Owner and process keeper. Link the contribution record and evidence of implementation, testing, review, debugging and demonstration; do not treat an assignment alone as a completed contribution. Related final evidence register: [T-44 #77](https://github.com/shelfwise-medical/shelfwise-db/issues/77).
+### Contributions and coordination (Leviscus Njeru, process keeper)
 
-**Starting evidence:** [Story](story.md), [Charter](charter.md), [Team and contribution record](team.md), [Sprint plan](sprint-plan.md), [Requirements](requirements.md), [Demo plan](demo-plan.md). The story is fictional and the data are seeded; do not present either as actual patient or warehouse data.
+The eight-member project team combines Pod 16 (Leviscus, Erick, Roberto, Chanbopha, Ian; lead Erick) and Pod 06 (Anshpreet, Chengpu, Smit; lead Anshpreet). Roberto owns scope and acceptance; Leviscus maintains the board, decision record, evidence and integration handovers. We use small work packages with an owner, dependency, acceptance criterion and due date; changes are reviewed through pull requests rather than directly editing main. Sprint 1's missed meeting was documented as an asynchronous evidence review, not invented minutes. Sprint 2 carry-overs and Sprint 3 work remain separately traceable.
+
+| Member | Delivered contribution / evidence |
+|---|---|
+| Leviscus | Governance and sprint coordination; collaborative date/trigger corrections, report skeleton, independently verified integrated ingestion and interface; PRs #57, #83, #84, #85, #91. |
+| Erick | Schema v2, room-level design, ER diagram and expanded constraint suite; PRs #39, #87, #90, #92, #93. |
+| Roberto | Seeded generator and loader, planning, integrated rebuild, reliability and concurrency experiments, report and fair playbook; PRs #59, #86, #94, #95, #97. |
+| Anshpreet | Order rules and negative-stock/status triggers; PRs #21, #53, #54. |
+| Chengpu | Cold-chain policy and hold/audit triggers, collaborative integration and Decision D; PRs #16, #56, #93. |
+| Smit | Safe-stock definitions, initial query, strict expiry, preliminary baseline and room-level filtering; PRs #47, #48, #52. |
+| Chanbopha | Benchmark protocol, pre-measurement prediction and preliminary results; PRs #19, #35, #49. |
+| Ian | Datasette setup, proposed views, initial canned query and demo plan; PRs #20, #38, #55. |
+
+The [dated contribution register](team.md#sprint-3-contribution-reconciliation--10-december-2026) links each person's evidence and outstanding responsibilities. The [T-44 issue register](backlog.md#t-44-issue-to-evidence-register--10-december-2026) distinguishes merged work, independent verification and final acceptance. Examples of our review practice include retaining nine corrected date/time checks after rejection tests, consolidating duplicate triggers, verifying the integrated small/full answer keys, and identifying the allocation product/batch consistency gap (open PR #96). Our individual AI entries and portfolio reflections document the human verification of AI assistance.
+
+The fair now follows the [playbook](playbook.md) introduced by Roberto in PR #97; all eight members have named responsibilities. The live path and final technical proofs must still be verified, and every member will identify their own contribution at the fair. This section records evidence as of 10 December, not final team acceptance.
+
+**Starting evidence:** [Story](story.md), [Charter](charter.md), [Team and contribution record](team.md), [Sprint plan](sprint-plan.md), [Requirements](requirements.md), [Current playbook](playbook.md). The story is fictional and the data are seeded; do not present either as actual patient or warehouse data.
 
 ## 2. Schema
 
@@ -81,7 +98,7 @@ The generator's own database is the **pre-quarantine** baseline (no cold-chain t
 
 **Work packages:** [T-28 #61](https://github.com/shelfwise-medical/shelfwise-db/issues/61), [T-35 #68](https://github.com/shelfwise-medical/shelfwise-db/issues/68), [T-47 #80](https://github.com/shelfwise-medical/shelfwise-db/issues/80).
 
-**Starting evidence:** [Generator](../generator/generate.py), [Generator instructions](../generator/README.md), [Loader](../ingest/ingest.py), [Ingestion check](../ingest/check.py), [Ingestion evidence](../ingest/evidence/), [Explicit cold-chain CSV compatibility test](../integrity/test_cold_chain_ingest.py), [Compatibility receipt](../integrity/tests-cold-chain-integrated.out). At 9 December, explicit pre-load activation has been verified, but normal `--rebuild` activation and final fresh-clone evidence are pending T-28/T-47.
+**Starting evidence:** [Generator](../generator/generate.py), [Generator instructions](../generator/README.md), [Loader](../ingest/ingest.py), [Ingestion check](../ingest/check.py), [Ingestion evidence](../ingest/evidence/), [Explicit cold-chain CSV compatibility test](../integrity/test_cold_chain_ingest.py), [Compatibility receipt](../integrity/tests-cold-chain-integrated.out). Normal `--rebuild` activation was independently verified on 10 December (T-28, PR #91); the final frozen-main fresh-clone verification remains T-47.
 
 ## 4. Queries and index evidence
 

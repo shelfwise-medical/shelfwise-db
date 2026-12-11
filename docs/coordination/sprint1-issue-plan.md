@@ -37,3 +37,13 @@ The repository has closed [#1 (uv setup)](https://github.com/shelfwise-medical/s
 - [x] Place all eight issues on [the board](https://github.com/orgs/shelfwise-medical/projects/1) with status 3 In Progress / 5 Todo; the [issue bodies](https://github.com/shelfwise-medical/shelfwise-db/issues) state the 30 Nov deadline and dependencies
 - [x] Verify active [Protect main ruleset #28158049](https://github.com/shelfwise-medical/shelfwise-db/settings/rules/28158049) for PR requirement, deletion and force-push protection; zero mandatory approvals
 - [ ] Confirm Smit and Chengpu have accepted their organization invitations; assign [#12](https://github.com/shelfwise-medical/shelfwise-db/issues/12) and [#11](https://github.com/shelfwise-medical/shelfwise-db/issues/11) respectively (do not infer from pending invitations)
+
+## Historical setup reconciliation — 10 December 2026
+
+The 26 November snapshot above is retained, not a current board view. Eight issues #7–#14 were created and assigned; Chengpu is assigned to [#11](https://github.com/shelfwise-medical/shelfwise-db/issues/11) and Smit to [#12](https://github.com/shelfwise-medical/shelfwise-db/issues/12). Both subsequently contributed to the repository. Their original invitation/assignment blocker is therefore superseded; individual invitation acceptance dates and current board-access permissions for all eight members have not been independently established by this review.
+
+- The [30 November asynchronous review](../meetings/2026-11-30.md) was compiled 1 December because the scheduled meeting did not occur.
+- The [README](../../README.md) distinguishes a Parquet reporting snapshot from a tested SQLite backup and restore, neither of which has been delivered.
+- Decisions A–C were agreed during 1–3 December; Decision D on 10 December ([PR #93](https://github.com/shelfwise-medical/shelfwise-db/pull/93)). These are later resolutions, not retrospective claims of on-time consensus.
+- Sprint 1 issues #8–#14 are now closed. Their remaining requirements are explicitly carried forward into current Sprint 3 issues; see the [issue-to-evidence register](../backlog.md#t-44-issue-to-evidence-register--10-december-2026).
+- The original board setup is operational. [#7](https://github.com/shelfwise-medical/shelfwise-db/issues/7) remains for final coordinator review and confirmation of any outstanding access/acceptance criterion. No fresh permissions audit is claimed.
