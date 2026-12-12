@@ -317,6 +317,41 @@ I ran `uv run python schema/run_tests.py` myself on my machine: 49 of 49 tests a
 
 **Lesson learned:** I should check the result myself first, without the AI, before accepting what it says it did: open the file, run the test. The AI is there to help me learn and understand, not to do everything for me.
 
+### Entry 011 — Atomic picking, and tests that were wrong in two different ways
+
+<!-- Drafted with Claude from what happened in the session; the "Lesson learned" line was also
+     drafted by Claude at Anshpreet's request on 12 December. Anshpreet: read every sentence and
+     change anything that is not how you see it before this is merged, then delete this comment. -->
+
+**Date:** 10 December 2026
+**Member:** Anshpreet Singh
+**AI tool:** Claude (Claude Code)
+**Task:** Atomic picking (T-30), cancellation (T-36) and the `fefo_pick_list` query (T-37).
+
+**What AI produced:**
+
+The triggers for `allocated → picked` and for cancellation, the `fefo_pick_list` query, and one test script per task that builds a small fixture and then runs real orders from the generated small dataset.
+
+**What was wrong, uncertain or incomplete:**
+
+Two things, in opposite directions. First, the AI's first run of the T-30 test failed on my old T-10 test. The cause was not T-30: since the cold chain was switched on (T-28), the first batch that `test_t10.py` picks is under a quarantine hold, so the held-pick trigger refused it before the negative-stock rule was even reached. The test had been failing on `main` without anyone noticing. Second, in T-37 two of the AI's own expected results were wrong while the query was right: it expected stock that another order had already reserved, and its "injection" input `1 OR 1=1` was not an injection at all, because `CAST(... AS INTEGER)` simply reads the leading `1`.
+
+**What I accepted, corrected or rejected:**
+
+I accepted the T-10 fix (choose stock without an open hold) after seeing the same failure on `main`. I rejected the two wrong T-37 expectations: the test now expects the reserved stock to be skipped and uses the standard injection string `' OR '1'='1`, which returns no rows.
+
+**How I verified the result:**
+
+I ran `integrity/test_t30.py` myself in my own terminal on 10 December: 23/23 PASS, including the all-or-nothing case (a good line and a held line: the order stays `allocated`, 9 movements before and after) and the T-10 regression, which passes again with the fix. The `.venv` Python is blocked on my laptop by an application-control policy, so I ran it with uv's own Python 3.14 (SQLite 3.53.1).
+
+**Evidence links:**
+
+- [PR #99: T-30 atomic picking](https://github.com/shelfwise-medical/shelfwise-db/pull/99)
+- [PR #100: T-36 lifecycle and cancellation](https://github.com/shelfwise-medical/shelfwise-db/pull/100)
+- [PR #101: T-37 fefo_pick_list](https://github.com/shelfwise-medical/shelfwise-db/pull/101)
+
+**Lesson learned:** A test result is only as good as what the check really proves. The T-10 test failed, but the code was right: the test had become wrong when the cold chain was switched on. And in T-37 two of the AI's expected results would have made a correct query look broken, while its "injection" check would have passed without testing anything. So before I accept a PASS or a FAIL, from the AI or from my own script, I read the check and ask what situation it actually puts the database in. I also run the same test on `main`, because that shows whether a failure comes from my change or was already there.
+
 ## 3. Team contributions — awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -326,7 +361,7 @@ Each member should contribute at least one genuine example from their own projec
 | Leviscus Njeru | Coordination and documentation | Entries 001, 007, 008, 009 |
 | Erick Liebisch | Schema and constraints | Entry 010 |
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
-| Anshpreet Singh | Order and stock integrity | Pending |
+| Anshpreet Singh | Order and stock integrity | Entry 011 |
 | Chengpu Li | Cold-chain integrity | Pending |
 | Smit Vekariya | Queries and indexes | Entry 004 |
 | Chanbopha Rin | Benchmarking | Entry 005 |
