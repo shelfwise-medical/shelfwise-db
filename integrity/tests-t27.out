@@ -1,0 +1,331 @@
+T-27 verification receipt — 9 December 2026
+Command: uv run python integrity/test_t27.py
+Source: supplied local terminal output; shell prompts removed and temporary paths redacted.
+Console line wrapping retained; no results or timings altered.
+
+SQLite 3.53.1
+Scope: pre-quarantine baseline, canonical schema, single-run elapsed times.
+PASS | canonical negative-stock trigger installed once | 1
+PASS | duplicate SQL file removed
+PASS | composite index columns | ['batch_id', 'location_id']
+PLAN BEFORE | [(4, 0, 61, 'SEARCH stock_movement USING INDEX ix_movement_location (location_id=?)')]
+PASS | lookup uses composite index | [(4, 0, 60, 'SEARCH stock_movement USING INDEX ix_movement_batch_location (batch_id=? AND location_id=?)')]
+RUN | integrity/test_integrity_corrections.py
+SQLite 3.53.1
+PASS | batch.expiry_date: valid leap-day value | accepted
+PASS | batch.expiry_date: NULL | NOT NULL constraint failed: batch.expiry_date
+PASS | batch.expiry_date: 'not-a-date' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-02-29' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-02-30' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-2-03' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | batch.expiry_date: '2026-03-16T00:00:00' rejected | CHECK constraint failed: expiry_date IS date(expiry_date, '+0 days')
+PASS | stock_movement.ts: valid leap-day value | accepted
+PASS | stock_movement.ts: NULL | NOT NULL constraint failed: stock_movement.ts
+PASS | stock_movement.ts: 'not-a-time' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | stock_movement.ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: valid leap-day value | accepted
+PASS | sensor_reading.ts: NULL | NOT NULL constraint failed: sensor_reading.ts
+PASS | sensor_reading.ts: 'not-a-time' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | sensor_reading.ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: ts IS strftime('%Y-%m-%dT%H:%M:%S', ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: valid leap-day value | accepted
+PASS | quarantine_hold.from_ts: NULL | NOT NULL constraint failed: quarantine_hold.from_ts
+PASS | quarantine_hold.from_ts: 'not-a-time' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.from_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: from_ts IS strftime('%Y-%m-%dT%H:%M:%S', from_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: valid leap-day value | accepted
+PASS | quarantine_hold.to_ts: NULL | accepted
+PASS | quarantine_hold.to_ts: 'not-a-time' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | quarantine_hold.to_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: to_ts IS NULL OR to_ts IS strftime('%Y-%m-%dT%H:%M:%S', to_ts, '+0 seconds')
+PASS | customer_order.created_at: valid leap-day value | accepted
+PASS | customer_order.created_at: NULL | NOT NULL constraint failed: customer_order.created_at
+PASS | customer_order.created_at: 'not-a-time' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')PASS | customer_order.created_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.status_changed_at: valid leap-day value | accepted
+PASS | customer_order.status_changed_at: NULL | accepted
+PASS | customer_order.status_changed_at: 'not-a-time' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.status_changed_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
+PASS | customer_order.cancelled_at: valid leap-day value | accepted
+PASS | customer_order.cancelled_at: NULL | accepted
+PASS | customer_order.cancelled_at: 'not-a-time' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-02-29T12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-02-30T12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | customer_order.cancelled_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: cancelled_at IS NULL OR cancelled_at IS strftime('%Y-%m-%dT%H:%M:%S', cancelled_at, '+0 seconds')
+PASS | audit_log.change_ts: valid leap-day value | accepted
+PASS | audit_log.change_ts: NULL | NOT NULL constraint failed: audit_log.change_ts
+PASS | audit_log.change_ts: 'not-a-time' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-02-29T12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-02-30T12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T24:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:60:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16 12:00:00' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | audit_log.change_ts: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: change_ts IS strftime('%Y-%m-%dT%H:%M:%S', change_ts, '+0 seconds')
+PASS | date fixture foreign keys intact
+PASS | schema: oversized pick rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | schema: exact pick leaves zero | (2, 0)
+PASS | schema: duplicate replay absorbed | (2, 0)
+PASS | schema: new negative pick still rejected | Negative stock: movement exceeds stock of this batch in this location
+PASS | schema: foreign keys intact
+PASS | schema: integrity ok
+Checks: 94/94 PASS; failed: 0
+ELAPSED | 0.578 s | exit 0
+PASS | canonical focused regression suite
+
+=== SMALL ===
+RUN | generator/generate.py
+Raw files (small dataset, seed 42):
+  data/raw/product.csv               20 rows  sha256 e65cbc0ec7ce10ac
+  data/raw/supplier.csv               3 rows  sha256 b7e21ff87226e635
+  data/raw/location.csv               4 rows  sha256 54055fd19b779fb8
+  data/raw/batch.csv                 50 rows  sha256 4910cbc1f25e2474
+  data/raw/stock_movement.csv     1,003 rows  sha256 e7063aa81eff25b9
+  data/raw/sensor_reading.csv       289 rows  sha256 702172e7f0a06e7a
+  data/raw/customer.csv              10 rows  sha256 afb086767d32892d
+  data/raw/customer_order.csv        50 rows  sha256 11524d31e3c9466e
+  data/raw/order_line.csv           170 rows  sha256 64a30f7b15375af0
+  data/raw/allocation.csv             4 rows  sha256 05282f6689b14356
+  fingerprint of all raw files: e2c3aa52387dfd109f327f18f3d919a9ed95a0e0ccf09d79fb1afe67b6c5f932
+
+shelfwise.db built (small dataset, seed 42); today = 2026-03-16T08:00:00
+
+Rows per table:
+  product               20
+  supplier               3
+  location               4
+  batch                 50
+  stock_movement     1,002
+  sensor_reading       288
+  customer              10
+  customer_order        50
+  order_line           170
+  allocation             4
+
+Planted cases (see generator/README.md):
+  case 2, hidden shortage: product 7 (Paracetamol 500 mg tablets, pack of 5) is short by 50
+  case 1, shortage: product 2 (Insulin aspart 100 U/ml pen, pack of 5) is short by 32
+  case 1, shortage: product 8 (Ibuprofen 400 mg tablets, pack of 5) is short by 20
+  case 3, expired batches with stock left: 4
+  case 4, batches expiring within 30 days: 4
+  case 5, cold room 2 readings above 8.0 °C on 14 March: 47 (peak 14.0 °C)
+  case 6, Monday insulin order: order 50, 40 x Insulin glargine 100 U/ml pen, pack of 5; its only batch (1) is in cold room 2. Not short before the quarantine, short by 40 after it
+  case 7, replayed deliveries: 1 re-sent, 0 stored twice
+  case 8, replayed sensor readings: 1 re-sent, 1 absorbed
+  quarantine granularity example: cold room 2 batches that also have stock in another room: 0
+  order picks: 2 pick movements for the allocations of picked and packed orders (source_ref OPK-<order>-<batch>-<location>)
+  cold room 2 batches with stock on 14 March (must go into quarantine): 11
+
+Check: batch/location pairs with negative stock: 0
+Check: movements that push a batch/location below zero when inserted in time order: 0
+Check: products short in SQL (before quarantine): [(2, 32), (7, 50), (8, 20)]; planted: [(2, 32), (7, 50), (8, 20)]; match: True
+ELAPSED | 21.486 s | exit 0
+PASS | small generator internal checks
+PASS | small generated expected shortages | ([(2, 32), (7, 50), (8, 20)], [(2, 32), (7, 50), (8, 20)])
+PASS | small generated stock/FK/integrity | (0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --rebuild --db <temporary-directory>/ingested.db
+Built ingested.db from schema/schema.sql
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product               20        20        0         0         0        20
+  supplier               3         3        0         0         0         3
+  location               4         4        0         0         0         4
+  batch                 50        50        0         0         0        50
+  stock_movement     1,003     1,002        0         1         0     1,002
+  sensor_reading       289       288        0         1         0       288
+  customer              10        10        0         0         0        10
+  customer_order        50        50        0         0         0        50
+  order_line           170       170        0         0         0       170
+  allocation             4         4        0         0         0         4
+
+Foreign key check: 0 problems
+Rejected rows: 0
+ELAPSED | 12.380 s | exit 0
+PASS | small rebuild zero rejects/FK
+PASS | small rebuild matches generator counts/shortages/checks | ({'allocation': 4, 'audit_log': 0, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 0, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(2, 32), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --db <temporary-directory>/ingested.db
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product               20         0        0        20         0        20
+  supplier               3         0        0         3         0         3
+  location               4         0        0         4         0         4
+  batch                 50         0        0        50         0        50
+  stock_movement     1,003         0        0     1,003         0     1,002
+  sensor_reading       289         0        0       289         0       288
+  customer              10         0        0        10         0        10
+  customer_order        50         0        0        50         0        50
+  order_line           170         0        0       170         0       170
+  allocation             4         0        0         4         0         4
+
+Foreign key check: 0 problems
+Rejected rows: 0
+ELAPSED | 0.254 s | exit 0
+PASS | small replay zero rejects/FK
+PASS | small replay counts/shortages/checks unchanged | ({'allocation': 4, 'audit_log': 0, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 0, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(2, 32), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
+PASS | small replayed table contents match generator
+RUN | integrity/test_t10.py <temporary-directory>/ingested.db
+Using batch 1, location 4, on hand 100
+OK, rejected: Negative stock: movement exceeds stock of this batch in this location
+OK, exact pick accepted
+ELAPSED | 0.395 s | exit 0
+PASS | small original T-10 test uses installed trigger
+RUN | integrity/test_t11.py <temporary-directory>/ingested.db
+Using order 12 (status created)
+OK, created -> shipped rejected: Invalid order status transition
+OK, created -> allocated accepted
+OK, allocated -> created rejected: Invalid order status transition
+ELAPSED | 0.330 s | exit 0
+PASS | small T-11 status regression
+
+=== FULL ===
+RUN | generator/generate.py --full
+Raw files (full dataset, seed 42):
+  data/raw/product.csv              200 rows  sha256 6b6f26c807b33ae8
+  data/raw/supplier.csv              15 rows  sha256 3e9b3df31ed7435a
+  data/raw/location.csv               8 rows  sha256 55dfadfb086cfe11
+  data/raw/batch.csv              1,500 rows  sha256 814d623692c96fdd
+  data/raw/stock_movement.csv   118,008 rows  sha256 ab58165d3d7ba6c0
+  data/raw/sensor_reading.csv    64,548 rows  sha256 d739bca1c4127d00
+  data/raw/customer.csv             120 rows  sha256 1bc9da0efcd73ed4
+  data/raw/customer_order.csv     3,000 rows  sha256 8fb09a92c6460b8f
+  data/raw/order_line.csv        14,755 rows  sha256 7b0003bd5112f2e1
+  data/raw/allocation.csv           865 rows  sha256 c589921662201970
+  fingerprint of all raw files: 920f534c4a1f8393c3f3590893f96166f61cc18b7bc3fcce6f965bf2c0424464
+
+shelfwise.db built (full dataset, seed 42); today = 2026-03-16T08:00:00
+
+Rows per table:
+  product              200
+  supplier              15
+  location               8
+  batch              1,500
+  stock_movement   117,993
+  sensor_reading    64,227
+  customer             120
+  customer_order     3,000
+  order_line        14,755
+  allocation           865
+
+Planted cases (see generator/README.md):
+  case 2, hidden shortage: product 67 (Paracetamol 500 mg tablets, pack of 5) is short by 50
+  case 1, shortage: product 5 (Adalimumab 40 mg syringe, pack of 5) is short by 60
+  case 1, shortage: product 16 (Etanercept 50 mg pen, pack of 10) is short by 14
+  case 1, shortage: product 37 (Epoetin alfa 4000 IU syringe, pack of 50) is short by 42
+  case 1, shortage: product 76 (Surgical mask type IIR, pack of 5) is short by 40  case 1, shortage: product 90 (Nitrile gloves size M, pack of 10) is short by 51  case 1, shortage: product 94 (Omeprazole 20 mg capsules, pack of 10) is short by 22
+  case 1, shortage: product 103 (Cotton wool 200 g, pack of 10) is short by 27
+  case 1, shortage: product 125 (Infusion set 150 cm, pack of 20) is short by 43
+  case 1, shortage: product 130 (Nitrile gloves size M, pack of 50) is short by 59
+  case 1, shortage: product 176 (Surgical mask type IIR, pack of 3) is short by 56
+  case 3, expired batches with stock left: 21
+  case 4, batches expiring within 30 days: 30
+  case 5, cold room 2 readings above 8.0 °C on 14 March: 47 (peak 14.0 °C)
+  case 6, Monday insulin order: order 3000, 40 x Insulin glargine 100 U/ml pen, pack of 5; its only batch (1) is in cold room 2. Not short before the quarantine, short by 40 after it
+  case 7, replayed deliveries: 15 re-sent, 0 stored twice
+  case 8, replayed sensor readings: 321 re-sent, 321 absorbed
+  quarantine granularity example: cold room 2 batches that also have stock in another room: 3
+  order picks: 593 pick movements for the allocations of picked and packed orders (source_ref OPK-<order>-<batch>-<location>)
+  cold room 2 batches with stock on 14 March (must go into quarantine): 96
+
+Check: batch/location pairs with negative stock: 0
+Check: movements that push a batch/location below zero when inserted in time order: 0
+Check: products short in SQL (before quarantine): [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; planted: [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; match: True
+ELAPSED | 38.268 s | exit 0
+PASS | full generator internal checks
+PASS | full generator <60 s | 38.268 s
+PASS | full generated expected shortages | ([(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)])
+PASS | full generated stock/FK/integrity | (0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --rebuild --db <temporary-directory>/ingested.db
+Built ingested.db from schema/schema.sql
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200       200        0         0         0       200
+  supplier              15        15        0         0         0        15
+  location               8         8        0         0         0         8
+  batch              1,500     1,500        0         0         0     1,500
+  stock_movement   118,008   117,993        0        15         0   117,993
+  sensor_reading    64,548    64,227        0       321         0    64,227
+  customer             120       120        0         0         0       120
+  customer_order     3,000     3,000        0         0         0     3,000
+  order_line        14,755    14,755        0         0         0    14,755
+  allocation           865       865        0         0         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 0
+ELAPSED | 34.478 s | exit 0
+PASS | full rebuild zero rejects/FK
+PASS | full rebuild <60 s | 34.478 s
+PASS | full rebuild matches generator counts/shortages/checks | ({'allocation': 865, 'audit_log': 0, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 0, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --db <temporary-directory>/ingested.db
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200         0        0       200         0       200
+  supplier              15         0        0        15         0        15
+  location               8         0        0         8         0         8
+  batch              1,500         0        0     1,500         0     1,500
+  stock_movement   118,008         0        0   118,008         0   117,993
+  sensor_reading    64,548         0        0    64,548         0    64,227
+  customer             120         0        0       120         0       120
+  customer_order     3,000         0        0     3,000         0     3,000
+  order_line        14,755         0        0    14,755         0    14,755
+  allocation           865         0        0       865         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 0
+ELAPSED | 3.222 s | exit 0
+PASS | full replay zero rejects/FK
+PASS | full replay counts/shortages/checks unchanged | ({'allocation': 865, 'audit_log': 0, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 0, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
+PASS | full replayed table contents match generator
+RUN | integrity/test_t10.py <temporary-directory>/ingested.db
+Using batch 1, location 7, on hand 100
+OK, rejected: Negative stock: movement exceeds stock of this batch in this location
+OK, exact pick accepted
+ELAPSED | 0.113 s | exit 0
+PASS | full original T-10 test uses installed trigger
+RUN | integrity/test_t11.py <temporary-directory>/ingested.db
+Using order 61 (status created)
+OK, created -> shipped rejected: Invalid order status transition
+OK, created -> allocated accepted
+OK, allocated -> created rejected: Invalid order status transition
+ELAPSED | 0.122 s | exit 0
+PASS | full T-11 status regression
+Checks: 27/27 PASS; failed: 0

@@ -1,0 +1,38 @@
+﻿T-12 / T-13 — Collaborative cold-chain verification
+Date: 7 December 2026
+Verified by: Leviscus Njeru
+SQLite version: 3.53.1
+
+Command:
+uv run python integrity/test_cold_chain.py --seeded
+
+Observed results:
+Controlled fixture checks: 17/17 PASS
+Small seeded dataset checks: 7/7 PASS
+Full seeded dataset checks: 7/7 PASS
+Total: 31/31 PASS
+
+Small dataset:
+11 open quarantine holds
+11 opening audit records
+Insulin shortage after incident: 40
+Duplicate holds on replay: 0
+
+Full dataset:
+96 open quarantine holds
+96 opening audit records
+Insulin shortage after incident: 40
+Duplicate holds on replay: 0
+
+Both datasets:
+Foreign-key violations: []
+Database integrity: ok
+
+Failed checks: []
+
+Scope:
+Independent local verification of the collaborative
+SQLite candidate based on Chengpu's PR #16.
+Seeded incident replay on disposable databases.
+Normal ingestion activation and broader workflow
+integration remain subject to review.

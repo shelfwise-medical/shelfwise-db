@@ -1,0 +1,103 @@
+﻿
+==============================================================================
+1. Generator twice (small dataset): are the raw files byte-identical?
+==============================================================================
+run 1: 6cf19eb19c2cb55e6f3fb5576ea8b1655bb10cb1b12f835300dddea60f5e79ab
+run 2: 6cf19eb19c2cb55e6f3fb5576ea8b1655bb10cb1b12f835300dddea60f5e79ab
+identical: True
+
+Raw files of run 2:
+  data/raw/product.csv               20 rows  sha256 e65cbc0ec7ce10ac
+  data/raw/supplier.csv               3 rows  sha256 b7e21ff87226e635
+  data/raw/location.csv               4 rows  sha256 54055fd19b779fb8
+  data/raw/batch.csv                 50 rows  sha256 4910cbc1f25e2474
+  data/raw/stock_movement.csv     1,003 rows  sha256 e7063aa81eff25b9
+  data/raw/sensor_reading.csv       289 rows  sha256 702172e7f0a06e7a
+  data/raw/customer.csv              10 rows  sha256 afb086767d32892d
+  data/raw/customer_order.csv        50 rows  sha256 42f952e994a7e24d
+  data/raw/order_line.csv           170 rows  sha256 64a30f7b15375af0
+  data/raw/allocation.csv             4 rows  sha256 05282f6689b14356
+  fingerprint of all raw files: 6cf19eb19c2cb55e6f3fb5576ea8b1655bb10cb1b12f835300dddea60f5e79ab
+
+==============================================================================
+2a. ingest.py --rebuild (first load into an empty database)
+==============================================================================
+Built ingested.db from schema/schema.sql
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product               20        20        0         0         0        20
+  supplier               3         3        0         0         0         3
+  location               4         4        0         0         0         4
+  batch                 50        50        0         0         0        50
+  stock_movement     1,003     1,002        0         1         0     1,002
+  sensor_reading       289       288        0         1         0       288
+  customer              10        10        0         0         0        10
+  customer_order        50        50        0         0         0        50
+  order_line           170       170        0         0         0       170
+  allocation             4         4        0         0         0         4
+
+Foreign key check: 0 problems
+Rejected rows: 0
+
+
+==============================================================================
+2b. ingest.py again (second load: every row must be absorbed)
+==============================================================================
+Loading data/raw into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product               20         0        0        20         0        20
+  supplier               3         0        0         3         0         3
+  location               4         0        0         4         0         4
+  batch                 50         0        0        50         0        50
+  stock_movement     1,003         0        0     1,003         0     1,002
+  sensor_reading       289         0        0       289         0       288
+  customer              10         0        0        10         0        10
+  customer_order        50         0        0        50         0        50
+  order_line           170         0        0       170         0       170
+  allocation             4         0        0         4         0         4
+
+Foreign key check: 0 problems
+Rejected rows: 0
+
+
+==============================================================================
+3. Ingested database vs. the generator's shelfwise.db, table by table
+==============================================================================
+  product         only in ingested: 0   only in generator: 0
+  supplier        only in ingested: 0   only in generator: 0
+  location        only in ingested: 0   only in generator: 0
+  batch           only in ingested: 0   only in generator: 0
+  stock_movement  only in ingested: 0   only in generator: 0
+  sensor_reading  only in ingested: 0   only in generator: 0
+  customer        only in ingested: 0   only in generator: 0
+  customer_order  only in ingested: 0   only in generator: 0
+  order_line      only in ingested: 0   only in generator: 0
+  allocation      only in ingested: 0   only in generator: 0
+same content: True
+
+==============================================================================
+4. Damaged copy of the raw files: change, bad rows and a duplicate
+==============================================================================
+  order_line.csv line 2: order 1, product 18: qty changed to 18
+  stock_movement.csv: + qty 'twelve' (not a number), + batch 99999 (does not exist), + RCV-000006 sent again
+Loading raw/ (outside the repo) into ingested.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product               20         0        0        20         0        20
+  supplier               3         0        0         3         0         3
+  location               4         0        0         4         0         4
+  batch                 50         0        0        50         0        50
+  stock_movement     1,006         0        0     1,004         2     1,002
+  sensor_reading       289         0        0       289         0       288
+  customer              10         0        0        10         0        10
+  customer_order        50         0        0        50         0        50
+  order_line           170         0        1       169         0       170
+  allocation             4         0        0         4         0         4
+
+Foreign key check: 0 problems
+Rejected rows: 2
+  stock_movement.csv line 1005: invalid literal for int() with base 10: 'twelve'
+  stock_movement.csv line 1006: FOREIGN KEY constraint failed
+

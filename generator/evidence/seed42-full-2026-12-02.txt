@@ -1,0 +1,43 @@
+# Fresh-clone verification, 2 December 2026
+# Branch roberto/generator-v1.1, commit c97790a, Python 3.14, uv sync on a clean clone
+# Command: uv run python generator/generate.py --full
+
+shelfwise.db built (full dataset, seed 42); today = 2026-03-16T08:00:00
+
+Rows per table:
+  product              200
+  supplier              15
+  location               8
+  batch              1,500
+  stock_movement   117,993
+  sensor_reading    64,227
+  customer             120
+  customer_order     3,000
+  order_line        14,755
+  allocation           865
+
+Planted cases (see generator/README.md):
+  case 2, hidden shortage: product 67 (Paracetamol 500 mg tablets, pack of 5) is short by 50
+  case 1, shortage: product 5 (Adalimumab 40 mg syringe, pack of 5) is short by 60
+  case 1, shortage: product 16 (Etanercept 50 mg pen, pack of 10) is short by 14
+  case 1, shortage: product 37 (Epoetin alfa 4000 IU syringe, pack of 50) is short by 42
+  case 1, shortage: product 76 (Surgical mask type IIR, pack of 5) is short by 40
+  case 1, shortage: product 90 (Nitrile gloves size M, pack of 10) is short by 51
+  case 1, shortage: product 94 (Omeprazole 20 mg capsules, pack of 10) is short by 22
+  case 1, shortage: product 103 (Cotton wool 200 g, pack of 10) is short by 27
+  case 1, shortage: product 125 (Infusion set 150 cm, pack of 20) is short by 43
+  case 1, shortage: product 130 (Nitrile gloves size M, pack of 50) is short by 59
+  case 1, shortage: product 176 (Surgical mask type IIR, pack of 3) is short by 56
+  case 3, expired batches with stock left: 21
+  case 4, batches expiring within 30 days: 30
+  case 5, cold room 2 readings above 8.0 °C on 14 March: 47 (peak 14.0 °C)
+  case 6, Monday insulin order: order 3000, 40 x Insulin glargine 100 U/ml pen, pack of 5; its only batch (1) is in cold room 2. Not short before the quarantine, short by 40 after it
+  case 7, replayed deliveries: 15 re-sent, 0 stored twice
+  case 8, replayed sensor readings: 321 re-sent, 321 absorbed
+  quarantine granularity example: cold room 2 batches that also have stock in another room: 3
+  order picks: 593 pick movements for the allocations of picked and packed orders (source_ref OPK-<order>-<batch>-<location>)
+  cold room 2 batches with stock on 14 March (must go into quarantine): 96
+
+Check: batch/location pairs with negative stock: 0
+Check: movements that push a batch/location below zero when inserted in time order: 0
+Check: products short in SQL (before quarantine): [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; planted: [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; match: True

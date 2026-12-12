@@ -1,0 +1,3 @@
+﻿Using batch 1, location 4, on hand 100
+OK, rejected: Negative stock: movement exceeds stock of this batch in this location
+OK, exact pick accepted
