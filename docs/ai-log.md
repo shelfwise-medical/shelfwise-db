@@ -317,6 +317,44 @@ I ran `uv run python schema/run_tests.py` myself on my machine: 49 of 49 tests a
 
 **Lesson learned:** I should check the result myself first, without the AI, before accepting what it says it did: open the file, run the test. The AI is there to help me learn and understand, not to do everything for me.
 
+
+### Entry 011 — Sprint 3 covering index proof (T-31), injection self-test (T-32), and named queries (T-40)
+
+**Date:** 12 December 2026
+**Member:** Smit Vekariya
+**AI tool:** Gemini
+**Task:** T-29 review/confirmation, T-31 covering index benchmark, T-32 SQL injection self-test, T-40 named queries (`UC1`–`UC7`), and T-42 report Sections 4–5.
+
+**What AI produced:**
+
+Generated `docs/benchmarks/IndexProof/index_proof.py` to benchmark `ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty)` across 5 interleaved runs on the full dataset, `docs/benchmarks/Injection/test_injection.py` for T-32, and `queries/queries.sql` + `queries/run_queries.py` for all seven charter use cases (`UC1`–`UC7`).
+
+**What was wrong, uncertain or incomplete:**
+
+Two schema assumptions in the initial test scripts failed on first execution:
+1. `test_injection.py` initially queried `product.code`, which does not exist in `schema/schema.sql` (`product` has `product_id` and `name`).
+2. `UC4_recall_trace` in `queries/queries.sql` initially selected `c.city` from `customer`, which does not exist in `schema/schema.sql` (`customer` has `customer_id` and `name`), and `run_queries.py` initially asserted `len(full_shortages) == 12` before checking the integrated full dataset's 96 Cold Room 2 quarantine holds.
+
+**What I accepted, corrected or rejected:**
+
+I corrected `test_injection.py` to filter on `product.name`, removed the nonexistent `c.city` column from `UC4_recall_trace`, updated `run_queries.py` to verify the integrated full dataset shortage count and the Monday insulin shortage (`product 1 = 40`), and confirmed Anshpreet's T-29 reservation-cap proposal in `docs/decision-record.md` before merging it into `main`.
+
+**How I verified the result:**
+
+- **T-29:** Verified 29/29 checks in `integrity/tests-t29.out` and merged `anshpreet/T-29-reservation-cap` into `main` (`9f7af08`).
+- **T-31:** Executed `uv run python docs/benchmarks/IndexProof/index_proof.py` on `--full` (`117,993` movements), confirming `USING COVERING INDEX ix_movement_batch_location_qty`, 8.63× median speedup (`256.227 ms` -> `29.701 ms`), +2.56 MiB storage delta, and identical 11 shortage rows (`58f0652`).
+- **T-32:** Executed `uv run python docs/benchmarks/Injection/test_injection.py`, passing 9/9 checks (`20/20` and `170/170` rows leaked on unsafe string-built queries vs. `0` rows leaked and intact schema on bound parameters).
+- **T-40:** Executed `uv run python queries/run_queries.py` across both integrated small and full builds, passing 21/21 checks and writing `queries/outputs/UC1_shortage_list.txt` through `queries/outputs/UC7_stock_by_location.txt`.
+
+**Evidence links:**
+
+- [`docs/benchmarks/IndexProof/index-proof-full.txt`](benchmarks/IndexProof/index-proof-full.txt)
+- [`docs/benchmarks/Injection/injection-small.txt`](benchmarks/Injection/injection-small.txt)
+- [`queries/queries.sql`](../queries/queries.sql) and [`queries/outputs/`](../queries/outputs/)
+- [`docs/report.md`](report.md) (Sections 4 and 5)
+
+**Lesson learned:** Always verify exact column names directly against `schema/schema.sql` and test queries against the integrated post-quarantine dataset rather than assuming pre-quarantine row counts.
+
 ## 3. Team contributions â€” awaiting individual entries
 
 Each member should contribute at least one genuine example from their own project work.
@@ -328,7 +366,7 @@ Each member should contribute at least one genuine example from their own projec
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Pending |
 | Chengpu Li | Cold-chain integrity | Pending |
-| Smit Vekariya | Queries and indexes | Entry 004 |
+| Smit Vekariya | Queries and indexes | Entries 004, 011 |
 | Chanbopha Rin | Benchmarking | Entry 005 |
 | Ian Okach | Interface and demonstration | Entry 006 |
 
