@@ -102,6 +102,11 @@ Rules that depend on "today" (expiry check for allocation, FEFO) take the date a
 - An allocation counts as reserved **only while its order has status `allocated`**. Once the pick movements exist, the stock is already deducted, so the allocation must not be subtracted again. Allocations of `picked`, `packed`, `shipped` and `cancelled` orders never count.
 - Available = on hand (`SUM(qty)` of movements) − reserved (`allocation.qty` of orders with status `allocated`), counting only batches with `status = 'released'` and a later `expiry_date` than the reference date.
 - Sprint 1 picks all allocations of an order together (no partial picks).
+- **T-29, one rule for the shortage query, `fefo_pick_list` and the picking trigger:**
+  - *Free stock of a batch for an order* = eligible stock (released, not expired, rooms without an open hold, rooms with more than zero) − what **other** allocated orders reserve on that batch, never below zero. The other orders' reservation is taken from the batch's rooms in room order first. `allocated → picked` is refused ("other allocated orders reserve part of it") when an allocation is larger than its free stock, and the pick movements go to exactly the rooms `fefo_pick_list` shows. Example: 30 eligible, 25 reserved by another order, this order allocated 10 → `fefo_pick_list` PICK 5 / SHORT 5, the trigger refuses, the first query reports the product short by 5.
+  - *Fulfilment:* a line is covered only by its allocations. The part of a line of an allocated order without an allocation is outstanding demand in the first query, a SHORT row in `fefo_pick_list`, and `allocated → picked` is refused ("not fully allocated"). Example: 100 ordered, 60 allocated → PICK 60, SHORT 40, refused.
+  - Evidence: `integrity/test_t29.py` (fixture cases, answer keys, trigger and `fefo_pick_list` agree on every allocated order).
+  - Open: when reservations exceed the eligible stock of a batch (all of its rooms held), whether the uncovered part is reported as a shortage. Today the first query leaves such a reservation out.
 - To be confirmed with Smit: his first query uses the same rule.
 
 ## Open questions for Monday
