@@ -49,10 +49,17 @@ eligible_product_stock AS (
 --    (picked/packed orders are already deducted via stock_movement, Decision A).
 --    Requiring an eligible (unquarantined) location on the batch ensures stock
 --    blocked by a room-level hold is never double-counted against remaining stock.
-active_allocations AS (
+--    T-29: per batch, a reservation counts only up to the eligible stock of that batch
+--    (rooms without an open hold); the rest is unsafe_reserved_qty and is reported as
+--    shortage. Example (decision record, 7 Dec): 50 reserved on a batch with 30 eligible ->
+--    30 counted, safe available 0 (not -20), 20 unsafe. The shortage number is the same as
+--    before (demand + reserved - eligible); only safe available can no longer go negative.
+--    Open (T-29): a batch whose rooms are all held still drops out here (EXISTS below).
+reserved_by_batch AS (
     SELECT
         a.product_id,
-        COALESCE(SUM(a.qty), 0) AS allocated_qty
+        a.batch_id,
+        SUM(a.qty) AS reserved_qty
     FROM allocation AS a
     JOIN customer_order AS co
         ON co.order_id = a.order_id
@@ -74,7 +81,20 @@ active_allocations AS (
                   AND qh.to_ts IS NULL
             )
       )
-    GROUP BY a.product_id
+    GROUP BY a.product_id, a.batch_id
+),
+
+active_allocations AS (
+    SELECT
+        r.product_id,
+        SUM(MIN(r.reserved_qty, MAX(0, COALESCE(e.batch_eligible_qty, 0)))) AS allocated_qty,
+        SUM(r.reserved_qty - MIN(r.reserved_qty, MAX(0, COALESCE(e.batch_eligible_qty, 0)))) AS unsafe_reserved_qty
+    FROM reserved_by_batch AS r
+    LEFT JOIN (SELECT batch_id, SUM(location_on_hand_qty) AS batch_eligible_qty
+               FROM eligible_batch_location_stock
+               GROUP BY batch_id) AS e
+        ON e.batch_id = r.batch_id
+    GROUP BY r.product_id
 ),
 
 -- 3. Unallocated demand: every line of an order still in 'created' status, plus (T-29) the
@@ -103,7 +123,8 @@ product_stock_summary AS (
         COALESCE(eps.eligible_stock_qty, 0) AS eligible_stock_qty,
         COALESCE(aa.allocated_qty, 0) AS allocated_qty,
         COALESCE(eps.eligible_stock_qty, 0) - COALESCE(aa.allocated_qty, 0) AS safe_available_qty,
-        COALESCE(od.outstanding_demand_qty, 0) AS outstanding_demand_qty
+        COALESCE(od.outstanding_demand_qty, 0) AS outstanding_demand_qty,
+        COALESCE(aa.unsafe_reserved_qty, 0) AS unsafe_reserved_qty
     FROM product AS pr
     LEFT JOIN eligible_product_stock AS eps
         ON eps.product_id = pr.product_id
@@ -121,7 +142,8 @@ SELECT
     allocated_qty,
     safe_available_qty,
     outstanding_demand_qty,
-    (outstanding_demand_qty - safe_available_qty) AS shortage_qty
+    unsafe_reserved_qty,
+    (outstanding_demand_qty + unsafe_reserved_qty - safe_available_qty) AS shortage_qty
 FROM product_stock_summary
-WHERE outstanding_demand_qty > safe_available_qty
+WHERE outstanding_demand_qty + unsafe_reserved_qty > safe_available_qty
 ORDER BY shortage_qty DESC, product_id ASC;

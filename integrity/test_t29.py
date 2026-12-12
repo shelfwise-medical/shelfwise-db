@@ -32,6 +32,12 @@ PICK_TS = '2026-03-16T08:00:00'
 AS_OF = '2026-03-16'
 FIRST_QUERY = (ROOT / 'queries/first-query.sql').read_text(encoding='utf-8-sig')
 FEFO = (ROOT / 'queries/fefo_pick_list.sql').read_text(encoding='utf-8-sig')
+try:
+    import yaml
+    DATASETTE = yaml.safe_load((ROOT / 'interface/metadata.yml').read_text(encoding='utf-8'))[
+        'databases']['shelfwise']['queries']['shortage_list']['sql']
+except ImportError:                       # Datasette's copy is checked only where PyYAML is installed
+    DATASETTE = None
 # Answer keys of the integrated build (ingest/README.md, T-28 evidence of 10 Dec), (product, shortage).
 KEYS = {
     'small': [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)],
@@ -69,8 +75,15 @@ def fefo(con, order_id):
     return picks, shorts
 
 
-def shortage(con):
-    return {r[0]: (r[3], r[4], r[5], r[6], r[7]) for r in con.execute(FIRST_QUERY, {'as_of_date': AS_OF})}
+SHORTAGE_COLS = ('eligible_stock_qty', 'allocated_qty', 'safe_available_qty', 'outstanding_demand_qty',
+                 'unsafe_reserved_qty', 'shortage_qty')
+
+
+def shortage(con, sql=FIRST_QUERY):
+    """{product_id: (eligible, counted reservations, safe available, demand, unsafe reserved, shortage)}"""
+    cur = con.execute(sql, {'as_of_date': AS_OF})
+    names = [d[0] for d in cur.description]
+    return {r[names.index('product_id')]: tuple(r[names.index(n)] for n in SHORTAGE_COLS) for r in cur}
 
 
 def status(con, order_id):
@@ -120,7 +133,7 @@ with closing(sqlite3.connect(':memory:', isolation_level=None)) as c:
           p == [(10, 1, 60)] and s == [(1, 40)], f'{p} {s}')
     row = shortage(c).get(1)
     check('1. first query: the 40 count as outstanding demand (80 eligible - 60 reserved = 20 safe, short 20)',
-          row == (80, 60, 20, 40, 20), repr(row))
+          row == (80, 60, 20, 40, 0, 20), repr(row))
     err = pick(c, 1)
     check('1. trigger refuses allocated -> picked with the message',
           err is not None and 'not fully allocated' in err, err or 'accepted')
@@ -135,7 +148,8 @@ with closing(sqlite3.connect(':memory:', isolation_level=None)) as c:
     p, s = fefo(c, 3)
     check('2. fefo_pick_list for order 3: PICK 5 / SHORT 5', p == [(20, 1, 5)] and s == [(2, 5)], f'{p} {s}')
     row = shortage(c).get(2)
-    check('2. first query: product short by 5 (30 eligible, 35 reserved)', row is not None and row[-1] == 5, repr(row))
+    check('2. first query: product short by 5 (30 counted of 35 reserved, 5 unsafe, safe available 0)',
+          row == (30, 30, 0, 0, 5, 5), repr(row))
     err = pick(c, 3)
     check('2. trigger refuses order 3 with the message (it used to accept and deduct 10)',
           err is not None and 'other allocated orders reserve' in err, err or 'accepted')
@@ -179,6 +193,34 @@ with closing(sqlite3.connect(':memory:', isolation_level=None)) as c:
     except sqlite3.DatabaseError as e:
         check('4. a direct pick from the held room is refused', 'quarantine hold' in str(e), str(e))
 
+    # The backlog case of T-29 (finding of 7 Dec): 100 units split over two rooms, a hold on the
+    # room with 70, so 30 eligible; 50 reserved by an allocated order, 100 demanded by a new one.
+    print('\nBacklog case: batch 50 has 30 + 70 units, the 70 are held; 50 reserved, 100 more demanded')
+    c.executescript("""
+        INSERT INTO product VALUES (5, 'Vaccine', 1, 2.0, 8.0);
+        INSERT INTO location VALUES (4, 'Cold room 2', 1);
+        INSERT INTO batch VALUES (50, 5, 1, 'VAC-A', '2027-01-31', 'released');
+        INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref) VALUES
+            (50, 3, 30, 'receipt', '2026-03-01T08:00:00', 'R-50-3'),
+            (50, 4, 70, 'receipt', '2026-03-01T08:00:00', 'R-50-4');
+        INSERT INTO quarantine_hold (batch_id, location_id, from_ts, reason) VALUES
+            (50, 4, '2026-03-14T02:00:00', 'excursion');
+    """)
+    order(7, 5, 50, [(50, 50)])
+    c.execute("INSERT INTO customer_order (order_id, customer_id, status, created_at) "
+              "VALUES (8, 1, 'created', '2026-03-15T09:00:00')")
+    c.execute('INSERT INTO order_line VALUES (8, 5, 100)')
+    row = shortage(c).get(5)
+    check('5. first query: 30 eligible, 30 of the 50 counted, safe available 0 (was -20), 20 unsafe, short 120',
+          row == (30, 30, 0, 100, 20, 120), repr(row))
+    p, s = fefo(c, 7)
+    check('5. fefo_pick_list for the reserving order: PICK 30 / SHORT 20', p == [(50, 3, 30)] and s == [(5, 20)],
+          f'{p} {s}')
+    check('5. trigger refuses it with the hold message', 'quarantine hold' in (pick(c, 7) or ''))
+    if DATASETTE:
+        check('fixture: Datasette shortage_list gives the same rows as first-query.sql',
+              shortage(c, DATASETTE) == shortage(c))
+
     neg = c.execute('SELECT COUNT(*) FROM (SELECT 1 FROM stock_movement GROUP BY batch_id, location_id '
                     'HAVING SUM(qty) < 0)').fetchone()[0]
     check('fixture: no negative stock anywhere', neg == 0, str(neg))
@@ -211,6 +253,11 @@ try:
         with closing(sqlite3.connect(db, isolation_level=None)) as c:
             key = sorted((p, s[-1]) for p, s in shortage(c).items())
             check(f'{name}: first query answer key unchanged', key == KEYS[name], repr(key))
+            neg_safe = [p for p, s in shortage(c).items() if s[2] < 0]
+            check(f'{name}: safe available is never negative', not neg_safe, repr(neg_safe))
+            if DATASETTE:
+                check(f'{name}: Datasette shortage_list gives the same rows as first-query.sql',
+                      shortage(c, DATASETTE) == shortage(c))
             orders = [r[0] for r in c.execute(
                 "SELECT order_id FROM customer_order WHERE status = 'allocated' ORDER BY order_id")]
             agree, accepted, refused, bad = 0, 0, {}, []
