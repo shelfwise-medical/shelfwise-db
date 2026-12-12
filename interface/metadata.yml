@@ -190,9 +190,10 @@ databases:
               FROM eligible_batch_location_stock
               GROUP BY product_id
           ),
-          active_allocations AS (
+          reserved_by_batch AS (
               SELECT a.product_id,
-                     COALESCE(SUM(a.qty), 0) AS allocated_qty
+                     a.batch_id,
+                     SUM(a.qty) AS reserved_qty
               FROM allocation AS a
               JOIN customer_order AS co ON co.order_id = a.order_id
               JOIN batch AS b ON b.batch_id = a.batch_id
@@ -212,7 +213,17 @@ databases:
                             AND qh.to_ts IS NULL
                       )
                 )
-              GROUP BY a.product_id
+              GROUP BY a.product_id, a.batch_id
+          ),
+          active_allocations AS (
+              SELECT r.product_id,
+                     SUM(MIN(r.reserved_qty, MAX(0, COALESCE(e.batch_eligible_qty, 0)))) AS allocated_qty,
+                     SUM(r.reserved_qty - MIN(r.reserved_qty, MAX(0, COALESCE(e.batch_eligible_qty, 0)))) AS unsafe_reserved_qty
+              FROM reserved_by_batch AS r
+              LEFT JOIN (SELECT batch_id, SUM(location_on_hand_qty) AS batch_eligible_qty
+                         FROM eligible_batch_location_stock
+                         GROUP BY batch_id) AS e ON e.batch_id = r.batch_id
+              GROUP BY r.product_id
           ),
           outstanding_demand AS (
               SELECT ol.product_id,
@@ -232,7 +243,8 @@ databases:
                      COALESCE(eps.eligible_stock_qty, 0) AS eligible_stock_qty,
                      COALESCE(aa.allocated_qty, 0) AS allocated_qty,
                      COALESCE(eps.eligible_stock_qty, 0) - COALESCE(aa.allocated_qty, 0) AS safe_available_qty,
-                     COALESCE(od.outstanding_demand_qty, 0) AS outstanding_demand_qty
+                     COALESCE(od.outstanding_demand_qty, 0) AS outstanding_demand_qty,
+                     COALESCE(aa.unsafe_reserved_qty, 0) AS unsafe_reserved_qty
               FROM product AS pr
               LEFT JOIN eligible_product_stock AS eps ON eps.product_id = pr.product_id
               LEFT JOIN active_allocations AS aa ON aa.product_id = pr.product_id
@@ -245,9 +257,10 @@ databases:
                  allocated_qty,
                  safe_available_qty,
                  outstanding_demand_qty,
-                 (outstanding_demand_qty - safe_available_qty) AS shortage_qty
+                 unsafe_reserved_qty,
+                 (outstanding_demand_qty + unsafe_reserved_qty - safe_available_qty) AS shortage_qty
           FROM product_stock_summary
-          WHERE outstanding_demand_qty > safe_available_qty
+          WHERE outstanding_demand_qty + unsafe_reserved_qty > safe_available_qty
           ORDER BY shortage_qty DESC, product_id ASC;
 
       # ── Presentation forms and views (docs/playbook.md) ─────────────────
