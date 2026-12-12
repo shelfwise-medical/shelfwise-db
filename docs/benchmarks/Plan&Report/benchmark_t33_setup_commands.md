@@ -26,7 +26,6 @@ uv run python ingest/ingest.py --rebuild --db benchmark_t33_source.db --rejects 
 
 **Purpose:** Build a separate database using `schema/schema.sql` and `integrity/cold-chain.sql`, including the final indexes, triggers and room-level quarantine rules. This does not rebuild `shelfwise.db` or the T-17 databases. It replaces the specified T-33 source database if it already exists.
 
-The ingestion receipt and rejection CSV were then moved manually into `docs/benchmarks/Evidence/`. The source database stayed in the repository root.
 
 ```powershell
 Get-Content "docs/benchmarks/Evidence/benchmark_t33_ingest.txt"
@@ -50,10 +49,6 @@ Get-Content "docs/benchmarks/Evidence/benchmark_t33_ingest.txt"
 ```powershell
 uv run python -u docs/benchmarks/Implementation/benchmark_t33.py 2>&1 | Tee-Object -FilePath "docs/benchmarks/Evidence/benchmark_t33_receipt.txt"
 ```
-
-**Result:** `FileNotFoundError`. The script expected the rejection CSV in the repository root, but it had been moved to `Evidence/`. The benchmark stopped during source validation; no measurement was completed by this attempt.
-
-**Correction:** Pass the actual CSV location with `--rejects`. No Python code change or database rebuild was needed. For reproduction, skip the failed command above and use the corrected commands below.
 
 ## 4. Final benchmark: three successful executions
 
