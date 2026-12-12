@@ -4,14 +4,14 @@ SQLite 3.53.1
 
 Case 1: order 1 asks for 100 saline, 60 allocated on batch 10 (80 eligible)
 PASS | 1. fefo_pick_list: PICK 60 and SHORT 40 for the unallocated part | [(10, 1, 60)] [(1, 40)]
-PASS | 1. first query: the 40 count as outstanding demand (80 eligible - 60 reserved = 20 safe, short 20) | (80, 60, 20, 40, 20)
+PASS | 1. first query: the 40 count as outstanding demand (80 eligible - 60 reserved = 20 safe, short 20) | (80, 60, 20, 40, 0, 20)
 PASS | 1. trigger refuses allocated -> picked with the message | Order is not fully allocated: allocate every order line before picking
 PASS | 1. order stays allocated, no movement written
 PASS | 1. still refused while 20 are missing
 
 Case 2: batch 20 has 30 eligible; order 2 reserves 25, order 3 is allocated 10
 PASS | 2. fefo_pick_list for order 3: PICK 5 / SHORT 5 | [(20, 1, 5)] [(2, 5)]
-PASS | 2. first query: product short by 5 (30 eligible, 35 reserved) | (30, 35, -5, 0, 5)
+PASS | 2. first query: product short by 5 (30 counted of 35 reserved, 5 unsafe, safe available 0) | (30, 30, 0, 0, 5, 5)
 PASS | 2. trigger refuses order 3 with the message (it used to accept and deduct 10) | Not enough stock to pick this order: other allocated orders reserve part of it
 PASS | 2. order 3 stays allocated, no movement written
 PASS | 2. order 2 is short too while order 3 also reserves (PICK 20 / SHORT 5) | [(20, 1, 20)] [(2, 5)]
@@ -26,14 +26,22 @@ PASS | 3. order 4 then picks its 15 from what is left | None [(30, 1, 15)]
 Held stock: batch 40 is under a hold opened 2026-03-14T02:00
 PASS | 4. held stock: fefo SHORT 5 and the trigger refuses with the hold message | [] [(4, 5)] Cannot pick stock under active quarantine hold
 PASS | 4. a direct pick from the held room is refused | Cannot pick stock under active quarantine hold
+
+Backlog case: batch 50 has 30 + 70 units, the 70 are held; 50 reserved, 100 more demanded
+PASS | 5. first query: 30 eligible, 30 of the 50 counted, safe available 0 (was -20), 20 unsafe, short 120 | (30, 30, 0, 100, 20, 120)
+PASS | 5. fefo_pick_list for the reserving order: PICK 30 / SHORT 20 | [(50, 3, 30)] [(5, 20)]
+PASS | 5. trigger refuses it with the hold message
+PASS | fixture: Datasette shortage_list gives the same rows as first-query.sql
 PASS | fixture: no negative stock anywhere | 0
 
 === PART 2: GENERATED SMALL DATASET ===
 PASS | small: rebuild loads with 0 rejected rows
 PASS | small: first query answer key unchanged | [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)]
+PASS | small: safe available is never negative | []
+PASS | small: Datasette shortage_list gives the same rows as first-query.sql
 INFO | 2 allocated orders: accepted 1, refused 1: {'Cannot pick stock under active quarantine hold': 1}
 PASS | small: at least one real allocated order picked | 1
 PASS | small: trigger and fefo_pick_list agree on every allocated order (accepted = no SHORT row and the same PICK rows; refused = a SHORT row, nothing written) | 2/2; first disagreements: []
 PASS | small: no negative stock after picking | 0
 
-Checks: 23/23 PASS; failed: 0
+Checks: 29/29 PASS; failed: 0

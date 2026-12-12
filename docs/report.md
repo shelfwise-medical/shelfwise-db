@@ -87,21 +87,60 @@ The generator's own database is the **pre-quarantine** baseline (no cold-chain t
 
 **Owner: Smit Vekariya.**
 
-- [ ] State the headline query and explain safe available stock, strict expiry, allocated-only reservations, room-level holds and the agreed T-29 rule for invalidated reservations. Link the fixture and final small/full answer keys, clearly identifying baseline versus post-excursion results.
-- [ ] Collect the named UC1â€“UC7 queries from their owners into `queries/queries.sql`, with bound parameters and one committed output for each. Link the final Datasette interface evidence supplied by Ian (T-41); Ian remains the interface/demo owner.
-- [ ] Present a controlled before/after index comparison using `EXPLAIN QUERY PLAN`, five interleaved full-dataset timings, median and minâ€“max. State the tested index, dataset, method, units and conclusion. Explain the result rather than just pasting a timing.
+### Headline query and safe-stock rules (`UC1_shortage_list`)
+
+The inventory planner's primary question (*"Which products have insufficient safe available stock for outstanding customer orders, and how much more is needed?"*) is implemented in [`queries/first-query.sql`](../queries/first-query.sql) and documented in [`queries/definitions.md`](../queries/definitions.md). Every rule from the [decision record](decision-record.md) is enforced in SQL:
+
+- **Strict expiry boundary (Decision B / T-02):** only batches with `batch.status = 'released'` and `batch.expiry_date > :as_of_date` (default `'2026-03-16'`) contribute to `eligible_stock_qty`.
+- **Room-level quarantine holds (Decision C / T-03):** stock in a `(batch_id, location_id)` slice is excluded via a single `NOT EXISTS` predicate against `quarantine_hold` (`to_ts IS NULL`), so stock that is both expired and quarantined is never subtracted twice, while unquarantined rooms of a multi-room batch remain available.
+- **Allocated-only reservations & T-29 reservation cap (Decision A / T-14 / T-29):** only `customer_order.status = 'allocated'` reserves stock (`picked` and `packed` orders are already deducted in `stock_movement`). Under the agreed **T-29 rule**, each batch's reservation counts only up to that batch's eligible stock (`allocated_qty`); any excess reserved on stock that later became held or expired is isolated in `unsafe_reserved_qty` and added to `shortage_qty`, keeping `safe_available_qty >= 0` across all products (verified 29/29 checks in [`integrity/test_t29.py`](../integrity/test_t29.py) and receipt [`integrity/tests-t29.out`](../integrity/tests-t29.out)).
+
+| Build mode | Small dataset (`seed 42`) shortage key `(product_id, shortage_qty)` | Full dataset (`seed 42`) |
+|---|---|---|
+| **Pre-quarantine baseline** (generator DB, no cold-chain triggers) | `(2, 32), (7, 50), (8, 20)` | 11 planted shortages (`(5, 60)` highest; insulin product 1 not yet short) |
+| **Integrated build** (`ingest.py --rebuild`, triggers active) | `(2, 207), (7, 50), (1, 40), (6, 21), (5, 20), (8, 20), (3, 12)` | Cold room 2 excursion opens 96 holds; Monday insulin order (product 1) is short by **40** |
+
+**Limitation (T-29 open edge case):** a reservation on a batch whose rooms are **all** under an open quarantine hold still drops out of `reserved_by_batch` (1 batch on small, 17 on full), preserving the published generator answer keys; counting those reservations as shortage would shift the small key (product 4 short by 8).
+
+### Named queries UC1–UC7 (`queries/queries.sql`)
+
+All seven charter use cases are collected with bound parameters (`:name`) in [`queries/queries.sql`](../queries/queries.sql), executed by [`queries/run_queries.py`](../queries/run_queries.py) on the integrated small and full datasets (21/21 checks pass), and saved in [`queries/outputs/`](../queries/outputs/):
+
+| Use case | Named query | Owner | Bound parameters | Committed output |
+|---|---|---|---|---|
+| UC1 | `shortage_list` | Smit Vekariya (T-14, T-29) | `:as_of_date` | [`queries/outputs/UC1_shortage_list.txt`](../queries/outputs/UC1_shortage_list.txt) |
+| UC2 | `fefo_pick_list` | Anshpreet Singh (T-37) | `:order_id`, `:as_of_date` | [`queries/outputs/UC2_fefo_pick_list.txt`](../queries/outputs/UC2_fefo_pick_list.txt) |
+| UC3 | `excursion_batches` | Chengpu Li (T-38 draft, T-40) | `:location_id`, `:from_ts`, `:to_ts` | [`queries/outputs/UC3_excursion_batches.txt`](../queries/outputs/UC3_excursion_batches.txt) |
+| UC4 | `recall_trace` | Chengpu Li (T-38 draft, T-40) | `:batch_id` | [`queries/outputs/UC4_recall_trace.txt`](../queries/outputs/UC4_recall_trace.txt) |
+| UC5 | `expiring_soon` | Smit Vekariya (T-40) | `:as_of_date`, `:days` | [`queries/outputs/UC5_expiring_soon.txt`](../queries/outputs/UC5_expiring_soon.txt) |
+| UC6 | `quarantine_queue` | Chengpu Li / Ian Okach (T-40) | none | [`queries/outputs/UC6_quarantine_queue.txt`](../queries/outputs/UC6_quarantine_queue.txt) |
+| UC7 | `stock_by_location` | Erick Liebisch / Ian Okach (T-40) | `:product_id` | [`queries/outputs/UC7_stock_by_location.txt`](../queries/outputs/UC7_stock_by_location.txt) |
+
+The Datasette interface configuration in [`interface/metadata.yml`](../interface/metadata.yml) uses the same parameterized SQL (synchronized with T-29); final interface screenshots are supplied by Ian Okach under [T-41 #74](https://github.com/shelfwise-medical/shelfwise-db/issues/74).
+
+### Controlled before/after index proof (T-31)
+
+- **Tested index (added to [`schema/schema.sql`](../schema/schema.sql)):** `CREATE INDEX ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty);`
+- **Dataset & method:** Full dataset (`seed 42`, `117,993` `stock_movement` rows, `14,755` `order_line` rows) via [`docs/benchmarks/IndexProof/index_proof.py`](benchmarks/IndexProof/index_proof.py) and receipt [`docs/benchmarks/IndexProof/index-proof-full.txt`](benchmarks/IndexProof/index-proof-full.txt). One warm-up run followed by **5 interleaved runs** (`before` vs. `after`) on identical database copies, verifying identical query output (11 shortage rows).
+
+| Metric | Before (`ix_movement_batch_location`) | After (`ix_movement_batch_location_qty`) | Difference / impact |
+|---|---|---|---|
+| `EXPLAIN QUERY PLAN` on `sm` | `SEARCH sm USING INDEX ix_movement_batch_location (batch_id=?)` | `SEARCH sm USING COVERING INDEX ix_movement_batch_location_qty (batch_id=?)` | Eliminates 117,993 table heap lookups |
+| Median query time (5 interleaved runs) | **256.227 ms** | **29.701 ms** | **8.63× faster** (-88.4 %) |
+| Min – max query time | 223.740 – 291.442 ms | 28.744 – 33.645 ms | Tighter tail latency |
+| Database file size | 17,625,088 bytes | 20,307,968 bytes | **+2.56 MiB** |
+| Bulk insert cost (5,000 movements) | 6.04 µs/row | 26.93 µs/row | +20.89 µs/row |
+
+**Conclusion:** Including `qty` as the third column turns the `(batch_id, location_id)` B-tree into a **covering index** for `eligible_batch_location_stock`, allowing SQLite to aggregate `SUM(sm.qty)` directly from index pages without reading `stock_movement` table rows and cutting median latency from 256.23 ms to 29.70 ms for a modest +2.56 MiB storage cost.
 
 **Work packages:** [T-29 #62](https://github.com/shelfwise-medical/shelfwise-db/issues/62), [T-31 #64](https://github.com/shelfwise-medical/shelfwise-db/issues/64), [T-40 #73](https://github.com/shelfwise-medical/shelfwise-db/issues/73), [T-37 #70](https://github.com/shelfwise-medical/shelfwise-db/issues/70), [T-38 #71](https://github.com/shelfwise-medical/shelfwise-db/issues/71), [T-41 #74](https://github.com/shelfwise-medical/shelfwise-db/issues/74).
-
-**Starting evidence:** [Query definitions](../queries/definitions.md), [First query](../queries/first-query.sql), [Decision record](decision-record.md), [Benchmark directory](benchmarks/), [T-27 lookup plan and single-run measurements](../integrity/tests-t27.out), [Datasette configuration](../interface/metadata.yml), [Interface instructions](../interface/README.md). T-27 is not the final five-run T-31 index proof. Do not claim the reservation rule or all seven named queries are complete until the corresponding evidence exists.
-
 ## 5. Security, integrity and evaluation
 
 **Owners: Anshpreet Singh (order integrity), Chengpu Li (cold-chain integrity), Smit Vekariya (injection), Chanbopha Rin (benchmark), Roberto Navia Guillen (concurrency and reliability).**
 
 - [x] **Anshpreet:** Explain atomic picking, allowed transitions, FEFO and cancellation compensation. Show the accepted and rejected cases, including held/expired stock and all-or-nothing transaction behavior. Link [T-30 #63](https://github.com/shelfwise-medical/shelfwise-db/issues/63), T-29 ([PR #102](https://github.com/shelfwise-medical/shelfwise-db/pull/102)), [T-36 #69](https://github.com/shelfwise-medical/shelfwise-db/issues/69) and [T-37 #70](https://github.com/shelfwise-medical/shelfwise-db/issues/70). Starting evidence: [Order rules](../integrity/order-rules.md), [T-10/T-11 receipts](../integrity/), [T-27 receipt](../integrity/tests-t27.out).
 - [ ] **Chengpu:** Explain the product-specific 30-minute excursion rule, room-level hold, quality closure, release/destruction audit and incident/recall queries. Link the agreed Decision D and integrated small/full evidence; distinguish role-field checks from authenticated identity and record any remaining audit limitation. Link [T-04/T-12/T-13 carry-over #31](https://github.com/shelfwise-medical/shelfwise-db/issues/31) and [T-38 #71](https://github.com/shelfwise-medical/shelfwise-db/issues/71). Starting evidence: [Cold-chain rules](../integrity/cold-chain-rules.md), [SQL](../integrity/cold-chain.sql), [Integration notes](../integrity/cold-chain-integration.md), [63-check receipt](../integrity/tests-cold-chain-integrated.out), [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16).
-- [ ] **Smit:** Describe bound parameters at the external input boundary and show the injection self-test: vulnerable string-built query versus safe bound query in a disposable test. Link [T-32 #65](https://github.com/shelfwise-medical/shelfwise-db/issues/65), the script and committed output; check the final named queries and interface inputs. Do not claim security of untested inputs.
+**SQL injection self-test (Smit Vekariya, [T-32 #65](https://github.com/shelfwise-medical/shelfwise-db/issues/65)):** Every named query in [`queries/queries.sql`](../queries/queries.sql) and every Datasette query/form in [`interface/metadata.yml`](../interface/metadata.yml) binds external input through SQLite named parameters (`:as_of_date`, `:order_id`, `:batch_id`, `:location_id`, `:product_id`, `:days`), never string interpolation. In [`docs/benchmarks/Injection/test_injection.py`](benchmarks/Injection/test_injection.py) (receipt [`docs/benchmarks/Injection/injection-small.txt`](benchmarks/Injection/injection-small.txt), 9/9 checks pass on the small dataset), string-concatenated control queries exposed to `' OR '1'='1` leak every row in `product` (20/20 rows) and `order_line` (170/170 rows), whereas the bound queries treat `' OR '1'='1`, `2026-03-16' OR '1'='1' --`, `UNION SELECT`, and `'; DROP TABLE product; --` strictly as literal data values, returning 0 matching rows and leaving all 20 `product` rows intact. **Limit:** parameterization protects SQL parsing against tainted values, but application-level authentication and authorization are out of scope (cut list).
 - [ ] **Chanbopha:** Compare calculated versus stored stock under the final rules. Establish identical answers before comparing read time, write cost and storage; report measured values and recommendation. Link [T-33 #66](https://github.com/shelfwise-medical/shelfwise-db/issues/66), [preliminary report](benchmarks/Plan%26Report/benchmark_report.md) and final benchmark evidence separately.
 ### Order integrity (Anshpreet Singh)
 
