@@ -67,11 +67,23 @@ consecutive five-minute samples.
 The default incident window shows the seeded Cold room 2 event on 14 March
 2026. Cold-room and product selectors are populated from the database, so the
 dashboard does not rely on fixed IDs. The two interface-owned canned queries,
-`cold_room_temperature_log` and `cold_room_affected_batches`, are provisional
-until reconciled with Smit's T-40 query bundle.
+`cold_room_temperature_log` and `cold_room_affected_batches`, support the
+timeline and hold-history display. The dashboard also links to the T-40
+charter queries, including the canonical UC1 shortage query and UC3 excursion
+batch query.
+
+The T-40 query bundle is available as Datasette canned queries:
+
+| Use case | Query | Parameters |
+|---|---|---|
+| UC1: shortage list | `shortage_list` | `as_of_date` |
+| UC3: excursion batches | `UC3_excursion_batches` | `location_id`, `from_ts`, `to_ts` |
+| UC4: recall trace | `UC4_recall_trace` | `batch_id` |
+| UC6: quarantine queue | `UC6_quarantine_queue` | none |
+| UC7: stock by location | `UC7_stock_by_location` | `product_id` |
 
 The existing shortage section remains available below the incident view. It
-loads the parameterized `shortage_list` query for the selected reference date
+loads the T-40 `shortage_list` query for the selected reference date
 and uses its results for the shortage KPIs, triage charts, action table and CSV
 export. The bar chart distinguishes cold-chain from ambient products; the
 supply chart compares positive safe availability with the calculated deficit.
@@ -111,5 +123,5 @@ HTTP 200 for the root page, and JSON API requests successfully opened every tabl
 | `allocation` | accessible |
 
 The `shortage_list` canned query is the dashboard's single source of shortage
-data. `views.md` records its current dashboard use and the remaining proposed
-operational views.
+data and follows the T-40 UC1 query. `views.md` records its current dashboard
+use and the remaining proposed operational views.

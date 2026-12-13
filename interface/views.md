@@ -17,9 +17,27 @@ expiry. The view uses `cold_room_temperature_log` and
 
 The shortage section below it retains the `shortage_list` reference-date
 parameter, KPIs, charts, action table and CSV export. The incident section
-reports sensor and hold records; it does not activate quarantine itself. The
-two cold-chain queries are provisional pending reconciliation with the T-40
-query bundle.
+reports sensor and hold records; it does not activate quarantine itself.
+The dashboard links to the T-40 canned queries for UC1, UC3, UC4, UC6 and UC7;
+the interface-specific timeline and hold-history queries remain dedicated to
+the dashboard display.
+
+## T-40 charter queries (implemented)
+
+The interface exposes the verified query bundle from
+[`queries/queries.sql`](../queries/queries.sql) as parameterized Datasette
+canned queries:
+
+| Use case | Datasette query | Parameters |
+|---|---|---|
+| UC1: safe-stock shortage list | `shortage_list` | `as_of_date` |
+| UC3: batches in an excursion window | `UC3_excursion_batches` | `location_id`, `from_ts`, `to_ts` |
+| UC4: recall trace | `UC4_recall_trace` | `batch_id` |
+| UC6: open quarantine queue | `UC6_quarantine_queue` | none |
+| UC7: stock by location | `UC7_stock_by_location` | `product_id` |
+
+These queries use bound parameters and match the corresponding T-40 query
+definitions. UC1 is also the single shortage data source used by the dashboard.
 
 ## 1. Leviscus: shortage control
 

@@ -35,6 +35,18 @@ databases:
           <a class="sw-nav-link" href="/shelfwise/audit_log">Audit log</a>
         </nav>
 
+        <section aria-labelledby="sw-use-case-queries-title">
+          <p class="sw-eyebrow">Charter queries · T-40</p>
+          <h3 id="sw-use-case-queries-title">Explore operational queries</h3>
+          <nav class="sw-nav" aria-label="Charter use-case queries">
+            <a class="sw-nav-link" href="/shelfwise/shortage_list?as_of_date=2026-03-16">UC1 · Shortages</a>
+            <a class="sw-nav-link" href="/shelfwise/UC3_excursion_batches">UC3 · Excursion batches</a>
+            <a class="sw-nav-link" href="/shelfwise/UC4_recall_trace">UC4 · Recall trace</a>
+            <a class="sw-nav-link" href="/shelfwise/UC6_quarantine_queue">UC6 · Quarantine queue</a>
+            <a class="sw-nav-link" href="/shelfwise/UC7_stock_by_location">UC7 · Stock by location</a>
+          </nav>
+        </section>
+
         <section aria-labelledby="sw-cold-chain-title">
           <div class="sw-section-intro">
             <div>
@@ -336,11 +348,11 @@ databases:
                    qh.reason
           ORDER BY qh.from_ts DESC, p.name, b.batch_id;
       shortage_list:
-        title: Safe-stock shortage list
-        description: Products whose outstanding demand exceeds eligible, unallocated stock after room-level quarantine holds.
+        title: "UC1: Safe-stock shortage list"
+        description: Products whose outstanding demand exceeds safe available stock after expiry, allocations and active room-level holds.
         sql: |
           WITH params AS (
-              SELECT COALESCE(:as_of_date, '2026-03-16') AS as_of_date
+              SELECT COALESCE(NULLIF(:as_of_date, ''), '2026-03-16') AS as_of_date
           ),
           eligible_batch_location_stock AS (
               SELECT b.product_id,
@@ -439,6 +451,160 @@ databases:
           FROM product_stock_summary
           WHERE outstanding_demand_qty + unsafe_reserved_qty > safe_available_qty
           ORDER BY shortage_qty DESC, product_id ASC;
+      UC3_excursion_batches:
+        title: "UC3: Batches in a cold-room excursion window"
+        description: Which batches had stock in this cold room during the selected time window?
+        sql: |
+          WITH stock_before_window_end AS (
+              SELECT
+                  sm.batch_id,
+                  sm.location_id,
+                  SUM(sm.qty) AS qty_at_window_end
+              FROM stock_movement AS sm
+              WHERE sm.location_id = CAST(:location_id AS INTEGER)
+                AND sm.ts <= :to_ts
+              GROUP BY sm.batch_id, sm.location_id
+              HAVING SUM(sm.qty) > 0
+          ),
+          moved_during_window AS (
+              SELECT
+                  sm.batch_id,
+                  sm.location_id,
+                  SUM(CASE WHEN sm.qty > 0 THEN sm.qty ELSE 0 END) AS qty_in_during_window,
+                  SUM(CASE WHEN sm.qty < 0 THEN -sm.qty ELSE 0 END) AS qty_out_during_window
+              FROM stock_movement AS sm
+              WHERE sm.location_id = CAST(:location_id AS INTEGER)
+                AND sm.ts >= :from_ts
+                AND sm.ts <= :to_ts
+              GROUP BY sm.batch_id, sm.location_id
+          )
+          SELECT
+              b.batch_id,
+              b.lot_no,
+              p.product_id,
+              p.name AS product_name,
+              l.location_id,
+              l.name AS location_name,
+              b.expiry_date,
+              b.status AS batch_status,
+              COALESCE(sb.qty_at_window_end, 0) AS qty_in_room,
+              COALESCE(mw.qty_in_during_window, 0) AS qty_received_in_window,
+              COALESCE(mw.qty_out_during_window, 0) AS qty_picked_in_window,
+              CASE
+                  WHEN EXISTS (
+                      SELECT 1
+                      FROM quarantine_hold AS qh
+                      WHERE qh.batch_id = b.batch_id
+                        AND qh.location_id = l.location_id
+                        AND qh.to_ts IS NULL
+                  ) THEN 1
+                  ELSE 0
+              END AS has_open_hold
+          FROM batch AS b
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = CAST(:location_id AS INTEGER)
+          LEFT JOIN stock_before_window_end AS sb ON sb.batch_id = b.batch_id
+          LEFT JOIN moved_during_window AS mw ON mw.batch_id = b.batch_id
+          WHERE COALESCE(sb.qty_at_window_end, 0) > 0
+             OR COALESCE(mw.qty_in_during_window, 0) > 0
+             OR COALESCE(mw.qty_out_during_window, 0) > 0
+          ORDER BY b.batch_id ASC;
+      UC4_recall_trace:
+        title: "UC4: Recall trace"
+        description: Which customers received units of this batch, when, and how many?
+        sql: |
+          SELECT
+              b.batch_id,
+              b.lot_no,
+              p.product_id,
+              p.name AS product_name,
+              c.customer_id,
+              c.name AS customer_name,
+              co.order_id,
+              co.status AS order_status,
+              a.qty AS allocated_qty,
+              COALESCE(SUM(-sm.qty), 0) AS picked_qty,
+              MIN(sm.ts) AS first_pick_ts,
+              MAX(sm.ts) AS last_pick_ts
+          FROM allocation AS a
+          JOIN batch AS b ON b.batch_id = a.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN customer_order AS co ON co.order_id = a.order_id
+          JOIN customer AS c ON c.customer_id = co.customer_id
+          LEFT JOIN stock_movement AS sm
+              ON sm.batch_id = a.batch_id
+             AND sm.kind = 'pick'
+             AND sm.source_ref LIKE 'OPK-' || co.order_id || '-' || a.batch_id || '-%'
+          WHERE a.batch_id = CAST(:batch_id AS INTEGER)
+            AND co.status IN ('allocated', 'picked', 'packed', 'shipped')
+          GROUP BY
+              b.batch_id, b.lot_no, p.product_id, p.name,
+              c.customer_id, c.name,
+              co.order_id, co.status, a.qty
+          ORDER BY co.order_id ASC;
+      UC6_quarantine_queue:
+        title: "UC6: Open quarantine queue"
+        description: Which batch/location pairs have an open hold, since when, and how much stock is blocked?
+        sql: |
+          SELECT
+              qh.hold_id,
+              b.batch_id,
+              b.lot_no,
+              p.product_id,
+              p.name AS product_name,
+              l.location_id,
+              l.name AS location_name,
+              COALESCE((
+                  SELECT SUM(sm.qty)
+                  FROM stock_movement AS sm
+                  WHERE sm.batch_id = qh.batch_id
+                    AND sm.location_id = qh.location_id
+              ), 0) AS blocked_qty,
+              qh.from_ts AS held_since,
+              s.name AS opened_by,
+              qh.reason
+          FROM quarantine_hold AS qh
+          JOIN batch AS b ON b.batch_id = qh.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = qh.location_id
+          JOIN staff AS s ON s.staff_id = qh.opened_by
+          WHERE qh.to_ts IS NULL
+          ORDER BY qh.hold_id ASC;
+      UC7_stock_by_location:
+        title: "UC7: Stock by location"
+        description: How much of this product is in each location, split by batch and status?
+        sql: |
+          SELECT
+              p.product_id,
+              p.name AS product_name,
+              b.batch_id,
+              b.lot_no,
+              b.expiry_date,
+              b.status AS batch_status,
+              l.location_id,
+              l.name AS location_name,
+              SUM(sm.qty) AS on_hand_qty,
+              CASE
+                  WHEN EXISTS (
+                      SELECT 1
+                      FROM quarantine_hold AS qh
+                      WHERE qh.batch_id = b.batch_id
+                        AND qh.location_id = sm.location_id
+                        AND qh.to_ts IS NULL
+                  ) THEN 'HELD'
+                  WHEN b.status = 'destroyed' THEN 'DESTROYED'
+                  ELSE 'AVAILABLE'
+              END AS room_hold_state
+          FROM stock_movement AS sm
+          JOIN batch AS b ON b.batch_id = sm.batch_id
+          JOIN product AS p ON p.product_id = b.product_id
+          JOIN location AS l ON l.location_id = sm.location_id
+          WHERE b.product_id = CAST(:product_id AS INTEGER)
+          GROUP BY
+              p.product_id, p.name, b.batch_id, b.lot_no, b.expiry_date,
+              b.status, l.location_id, l.name
+          HAVING SUM(sm.qty) <> 0
+          ORDER BY b.expiry_date ASC, b.batch_id ASC, l.location_id ASC;
 
       # ── Presentation forms and views (docs/playbook.md) ─────────────────
       # Write forms (write: true) change the database; the triggers decide what is allowed.
