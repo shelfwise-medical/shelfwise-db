@@ -1,0 +1,12 @@
+=== T-32 SQL INJECTION SELF-TEST (SMALL DATASET, SEED 42) ===
+[UNSAFE STRING-BUILT #1] payload="' OR '1'='1" -> returned 20 rows (all products leaked)
+[UNSAFE STRING-BUILT #2] payload="' OR '1'='1" -> returned 170 rows (all order lines leaked)
+[BOUND PARAM product lookup] payload="' OR '1'='1" -> 0 rows (PASS)
+[BOUND PARAM product lookup] payload="2026-03-16' OR '1'='1' --" -> 0 rows (PASS)
+[BOUND PARAM product lookup] payload="' UNION SELECT 1,name,1,1,1,1,1,1,1 FROM sqlite_master --" -> 0 rows (PASS)
+[BOUND PARAM product lookup] payload="'; DROP TABLE product; --" -> 0 rows (PASS)
+[BOUND PARAM fefo_pick_list.sql] :order_id="' OR '1'='1" -> 0 rows (PASS)
+[BOUND PARAM first-query.sql] :as_of_date="' OR '1'='1" -> executed safely as literal string (2 rows, no syntax error or injection) (PASS)
+[INTEGRITY CHECK] product table intact after DROP TABLE payload (20 rows) (PASS)
+
+Checks: 9/9 PASS; failed: 0

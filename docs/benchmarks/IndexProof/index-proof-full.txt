@@ -1,0 +1,103 @@
+=== T-31 INDEX PROOF (FULL DATASET, SEED 42) ===
+Index tested: CREATE INDEX ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty);
+Query: queries/first-query.sql (as_of_date='2026-03-16')
+Result rows identical before vs after: 11 shortage products
+Shortages: [(5, 60), (130, 59), (176, 56), (90, 51), (67, 50), (125, 43), (37, 42), (76, 40), (103, 27), (94, 22), (16, 14)]
+
+--- EXPLAIN QUERY PLAN (BEFORE) ---
+  id=3 parent=0 detail=MATERIALIZE eligible_product_stock
+  id=6 parent=3 detail=MATERIALIZE eligible_batch_location_stock
+  id=9 parent=6 detail=MATERIALIZE params
+  id=11 parent=9 detail=SCAN CONSTANT ROW
+  id=29 parent=6 detail=SCAN b
+  id=33 parent=6 detail=SEARCH sm USING INDEX ix_movement_batch_location (batch_id=?)
+  id=39 parent=6 detail=CORRELATED SCALAR SUBQUERY 2
+  id=44 parent=39 detail=SEARCH qh USING INDEX ux_hold_open (batch_id=? AND location_id=?)
+  id=57 parent=6 detail=SCAN p
+  id=109 parent=3 detail=SCAN eligible_batch_location_stock
+  id=111 parent=3 detail=USE TEMP B-TREE FOR GROUP BY
+  id=154 parent=0 detail=MATERIALIZE active_allocations
+  id=156 parent=154 detail=CO-ROUTINE reserved_by_batch
+  id=170 parent=156 detail=SCAN a USING INDEX ix_allocation_batch
+  id=173 parent=156 detail=SEARCH co USING INTEGER PRIMARY KEY (rowid=?)
+  id=178 parent=156 detail=SEARCH b USING INTEGER PRIMARY KEY (rowid=?)
+  id=183 parent=156 detail=SEARCH sm EXISTS USING COVERING INDEX ix_movement_batch_location (batch_id=?)
+  id=188 parent=156 detail=CORRELATED SCALAR SUBQUERY 5
+  id=193 parent=188 detail=SEARCH qh USING INDEX ux_hold_open (batch_id=? AND location_id=?)
+  id=204 parent=156 detail=SCAN p
+  id=209 parent=156 detail=USE TEMP B-TREE FOR GROUP BY
+  id=254 parent=154 detail=MATERIALIZE e
+  id=262 parent=254 detail=SCAN eligible_batch_location_stock
+  id=264 parent=254 detail=USE TEMP B-TREE FOR GROUP BY
+  id=308 parent=154 detail=SCAN r
+  id=315 parent=154 detail=BLOOM FILTER ON e (batch_id=?)
+  id=325 parent=154 detail=SEARCH e USING AUTOMATIC COVERING INDEX (batch_id=?) LEFT-JOIN
+  id=334 parent=154 detail=USE TEMP B-TREE FOR GROUP BY
+  id=400 parent=0 detail=MATERIALIZE outstanding_demand
+  id=409 parent=400 detail=SCAN ol USING INDEX ix_order_line_product
+  id=412 parent=400 detail=SEARCH co USING INTEGER PRIMARY KEY (rowid=?)
+  id=428 parent=400 detail=CORRELATED SCALAR SUBQUERY 10
+  id=436 parent=428 detail=SEARCH a USING INDEX sqlite_autoindex_allocation_1 (order_id=? AND product_id=?)
+  id=485 parent=0 detail=SCAN pr USING INDEX sqlite_autoindex_product_1
+  id=492 parent=0 detail=BLOOM FILTER ON eps (product_id=?)
+  id=502 parent=0 detail=SEARCH eps USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=513 parent=0 detail=BLOOM FILTER ON aa (product_id=?)
+  id=524 parent=0 detail=SEARCH aa USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=535 parent=0 detail=BLOOM FILTER ON od (product_id=?)
+  id=545 parent=0 detail=SEARCH od USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=624 parent=0 detail=USE TEMP B-TREE FOR ORDER BY
+
+--- EXPLAIN QUERY PLAN (AFTER) ---
+  id=3 parent=0 detail=MATERIALIZE eligible_product_stock
+  id=6 parent=3 detail=MATERIALIZE eligible_batch_location_stock
+  id=9 parent=6 detail=MATERIALIZE params
+  id=11 parent=9 detail=SCAN CONSTANT ROW
+  id=28 parent=6 detail=SCAN b
+  id=32 parent=6 detail=SEARCH sm USING COVERING INDEX ix_movement_batch_location_qty (batch_id=?)
+  id=37 parent=6 detail=CORRELATED SCALAR SUBQUERY 2
+  id=42 parent=37 detail=SEARCH qh USING INDEX ux_hold_open (batch_id=? AND location_id=?)
+  id=55 parent=6 detail=SCAN p
+  id=107 parent=3 detail=SCAN eligible_batch_location_stock
+  id=109 parent=3 detail=USE TEMP B-TREE FOR GROUP BY
+  id=152 parent=0 detail=MATERIALIZE active_allocations
+  id=154 parent=152 detail=CO-ROUTINE reserved_by_batch
+  id=168 parent=154 detail=SCAN a USING INDEX ix_allocation_batch
+  id=171 parent=154 detail=SEARCH co USING INTEGER PRIMARY KEY (rowid=?)
+  id=176 parent=154 detail=SEARCH b USING INTEGER PRIMARY KEY (rowid=?)
+  id=181 parent=154 detail=SEARCH sm EXISTS USING COVERING INDEX ix_movement_batch_location_qty (batch_id=?)
+  id=186 parent=154 detail=CORRELATED SCALAR SUBQUERY 5
+  id=191 parent=186 detail=SEARCH qh USING INDEX ux_hold_open (batch_id=? AND location_id=?)
+  id=202 parent=154 detail=SCAN p
+  id=207 parent=154 detail=USE TEMP B-TREE FOR GROUP BY
+  id=252 parent=152 detail=MATERIALIZE e
+  id=260 parent=252 detail=SCAN eligible_batch_location_stock
+  id=262 parent=252 detail=USE TEMP B-TREE FOR GROUP BY
+  id=306 parent=152 detail=SCAN r
+  id=313 parent=152 detail=BLOOM FILTER ON e (batch_id=?)
+  id=323 parent=152 detail=SEARCH e USING AUTOMATIC COVERING INDEX (batch_id=?) LEFT-JOIN
+  id=332 parent=152 detail=USE TEMP B-TREE FOR GROUP BY
+  id=398 parent=0 detail=MATERIALIZE outstanding_demand
+  id=407 parent=398 detail=SCAN ol USING INDEX ix_order_line_product
+  id=411 parent=398 detail=BLOOM FILTER ON co (order_id=?)
+  id=420 parent=398 detail=SEARCH co USING INTEGER PRIMARY KEY (rowid=?)
+  id=438 parent=398 detail=CORRELATED SCALAR SUBQUERY 10
+  id=446 parent=438 detail=SEARCH a USING INDEX sqlite_autoindex_allocation_1 (order_id=? AND product_id=?)
+  id=495 parent=0 detail=SCAN pr USING INDEX sqlite_autoindex_product_1
+  id=502 parent=0 detail=BLOOM FILTER ON eps (product_id=?)
+  id=512 parent=0 detail=SEARCH eps USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=523 parent=0 detail=BLOOM FILTER ON aa (product_id=?)
+  id=534 parent=0 detail=SEARCH aa USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=545 parent=0 detail=BLOOM FILTER ON od (product_id=?)
+  id=555 parent=0 detail=SEARCH od USING AUTOMATIC COVERING INDEX (product_id=?) LEFT-JOIN
+  id=634 parent=0 detail=USE TEMP B-TREE FOR ORDER BY
+
+--- INTERLEAVED TIMINGS (5 RUNS, FULL DATASET) ---
+Before runs (ms): [256.227, 291.442, 257.038, 223.74, 223.917]
+Before median: 256.227 ms | min: 223.740 ms | max: 291.442 ms
+After  runs (ms): [28.744, 29.289, 33.645, 30.939, 29.701]
+After  median: 29.701 ms | min: 28.744 ms | max: 33.645 ms
+Speedup (median): 8.63x faster (256.23 ms -> 29.70 ms)
+
+--- STORAGE & WRITE OVERHEAD ---
+DB size before: 17,625,088 bytes | after: 20,307,968 bytes | delta: +2.56 MiB
+Insert cost (5,000 rows): 6.04 us/row before -> 26.93 us/row after (delta: +20.89 us/row)

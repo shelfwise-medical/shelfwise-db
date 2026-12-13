@@ -15,6 +15,9 @@
 --   * an allocated order is picked from its own allocated batches (what T-30 will book);
 --     an order without allocations is picked from any eligible batch of the product
 --   * if the eligible stock does not cover a line, one SHORT row says how much is missing
+--   * T-29: a line allocated only in part (100 ordered, 60 allocated) is never shown as
+--     complete: the part without an allocation is a SHORT row (40). The picking trigger
+--     refuses such an order, so nothing is offered for it
 -- Each row: PICK (take pick_qty from this lot in this room) or SHORT (pick_qty is missing).
 
 WITH params AS (
@@ -94,7 +97,19 @@ picks AS (
     WHERE taken_before < need_qty
 ),
 
--- 6. What the eligible stock cannot cover.
+-- 6. What the eligible stock cannot cover, plus (T-29) any part of a line of an allocated
+--    order that has no allocation.
+unallocated AS (
+    SELECT 'SHORT' AS action, ol.product_id, NULL AS batch_id, NULL AS lot_no,
+           NULL AS expiry_date, NULL AS location_id,
+           ol.qty - SUM(a.qty) AS pick_qty
+    FROM order_line AS ol
+    JOIN allocation AS a ON a.order_id = ol.order_id AND a.product_id = ol.product_id
+    CROSS JOIN params AS p
+    WHERE ol.order_id = p.order_id
+    GROUP BY ol.product_id, ol.qty
+),
+
 shorts AS (
     SELECT 'SHORT' AS action, d.product_id, d.batch_id, NULL AS lot_no, NULL AS expiry_date,
            NULL AS location_id,
@@ -110,7 +125,9 @@ SELECT x.action, x.product_id, pr.name AS product, x.lot_no, x.batch_id, x.expir
        l.name AS room, x.location_id, x.pick_qty
 FROM (SELECT * FROM picks
       UNION ALL
-      SELECT * FROM shorts WHERE pick_qty > 0) AS x
+      SELECT * FROM shorts WHERE pick_qty > 0
+      UNION ALL
+      SELECT * FROM unallocated WHERE pick_qty > 0) AS x
 JOIN product AS pr ON pr.product_id = x.product_id
 LEFT JOIN location AS l ON l.location_id = x.location_id
 ORDER BY x.product_id, x.action = 'SHORT', x.expiry_date, x.lot_no, x.location_id;
