@@ -267,9 +267,10 @@ INSERT INTO order_line VALUES (1, 2, -3);
 -- EXPECT: UNIQUE constraint failed: order_line.order_id, order_line.product_id
 INSERT INTO order_line VALUES (1, 1, 5);
 
--- TEST: an allocation must belong to an existing order line
+-- TEST: an allocation must belong to an existing order line (order 99 does not exist;
+-- batch 1 is product 1, so only the order-line key can fail)
 -- EXPECT: FOREIGN KEY constraint failed
-INSERT INTO allocation VALUES (1, 2, 1, 5);
+INSERT INTO allocation VALUES (99, 1, 1, 5);
 
 -- TEST: allocation.qty must be positive
 -- EXPECT: CHECK constraint failed: qty > 0

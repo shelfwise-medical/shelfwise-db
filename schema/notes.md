@@ -58,12 +58,12 @@ Owner: Erick Liebisch (data model) · Backlog: T-03, T-05
 4. `order_line` and `allocation` are the bridge tables for the two m:n relationships.
 5. Temperature limits live on `product`; readings live on `sensor_reading` per room.
 
-## Why this is in 3NF (final, T-39)
+## Why this is in 3NF, with one documented exception (final, T-39)
 
 The rule behind all three forms: **every fact is written in one place**, and every other column of a row depends on **the key, the whole key, and nothing but the key**. Diagram: [`er-diagram.md`](er-diagram.md).
 
 - **1NF:** every column holds one value (no lists such as "box 1, box 2", no repeated column groups).
-- **2NF:** in the tables with a composite key every non-key column needs the **whole** key: `sensor_reading.temp_c` needs the room **and** the time; `order_line.qty` needs the order **and** the product; `allocation.qty` needs the order, the product **and** the batch. `order_status_transition` has no non-key column.
+- **2NF:** in the tables with a composite key every non-key column needs the **whole** key: `sensor_reading.temp_c` needs the room **and** the time; `order_line.qty` needs the order **and** the product; `allocation.qty` needs the order **and** the batch (`allocation` is the documented exception, see below). `order_status_transition` has no non-key column.
 - **3NF:** no non-key column depends on another non-key column. Checked table by table:
 
 | Table | Key | Depends only on the key | What is deliberately **not** stored here, and where it lives |
@@ -77,13 +77,13 @@ The rule behind all three forms: **every fact is written in one place**, and eve
 | `quarantine_hold` | `hold_id` | batch, room, from/to, reason, who opened/closed, outcome | product (→ via `batch_id`); person's name (→ `staff`) |
 | `customer_order` | `order_id` | customer, status, dates, who cancelled, why | customer name (→ `customer`); person's name (→ `staff`) |
 | `order_line` | `(order_id, product_id)` | qty | product name (→ `product`) |
-| `allocation` | `(order_id, product_id, batch_id)` | qty | expiry date (→ via `batch_id`) |
+| `allocation` | PK `(order_id, product_id, batch_id)`; candidate key `(order_id, batch_id)` | qty | expiry date (→ via `batch_id`). **Exception:** `product_id` is a deliberate copy of `batch.product_id`, enforced by a foreign key (see below) |
 | `order_status_transition` | `(from_status, to_status)` | – (all-key rule table) | – |
 | `audit_log` | `audit_id` | table, record, old/new value, actor, time, reason | actor name and role (→ `staff`) |
 
 **Example of the anomaly 3NF prevents:** if `quarantine_hold` also stored `product_id`, the hold of batch 511 could say product 2 while `batch` 511 says product 1. Nobody could tell which is true. Without the copy, the product is reached with one JOIN and cannot disagree.
 
-**One dependency inside a key (allowed by 3NF, now enforced; T-39 review with Leviscus):** in `allocation`, `batch_id` already determines `product_id` (through `batch.product_id`). So there are two candidate keys: the primary key `(order_id, product_id, batch_id)` and the shorter `(order_id, batch_id)`, because the batch fixes the product. `product_id` is therefore a **prime** attribute (part of a candidate key), and 3NF allows a dependency whose right side is prime. It is **not** in BCNF, because `batch_id` alone is not a key of `allocation`. We keep `product_id` on purpose: it is needed for the composite foreign key to `order_line(order_id, product_id)`. The risk is a row whose `product_id` differs from its batch's product (the picker would take paracetamol for an insulin line). Since the T-39 review this is enforced by the database: `allocation (batch_id, product_id)` references `batch (batch_id, product_id)` (with `UNIQUE (batch_id, product_id)` on `batch` as the target), tested in `tests.sql`. Checked on 10 Dec: small and full datasets load with 0 rejected rows (4 and 865 allocations, 11 and 96 holds).
+**One deliberate exception: `allocation` (denormalized on purpose, enforced by a constraint; T-39 review with Leviscus):** in `allocation`, `batch_id` already determines `product_id` (through `batch.product_id`). So `(order_id, batch_id)` is already enough to identify a row: it is the **candidate key**. The primary key `(order_id, product_id, batch_id)` is a **superkey** (it identifies the row, but it is not minimal). That makes `product_id` a **non-prime** column, and `batch_id → product_id` is a **partial dependency** on part of the candidate key. So `allocation` is **not** in 2NF/3NF, and we do not claim it is. We keep `product_id` on purpose: it is needed for the composite foreign key to `order_line(order_id, product_id)` (an allocation must belong to an existing order line). The risk of the copy is the usual one: a row whose `product_id` differs from its batch's product (the picker would take paracetamol for an insulin line). The database prevents it: `allocation (batch_id, product_id)` references `batch (batch_id, product_id)` (with `UNIQUE (batch_id, product_id)` on `batch` as the target), tested in `tests.sql`. Checked on 13 Dec, merged with main (T-29, T-30, T-36): small and full datasets load with 0 rejected rows (11 and 96 holds); the T-29, T-30, T-36, FEFO, cold-chain, reliability and correction tests give the same results as on main. *Correction:* the first version of this paragraph (PR #96, first commit) called `(order_id, product_id, batch_id)` a candidate key and said 3NF holds; Leviscus pointed out that it is only a superkey.
 
 **Stored vs. calculated stock:** the schema stores no stock total. Whether a trigger-maintained stock table is worth its extra writes is measured in Chanbopha's benchmark (T-33); if it is adopted, it is a deliberate, documented copy of `SUM(stock_movement.qty)`, kept in step by a trigger. **Open until Chanbopha's final T-33 benchmark**; the decision is recorded only after it.
 

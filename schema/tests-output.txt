@@ -111,7 +111,7 @@ PASS  54  order_line.qty must be positive
       error: CHECK constraint failed: qty > 0
 PASS  55  one line per product in an order
       error: UNIQUE constraint failed: order_line.order_id, order_line.product_id
-PASS  56  an allocation must belong to an existing order line
+PASS  56  an allocation must belong to an existing order line (order 99 does not exist;
       error: FOREIGN KEY constraint failed
 PASS  57  allocation.qty must be positive
       error: CHECK constraint failed: qty > 0
