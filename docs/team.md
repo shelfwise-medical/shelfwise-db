@@ -122,3 +122,9 @@ Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](http
 | Smit | Pending |
 | Chanbopha | Pending |
 | Ian | Pending |
+
+## Module 7 portfolio reflections (T-49)
+
+| Member | Portfolio reflection |
+|---|---|
+| Smit Vekariya | [`Reflections/ref07.md`](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
