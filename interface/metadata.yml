@@ -1,6 +1,7 @@
 extra_css_urls:
   - /assets/dashboard.css
 extra_js_urls:
+  - /assets/fair-mode.js
   - /assets/dashboard.js
   - /assets/forms.js
 databases:
@@ -16,6 +17,7 @@ databases:
             <p>Review refrigerator excursions and affected batches, then monitor stock availability and fulfilment demand.</p>
           </div>
           <div class="sw-controls" aria-label="Dashboard controls">
+            <button id="sw-fair-mode-toggle" type="button" aria-controls="sw-fair-mode" aria-expanded="false">Start Fair Mode</button>
             <label class="sw-field" for="sw-as-of-date">
               <span>Shortage reference date</span>
               <input id="sw-as-of-date" type="date" value="2026-03-16">
@@ -34,6 +36,58 @@ databases:
           <a class="sw-nav-link" href="/shelfwise/supplier">Suppliers</a>
           <a class="sw-nav-link" href="/shelfwise/audit_log">Audit log</a>
         </nav>
+
+        <section id="sw-fair-mode" class="sw-fair-mode" aria-labelledby="sw-fair-title" hidden>
+          <header class="sw-fair-heading">
+            <div>
+              <p class="sw-eyebrow">ShelfWise Medical &middot; Presentation mode</p>
+              <h2 id="sw-fair-title">Cold room 2 &mdash; temperature excursion</h2>
+              <p>Saturday 14 March &middot; Incident simulation</p>
+            </div>
+            <span class="sw-fair-scenario-label">Playbook scenario &middot; not a live feed</span>
+          </header>
+
+          <section class="sw-fair-facts" aria-label="Incident reference figures">
+            <article class="sw-fair-fact sw-fair-fact-critical">
+              <span class="sw-fair-fact-value">14.0 &deg;C</span>
+              <span class="sw-fair-fact-label">Recorded peak</span>
+            </article>
+            <article class="sw-fair-fact">
+              <span class="sw-fair-fact-value">2&ndash;8 &deg;C</span>
+              <span class="sw-fair-fact-label">Insulin storage range</span>
+            </article>
+            <article class="sw-fair-fact sw-fair-fact-warning">
+              <span class="sw-fair-fact-value">96</span>
+              <span class="sw-fair-fact-label">Rows in the unfiltered open-hold queue</span>
+            </article>
+          </section>
+          <p class="sw-fair-scope-note">The queue count is global; the live incident dashboard filters by room and time window. Treat these figures as the playbook's presentation values.</p>
+
+          <section class="sw-fair-timeline-panel" aria-labelledby="sw-fair-timeline-title">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">What happened</p>
+                <h3 id="sw-fair-timeline-title">From first warning to quality decision</h3>
+              </div>
+              <span class="sw-chart-caption">Illustrative playbook sequence</span>
+            </div>
+            <div id="sw-fair-timeline"></div>
+          </section>
+
+          <section class="sw-fair-story" aria-label="Fair Mode story navigator">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">17 demo steps &middot; five acts</p>
+                <h3>Follow the response</h3>
+              </div>
+              <span class="sw-chart-caption">Each step opens its existing Datasette screen</span>
+            </div>
+            <div id="sw-fair-current-step" aria-live="polite"></div>
+            <div id="sw-fair-acts" class="sw-fair-acts"></div>
+          </section>
+
+          <p class="sw-fair-identity-note">Demo identities are typed into forms; Datasette does not authenticate these roles.</p>
+        </section>
 
         <section aria-labelledby="sw-use-case-queries-title">
           <p class="sw-eyebrow">Charter queries · T-40</p>
@@ -77,6 +131,18 @@ databases:
           <p id="sw-incident-status" class="sw-status" role="status" aria-live="polite">Loading cold-room data...</p>
           <p id="sw-incident-error" class="sw-error" role="alert" hidden></p>
 
+          <section class="sw-incident-progress-panel" aria-labelledby="sw-incident-progress-title">
+            <div class="sw-panel-heading">
+              <div>
+                <p class="sw-eyebrow">Live workflow</p>
+                <h3 id="sw-incident-progress-title">Incident progress</h3>
+              </div>
+              <span class="sw-chart-caption">Evidence from this room and time window</span>
+            </div>
+            <p class="sw-workflow-scope-note">Stages are derived from sensor readings, overlapping room holds and their audit records. The database has no shared incident ID, so hold counts are scoped to the selected room and time window.</p>
+            <ol id="sw-incident-progress" class="sw-workflow-list" aria-live="polite"></ol>
+          </section>
+
           <section class="sw-metrics" aria-label="Cold-chain incident summary">
             <article class="sw-metric sw-metric-cold" id="sw-metric-out-of-range">
               <p class="sw-metric-label">Out-of-range readings</p>
@@ -101,7 +167,7 @@ databases:
           </section>
 
           <section class="sw-charts" aria-label="Cold-chain readings and affected batches">
-            <article class="sw-panel">
+            <article class="sw-panel" id="sw-affected-batches">
               <div class="sw-panel-heading">
                 <div>
                   <p class="sw-eyebrow">Sensor evidence</p>
@@ -347,6 +413,27 @@ databases:
                    qh.outcome,
                    qh.reason
           ORDER BY qh.from_ts DESC, p.name, b.batch_id;
+      cold_room_incident_audit:
+        title: Cold-room incident hold audit
+        description: Opening and closing audit events for quarantine holds overlapping a selected room and time window.
+        sql: |
+          SELECT qh.hold_id,
+                 a.audit_id,
+                 a.change_ts AS recorded_at,
+                 s.name AS actor_name,
+                 s.role AS actor_role,
+                 a.old_value,
+                 a.new_value,
+                 a.reason
+          FROM quarantine_hold AS qh
+          JOIN audit_log AS a
+            ON a.table_name = 'quarantine_hold'
+           AND a.record_id = qh.hold_id
+          JOIN staff AS s ON s.staff_id = a.actor_id
+          WHERE qh.location_id = :location_id
+            AND qh.from_ts <= :to_ts
+            AND COALESCE(qh.to_ts, '9999-12-31T23:59:59') >= :from_ts
+          ORDER BY a.audit_id ASC;
       shortage_list:
         title: "UC1: Safe-stock shortage list"
         description: Products whose outstanding demand exceeds safe available stock after expiry, allocations and active room-level holds.
