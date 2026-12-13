@@ -119,12 +119,6 @@ Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](http
 | Roberto | Pending |
 | Anshpreet | [ref07.md](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07.md), one file per sprint: [7a](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07a.md), [7b](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07b.md), [7c](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07c.md) |
 | Chengpu | Pending |
-| Smit | Pending |
+| Smit | [Reflections/ref07.md](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
 | Chanbopha | Pending |
 | Ian | Pending |
-
-## Module 7 portfolio reflections (T-49)
-
-| Member | Portfolio reflection |
-|---|---|
-| Smit Vekariya | [`Reflections/ref07.md`](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
