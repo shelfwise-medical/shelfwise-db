@@ -1,0 +1,23 @@
+=== UC4_recall_trace (T-40 VERIFIED OUTPUT, INTEGRATED BUILD, SEED 42) ===
+
+--- SMALL DATASET (1 rows) ---
++----------+---------+------------+-------------------------------------+-------------+--------------------+----------+--------------+---------------+------------+---------------+--------------+
+| batch_id | lot_no  | product_id | product_name                        | customer_id | customer_name      | order_id | order_status | allocated_qty | picked_qty | first_pick_ts | last_pick_ts |
++----------+---------+------------+-------------------------------------+-------------+--------------------+----------+--------------+---------------+------------+---------------+--------------+
+| 16       | L005-01 | 5          | Adalimumab 40 mg syringe, pack of 5 | 2           | Clinic Bielefeld 1 | 15       | packed       | 1             | 0          | None          | None         |
++----------+---------+------------+-------------------------------------+-------------+--------------------+----------+--------------+---------------+------------+---------------+--------------+
+
+--- FULL DATASET (9 rows) ---
++----------+---------+------------+-------------------------------+-------------+--------------------------+----------+--------------+---------------+------------+---------------+--------------+
+| batch_id | lot_no  | product_id | product_name                  | customer_id | customer_name            | order_id | order_status | allocated_qty | picked_qty | first_pick_ts | last_pick_ts |
++----------+---------+------------+-------------------------------+-------------+--------------------------+----------+--------------+---------------+------------+---------------+--------------+
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 75          | Practice Lemgo 2         | 7        | packed       | 8             | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 93          | Pharmacy Bad Salzuflen 2 | 338      | packed       | 13            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 47          | Practice Bad Salzuflen 1 | 745      | picked       | 17            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 51          | Practice Bielefeld 2     | 1653     | packed       | 16            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 23          | Practice Minden 1        | 2051     | allocated    | 18            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 48          | Hospital Bad Salzuflen 1 | 2408     | allocated    | 12            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 34          | Clinic Halle 1           | 2499     | packed       | 2             | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 72          | Hospital Minden 2        | 2851     | packed       | 18            | 0          | None          | None         |
+| 195      | L143-02 | 143        | Cotton wool 200 g, pack of 50 | 3           | Practice Bielefeld 1     | 2921     | picked       | 13            | 0          | None          | None         |
++----------+---------+------------+-------------------------------+-------------+--------------------------+----------+--------------+---------------+------------+---------------+--------------+

@@ -107,3 +107,18 @@ This update supersedes earlier pending-PR descriptions, without altering origina
 | Ian | Preliminary interface/demo evidence retained; T-41/T-43/T-46 remain. |
 
 All eight setup checkboxes are now checked on main. Report section ownership and deadlines are in [report.md](report.md). Individual AI-log entries and reflections must be supplied by their actual authors. See the [integration handover](meetings/2026-12-09.md).
+
+## Individual reflections (T-49)
+
+Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82)).
+
+| Member | Reflection |
+|---|---|
+| Leviscus | Pending |
+| Erick | Pending |
+| Roberto | Pending |
+| Anshpreet | [ref07.md](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07.md), one file per sprint: [7a](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07a.md), [7b](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07b.md), [7c](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07c.md) |
+| Chengpu | Pending |
+| Smit | [Reflections/ref07.md](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
+| Chanbopha | Pending |
+| Ian | Pending |

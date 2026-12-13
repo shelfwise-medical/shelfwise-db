@@ -1,0 +1,55 @@
+=== UC3_excursion_batches (T-40 VERIFIED OUTPUT, INTEGRATED BUILD, SEED 42) ===
+
+--- SMALL DATASET (11 rows) ---
++----------+---------+------------+------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+| batch_id | lot_no  | product_id | product_name                             | location_id | location_name | expiry_date | batch_status | qty_in_room | qty_received_in_window | qty_picked_in_window | has_open_hold |
++----------+---------+------------+------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+| 1        | L001-01 | 1          | Insulin glargine 100 U/ml pen, pack of 5 | 4           | Cold room 2   | 2026-09-30  | released     | 100         | 0                      | 0                    | 1             |
+| 4        | L002-01 | 2          | Insulin aspart 100 U/ml pen, pack of 5   | 4           | Cold room 2   | 2026-12-04  | released     | 125         | 0                      | 0                    | 1             |
+| 8        | L004-01 | 4          | Hepatitis B vaccine 1 ml, pack of 5      | 4           | Cold room 2   | 2026-11-29  | released     | 77          | 0                      | 0                    | 1             |
+| 13       | L002-02 | 2          | Insulin aspart 100 U/ml pen, pack of 5   | 4           | Cold room 2   | 2026-09-30  | released     | 50          | 0                      | 0                    | 1             |
+| 15       | L006-01 | 6          | Etanercept 50 mg pen, pack of 5          | 4           | Cold room 2   | 2026-11-26  | released     | 148         | 0                      | 0                    | 1             |
+| 16       | L005-01 | 5          | Adalimumab 40 mg syringe, pack of 5      | 4           | Cold room 2   | 2026-07-23  | released     | 89          | 0                      | 9                    | 1             |
+| 17       | L005-02 | 5          | Adalimumab 40 mg syringe, pack of 5      | 4           | Cold room 2   | 2026-02-07  | released     | 120         | 0                      | 0                    | 1             |
+| 34       | L003-01 | 3          | Influenza vaccine 0.5 ml, pack of 5      | 4           | Cold room 2   | 2027-03-09  | released     | 141         | 0                      | 0                    | 1             |
+| 39       | L006-02 | 6          | Etanercept 50 mg pen, pack of 5          | 4           | Cold room 2   | 2026-12-28  | released     | 3           | 0                      | 0                    | 1             |
+| 44       | L003-02 | 3          | Influenza vaccine 0.5 ml, pack of 5      | 4           | Cold room 2   | 2026-08-10  | released     | 109         | 0                      | 0                    | 1             |
+| 49       | L005-03 | 5          | Adalimumab 40 mg syringe, pack of 5      | 4           | Cold room 2   | 2027-10-21  | released     | 185         | 0                      | 0                    | 1             |
++----------+---------+------------+------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+
+--- FULL DATASET (96 rows) ---
++----------+---------+------------+-------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+| batch_id | lot_no  | product_id | product_name                              | location_id | location_name | expiry_date | batch_status | qty_in_room | qty_received_in_window | qty_picked_in_window | has_open_hold |
++----------+---------+------------+-------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+| 1        | L001-01 | 1          | Insulin glargine 100 U/ml pen, pack of 5  | 7           | Cold room 2   | 2026-09-30  | released     | 100         | 0                      | 0                    | 1             |
+| 35       | L010-01 | 10         | Liraglutide 6 mg/ml pen, pack of 5        | 7           | Cold room 2   | 2027-03-09  | released     | 13          | 0                      | 0                    | 1             |
+| 65       | L030-01 | 30         | Liraglutide 6 mg/ml pen, pack of 20       | 7           | Cold room 2   | 2027-04-26  | released     | 0           | 0                      | 1                    | 1             |
+| 70       | L034-01 | 34         | Hepatitis B vaccine 1 ml, pack of 50      | 7           | Cold room 2   | 2026-08-29  | released     | 62          | 0                      | 10                   | 1             |
+| 83       | L019-02 | 19         | Somatropin 12 mg cartridge, pack of 10    | 7           | Cold room 2   | 2026-05-22  | released     | 347         | 0                      | 10                   | 1             |
+| 87       | L035-01 | 35         | Adalimumab 40 mg syringe, pack of 50      | 7           | Cold room 2   | 2027-11-25  | released     | 126         | 0                      | 2                    | 1             |
+| 120      | L019-03 | 19         | Somatropin 12 mg cartridge, pack of 10    | 7           | Cold room 2   | 2026-12-16  | released     | 428         | 0                      | 0                    | 1             |
+| 135      | L064-01 | 64         | Hepatitis B vaccine 1 ml, pack of 200     | 7           | Cold room 2   | 2027-05-03  | released     | 605         | 0                      | 0                    | 1             |
+| 144      | L055-01 | 55         | Adalimumab 40 mg syringe, pack of 3       | 7           | Cold room 2   | 2027-04-06  | released     | 16          | 0                      | 7                    | 1             |
+| 147      | L015-01 | 15         | Adalimumab 40 mg syringe, pack of 10      | 7           | Cold room 2   | 2026-07-23  | released     | 483         | 0                      | 0                    | 1             |
+| 155      | L011-01 | 11         | Insulin glargine 100 U/ml pen, pack of 10 | 7           | Cold room 2   | 2027-05-03  | released     | 49          | 0                      | 0                    | 1             |
+| 163      | L062-02 | 62         | Insulin aspart 100 U/ml pen, pack of 200  | 7           | Cold room 2   | 2026-10-03  | released     | 27          | 0                      | 0                    | 1             |
+| 171      | L008-01 | 8          | Tetanus vaccine 0.5 ml, pack of 5         | 7           | Cold room 2   | 2026-11-03  | released     | 163         | 0                      | 0                    | 1             |
+| 176      | L009-01 | 9          | Somatropin 12 mg cartridge, pack of 5     | 7           | Cold room 2   | 2026-08-16  | released     | 24          | 0                      | 0                    | 1             |
+| 216      | L033-02 | 33         | Influenza vaccine 0.5 ml, pack of 50      | 7           | Cold room 2   | 2027-07-31  | released     | 513         | 0                      | 0                    | 1             |
+| 290      | L009-03 | 9          | Somatropin 12 mg cartridge, pack of 5     | 7           | Cold room 2   | 2027-09-08  | released     | 498         | 0                      | 0                    | 1             |
+| 292      | L056-05 | 56         | Etanercept 50 mg pen, pack of 3           | 7           | Cold room 2   | 2027-04-18  | released     | 299         | 0                      | 0                    | 1             |
+| 296      | L023-03 | 23         | Influenza vaccine 0.5 ml, pack of 20      | 7           | Cold room 2   | 2026-12-23  | released     | 251         | 0                      | 0                    | 1             |
+| 308      | L032-03 | 32         | Insulin aspart 100 U/ml pen, pack of 50   | 7           | Cold room 2   | 2026-11-03  | released     | 707         | 0                      | 2                    | 1             |
+| 315      | L060-01 | 60         | Liraglutide 6 mg/ml pen, pack of 3        | 7           | Cold room 2   | 2027-04-24  | released     | 369         | 0                      | 0                    | 1             |
+| 324      | L066-02 | 66         | Etanercept 50 mg pen, pack of 200         | 7           | Cold room 2   | 2027-08-22  | released     | 108         | 0                      | 0                    | 1             |
+| 325      | L018-02 | 18         | Tetanus vaccine 0.5 ml, pack of 10        | 7           | Cold room 2   | 2027-06-04  | released     | 115         | 0                      | 10                   | 1             |
+| 339      | L063-03 | 63         | Influenza vaccine 0.5 ml, pack of 200     | 7           | Cold room 2   | 2026-03-07  | released     | 65          | 0                      | 0                    | 1             |
+| 358      | L022-02 | 22         | Insulin aspart 100 U/ml pen, pack of 20   | 7           | Cold room 2   | 2027-12-23  | released     | 295         | 0                      | 2                    | 1             |
+| 374      | L066-04 | 66         | Etanercept 50 mg pen, pack of 200         | 7           | Cold room 2   | 2027-03-17  | released     | 664         | 0                      | 0                    | 1             |
+| 388      | L031-02 | 31         | Insulin glargine 100 U/ml pen, pack of 50 | 7           | Cold room 2   | 2027-08-05  | released     | 115         | 0                      | 2                    | 1             |
+| 406      | L050-03 | 50         | Liraglutide 6 mg/ml pen, pack of 100      | 7           | Cold room 2   | 2026-04-07  | released     | 155         | 0                      | 0                    | 1             |
+| 412      | L011-03 | 11         | Insulin glargine 100 U/ml pen, pack of 10 | 7           | Cold room 2   | 2026-08-27  | released     | 27          | 0                      | 0                    | 1             |
+| 443      | L066-05 | 66         | Etanercept 50 mg pen, pack of 200         | 7           | Cold room 2   | 2027-07-31  | released     | 40          | 0                      | 0                    | 1             |
+| 455      | L050-04 | 50         | Liraglutide 6 mg/ml pen, pack of 100      | 7           | Cold room 2   | 2027-01-01  | released     | 543         | 0                      | 0                    | 1             |
++----------+---------+------------+-------------------------------------------+-------------+---------------+-------------+--------------+-------------+------------------------+----------------------+---------------+
+... (96 total rows; showing first 30)
