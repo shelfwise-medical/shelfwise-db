@@ -285,6 +285,8 @@ INSERT INTO order_status_transition VALUES ('created', 'allocated');
 INSERT INTO order_line VALUES (99, 1, 5);
 
 -- TEST: allocation.batch_id must exist
+-- Note: a batch that does not exist also breaks the (batch_id, product_id) key to batch,
+-- so this test cannot isolate one foreign key; the paracetamol test below isolates the second one.
 -- EXPECT: FOREIGN KEY constraint failed
 INSERT INTO allocation VALUES (1, 1, 99, 5);
 
