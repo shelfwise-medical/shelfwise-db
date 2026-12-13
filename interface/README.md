@@ -74,13 +74,13 @@ batch query.
 
 The T-40 query bundle is available as Datasette canned queries:
 
-| Use case | Query | Parameters |
-|---|---|---|
-| UC1: shortage list | `shortage_list` | `as_of_date` |
-| UC3: excursion batches | `UC3_excursion_batches` | `location_id`, `from_ts`, `to_ts` |
-| UC4: recall trace | `UC4_recall_trace` | `batch_id` |
-| UC6: quarantine queue | `UC6_quarantine_queue` | none |
-| UC7: stock by location | `UC7_stock_by_location` | `product_id` |
+| Use case | Query | Parameters | Evidence |
+|---|---|---|---|
+| UC1: shortage list | `shortage_list` | `as_of_date` | [Screenshot](evidence/T-41-UC1-shortage-list.png) |
+| UC3: excursion batches | `UC3_excursion_batches` | `location_id`, `from_ts`, `to_ts` | [Screenshot](evidence/T-41-UC3-excursion-batches.png) |
+| UC4: recall trace | `UC4_recall_trace` | `batch_id` | [Screenshot](evidence/T-41-UC4-recall-trace.png) |
+| UC6: quarantine queue | `UC6_quarantine_queue` | none | [Screenshot](evidence/T-41-UC6-quarantine-queue.png) |
+| UC7: stock by location | `UC7_stock_by_location` | `product_id` | [Screenshot](evidence/T-41-UC7-stock-by-location.png) |
 
 The existing shortage section remains available below the incident view. It
 loads the T-40 `shortage_list` query for the selected reference date
