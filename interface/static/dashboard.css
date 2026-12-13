@@ -941,6 +941,10 @@ body.db-shelfwise .content > #tables ~ .db-table {
   }
 }
 
+.sw-fair-mode[hidden] {
+  display: none !important;
+}
+
 .shelfwise-dashboard.is-fair-mode:not([data-fair-step="5"]) > section[aria-labelledby="sw-cold-chain-title"],
 .shelfwise-dashboard.is-fair-mode:not([data-fair-step="5"]) > section[aria-labelledby="sw-shortage-title"],
 .shelfwise-dashboard.is-fair-mode:not([data-fair-step="5"]) > .sw-model-note,
