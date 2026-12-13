@@ -322,6 +322,167 @@
       return { outsideCount, blockedUnits };
     }
 
+    function renderIncidentProgress(readings, holds, audits) {
+      const container = document.getElementById("sw-incident-progress");
+      container.replaceChildren();
+
+      const outsideReadings = readings.filter((row) => row.temperature_status !== "Within limits");
+      const firstUnsafe = outsideReadings[0] || null;
+      let confirmedExcursion = null;
+      let sequence = [];
+
+      for (const reading of readings) {
+        if (reading.temperature_status === "Within limits") {
+          sequence = [];
+          continue;
+        }
+
+        const previous = sequence[sequence.length - 1];
+        const currentTime = Date.parse(reading.ts.endsWith("Z") ? reading.ts : `${reading.ts}Z`);
+        const previousTime = previous
+          ? Date.parse(previous.ts.endsWith("Z") ? previous.ts : `${previous.ts}Z`)
+          : null;
+        if (previous && currentTime - previousTime !== 5 * 60 * 1000) {
+          sequence = [];
+        }
+        sequence.push(reading);
+        if (sequence.length === 7) {
+          confirmedExcursion = { first: sequence[0], confirmed: reading };
+          break;
+        }
+      }
+
+      const openHolds = holds.filter((hold) => hold.hold_status === "Open");
+      const closedHolds = holds.filter((hold) => hold.hold_status !== "Open");
+      const releasedCount = closedHolds.filter((hold) => hold.hold_status === "released").length;
+      const destroyedCount = closedHolds.filter((hold) => hold.hold_status === "destroyed").length;
+      const openedAudits = new Set(
+        audits
+          .filter((audit) => audit.old_value === null && audit.new_value === "open")
+          .map((audit) => audit.hold_id)
+      );
+      const closedAudits = new Set(
+        audits
+          .filter((audit) => audit.old_value === "open" && ["released", "destroyed"].includes(audit.new_value))
+          .map((audit) => audit.hold_id)
+      );
+      const missingOpeningAudits = holds.filter((hold) => !openedAudits.has(hold.hold_id)).length;
+      const missingClosingAudits = closedHolds.filter((hold) => !closedAudits.has(hold.hold_id)).length;
+      const latestAudit = audits[audits.length - 1];
+
+      function addStage(number, title, state, statusText, detailText, href, linkText) {
+        const item = element("li", "sw-workflow-step");
+        item.dataset.state = state;
+        const heading = element("div", "sw-workflow-step-heading");
+        heading.append(
+          element("span", "sw-workflow-step-number", String(number)),
+          element("h4", "", title)
+        );
+        item.append(
+          heading,
+          element("p", "sw-workflow-step-status", statusText),
+          element("p", "sw-workflow-step-detail", detailText)
+        );
+        if (href) {
+          const link = element("a", "sw-workflow-step-link", linkText);
+          link.href = href;
+          item.append(link);
+        }
+        container.append(item);
+      }
+
+      const firstUnsafeDetail = firstUnsafe
+        ? `${firstUnsafe.temp_c.toFixed(1)} °C at ${firstUnsafe.ts.replace("T", " ")}. This is an observation, not confirmation.`
+        : readings.length
+          ? "No out-of-range reading was found in the selected window."
+          : "No sensor readings were found in the selected window.";
+      addStage(
+        1,
+        "Excursion detected",
+        firstUnsafe ? "complete" : "pending",
+        firstUnsafe ? "First unsafe sample recorded" : "No unsafe sample in scope",
+        firstUnsafeDetail
+      );
+
+      const confirmationStatus = confirmedExcursion
+        ? `Confirmed at ${confirmedExcursion.confirmed.ts.replace("T", " ")}`
+        : firstUnsafe
+          ? "Not confirmed in the selected readings"
+          : "Waiting for sensor evidence";
+      const confirmationDetail = confirmedExcursion
+        ? `Seven consecutive five-minute samples were outside the selected product's limits, starting ${confirmedExcursion.first.ts.replace("T", " ")}.`
+        : firstUnsafe
+          ? "No seven-sample confirmation sequence appears in this window. Expand the window to include the preceding 30 minutes; existing holds may reflect an earlier confirmation."
+          : "An excursion is only confirmed after the consecutive-sample rule is met.";
+      addStage(
+        2,
+        "Excursion confirmed",
+        confirmedExcursion ? "complete" : firstUnsafe ? "active" : "pending",
+        confirmationStatus,
+        confirmationDetail
+      );
+
+      const holdDetail = holds.length
+        ? `${openHolds.length} open and ${closedHolds.length} closed hold records overlap this room and time window.`
+        : "No quarantine hold records overlap this room and time window.";
+      addStage(
+        3,
+        "Stock quarantined",
+        holds.length ? "complete" : confirmedExcursion ? "attention" : "pending",
+        holds.length ? `${formatNumber(holds.length)} room-level holds found` : "No hold records found",
+        holdDetail,
+        "#sw-affected-batches",
+        "View affected batches"
+      );
+
+      const qualityStatus = openHolds.length
+        ? `Decision required · ${formatNumber(openHolds.length)} hold${openHolds.length === 1 ? "" : "s"} still open`
+        : closedHolds.length
+          ? "All holds in scope have a disposition"
+          : "No quality decision in scope";
+      const qualityDetail = closedHolds.length
+        ? `${formatNumber(releasedCount)} released · ${formatNumber(destroyedCount)} destroyed. ${formatNumber(closedHolds.length)} of ${formatNumber(holds.length)} holds are closed.`
+        : "Open holds remain unavailable until quality records a release or destruction decision.";
+      addStage(
+        4,
+        "Quality disposition",
+        openHolds.length ? "active" : closedHolds.length ? "complete" : "pending",
+        qualityStatus,
+        qualityDetail
+      );
+
+      const auditMissing = missingOpeningAudits > 0 || missingClosingAudits > 0;
+      const auditState = !holds.length
+        ? "pending"
+        : auditMissing
+          ? "attention"
+          : openHolds.length
+            ? "active"
+            : "complete";
+      const auditStatus = !holds.length
+        ? "No hold audit events in scope"
+        : auditMissing
+          ? `${formatNumber(missingOpeningAudits + missingClosingAudits)} expected audit event${missingOpeningAudits + missingClosingAudits === 1 ? "" : "s"} missing`
+          : openHolds.length
+            ? "Opening events recorded; final audit awaits disposition"
+            : "Opening and disposition events verified";
+      let auditDetail = holds.length
+        ? `Opening entries: ${formatNumber(openedAudits.size)}/${formatNumber(holds.length)}. Closing entries: ${formatNumber(closedAudits.size)}/${formatNumber(closedHolds.length)}.`
+        : "Audit verification becomes available when hold records exist.";
+      if (latestAudit) {
+        auditDetail += ` Latest: ${latestAudit.actor_name} (${latestAudit.actor_role}), ${latestAudit.new_value}, ${latestAudit.recorded_at.replace("T", " ")}.`;
+      }
+      addStage(
+        5,
+        "Audit completed",
+        auditState,
+        auditStatus,
+        auditDetail,
+        `${databasePath}/audit_trail?lot_no=`,
+        "Open audit trail"
+      );
+    }
+
     function renderSensorTimeline(readings) {
       const container = document.getElementById("sw-sensor-timeline");
       container.replaceChildren();
@@ -431,6 +592,7 @@
       }
       document.getElementById("sw-sensor-timeline").replaceChildren();
       document.getElementById("sw-affected-rows").replaceChildren();
+      document.getElementById("sw-incident-progress").replaceChildren();
       incidentErrorMessage.textContent = `Unable to load cold-chain data: ${error.message}`;
       incidentErrorMessage.hidden = false;
       incidentStatus.textContent = "Cold-chain data could not be refreshed.";
@@ -506,9 +668,10 @@
           from_ts: fromTs,
           to_ts: toTs,
         });
-        const [readingPayload, holdPayload] = await Promise.all([
+        const [readingPayload, holdPayload, auditPayload] = await Promise.all([
           fetchJson(`${databasePath}/cold_room_temperature_log.json?${params}`, "Temperature timeline query"),
           fetchJson(`${databasePath}/cold_room_affected_batches.json?${holdsParams}`, "Affected batches query"),
+          fetchJson(`${databasePath}/cold_room_incident_audit.json?${holdsParams}`, "Incident hold audit query"),
         ]);
         if (request !== incidentRequest) return;
 
@@ -539,14 +702,33 @@
           "reason",
           "current_qty",
         ]).map((row) => {
+          row.hold_id = Number(row.hold_id);
           row.current_qty = Number(row.current_qty);
-          if (!Number.isFinite(row.current_qty)) {
-            throw new Error("The affected-batches query returned an invalid current_qty value.");
+          if (!Number.isInteger(row.hold_id) || !Number.isFinite(row.current_qty)) {
+            throw new Error("The affected-batches query returned an invalid hold ID or current_qty value.");
+          }
+          return row;
+        });
+        const audits = mapNamedQueryRows(auditPayload, "Incident hold audit", [
+          "hold_id",
+          "audit_id",
+          "recorded_at",
+          "actor_name",
+          "actor_role",
+          "old_value",
+          "new_value",
+          "reason",
+        ]).map((row) => {
+          row.hold_id = Number(row.hold_id);
+          row.audit_id = Number(row.audit_id);
+          if (!Number.isInteger(row.hold_id) || !Number.isInteger(row.audit_id)) {
+            throw new Error("The incident hold audit returned an invalid hold or audit ID.");
           }
           return row;
         });
 
         const { outsideCount, blockedUnits } = renderIncidentMetrics(readings, holds);
+        renderIncidentProgress(readings, holds, audits);
         renderSensorTimeline(readings);
         renderAffectedBatches(holds);
         const roomName = roomSelect.selectedOptions[0].textContent;

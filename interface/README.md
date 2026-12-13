@@ -66,9 +66,17 @@ consecutive five-minute samples.
 
 The default incident window shows the seeded Cold room 2 event on 14 March
 2026. Cold-room and product selectors are populated from the database, so the
-dashboard does not rely on fixed IDs. The two interface-owned canned queries,
-`cold_room_temperature_log` and `cold_room_affected_batches`, are provisional
-until reconciled with Smit's T-40 query bundle.
+dashboard does not rely on fixed IDs. The interface-owned cold-chain queries
+are provisional until reconciled with Smit's T-40 query bundle.
+
+The **Incident progress** panel derives its five stages from the selected
+room/window's readings, overlapping quarantine holds, and audit events for
+those holds. Confirmation is shown only when seven consecutive five-minute
+out-of-range samples appear in the selected readings. The panel verifies one
+opening audit per hold and one closing audit per closed hold. Because the
+schema has no shared incident ID, hold counts describe records overlapping the
+selected room and time window; they are not asserted to belong to one uniquely
+tracked incident.
 
 The existing shortage section remains available below the incident view. It
 loads the parameterized `shortage_list` query for the selected reference date
@@ -83,6 +91,26 @@ Other demonstration views in [`views.md`](views.md) remain proposals. The
 dashboard reports what the current database queries return; it does not imply
 that a closed hold is still blocking stock. A generated dataset may contain no
 open holds.
+
+## Fair Mode
+
+Select **Start Fair Mode** on `/shelfwise` to open the presentation story:
+an illustrative incident timeline followed by five acts and 17 numbered links
+to the existing Datasette forms and read screens. Each linked screen includes
+its demo cue, expected outcome, and previous/next navigation. Select **Return
+to operational dashboard** to leave presentation mode.
+
+The timeline is explicitly a playbook scenario, not a live feed. Its 03:05
+event is the first out-of-range reading; the database confirms the excursion
+at 03:35 after seven consecutive samples and records the hold as effective from
+03:05. The playbook's 96 figure is the unfiltered open-hold queue count; the
+incident dashboard filters by location and time window, so its count has a
+different scope. Replacement receipt is 100 pens before the 40-pen pick, leaving
+60 after that pick. The demo has no purchase-order record, and typed demo
+identities are not authenticated users.
+
+The step definitions and page context live in `static/fair-mode.js`; the story
+panel and its responsive styles are in `metadata.yml` and `static/dashboard.css`.
 
 The [`T-18 screenshot`](evidence/T-18-shortage-list.png) documents the earlier
 shortage-only layout.

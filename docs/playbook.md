@@ -134,23 +134,23 @@ Datasette on `http://127.0.0.1:8001`. Make one bookmark per step, named with its
 
 | # | Step | Link |
 |---|---|---|
-| 1 | Sensor feed | `/shelfwise/sensor_feed?room=Cold+room+2&from_ts=2026-03-14T03:05:00&to_ts=2026-03-14T06:55:00&temp_c=14.0` |
-| 2 | Quarantine queue | `/shelfwise/quarantine_queue?product_id=&_hide_sql=1` |
-| 3 | Pick list insulin | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1` |
-| 4 | Record pick, held lot | `/shelfwise/record_pick?lot_no=L001-01&room=Cold+room+2&qty=40&ts=2026-03-16T07:45:00&pick_ref=PCK-3000-1&picked_by=Anshpreet` |
-| 5 | Dashboard | `/shelfwise` |
-| 6 | Shortage list | `/shelfwise/shortage_list?as_of_date=2026-03-16&_hide_sql=1` |
-| 7 | Register lot | `/shelfwise/register_lot?product_id=1&lot_no=WP-INS-0316&expiry_date=2027-03-31&supplier=Weser+Pharma+GmbH` |
-| 8 | Book delivery | `/shelfwise/book_delivery?lot_no=WP-INS-0316&room=Cold+room+1&qty=100&ts=2026-03-16T14:00:00&delivery_note=DN-WP-0316-01&booked_by=Erick` |
-| 9 | Stock by room | `/shelfwise/stock_by_location?product_id=1&_hide_sql=1` |
-| 10 | Pick list insulin (same as 3) | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1` |
-| 11 | Record pick, new lot | `/shelfwise/record_pick?lot_no=WP-INS-0316&room=Cold+room+1&qty=40&ts=2026-03-16T14:30:00&pick_ref=PCK-3000-1&picked_by=Anshpreet` |
-| 12 | Close hold as Erick | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=released&reason=Looks+fine+to+me&ts=2026-03-16T15:00:00&closed_by=Erick` |
-| 13 | Record destruction | `/shelfwise/record_destruction?lot_no=L001-01&room=Cold+room+2&ts=2026-03-16T15:00:00&destruction_ref=DES-L001-01-CR2&destroyed_by=Roberto` |
-| 14 | Close hold destroyed | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=destroyed&reason=4+h+at+14+C%3B+insulin+not+stable+above+8+C%3A+destroyed&ts=2026-03-16T15:00:00&closed_by=Roberto` |
-| 15 | Pick list tetanus | `/shelfwise/pick_list?product_id=48&as_of_date=2026-03-16&_hide_sql=1` |
-| 16 | Close hold released | `/shelfwise/close_hold?lot_no=L048-05&room=Cold+room+2&outcome=released&reason=Stability+data%3A+stable+up+to+25+C+for+72+h%3B+4+h+at+14+C+is+within+the+limit&ts=2026-03-16T15:05:00&closed_by=Roberto` |
-| 17 | Audit trail | `/shelfwise/audit_trail?lot_no=&_hide_sql=1` |
+| 1 | Sensor feed | `/shelfwise/sensor_feed?room=Cold+room+2&from_ts=2026-03-14T03:05:00&to_ts=2026-03-14T06:55:00&temp_c=14.0#fair-step-1` |
+| 2 | Quarantine queue | `/shelfwise/quarantine_queue?product_id=&_hide_sql=1#fair-step-2` |
+| 3 | Pick list insulin | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-3` |
+| 4 | Record pick, held lot | `/shelfwise/record_pick?lot_no=L001-01&room=Cold+room+2&qty=40&ts=2026-03-16T07:45:00&pick_ref=PCK-3000-1&picked_by=Anshpreet#fair-step-4` |
+| 5 | Dashboard | `/shelfwise#fair-step-5` |
+| 6 | Shortage list | `/shelfwise/shortage_list?as_of_date=2026-03-16&_hide_sql=1#fair-step-6` |
+| 7 | Register lot | `/shelfwise/register_lot?product_id=1&lot_no=WP-INS-0316&expiry_date=2027-03-31&supplier=Weser+Pharma+GmbH#fair-step-7` |
+| 8 | Book delivery | `/shelfwise/book_delivery?lot_no=WP-INS-0316&room=Cold+room+1&qty=100&ts=2026-03-16T14:00:00&delivery_note=DN-WP-0316-01&booked_by=Erick#fair-step-8` |
+| 9 | Stock by room | `/shelfwise/stock_by_location?product_id=1&_hide_sql=1#fair-step-9` |
+| 10 | Pick list insulin (same as 3) | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-10` |
+| 11 | Record pick, new lot | `/shelfwise/record_pick?lot_no=WP-INS-0316&room=Cold+room+1&qty=40&ts=2026-03-16T14:30:00&pick_ref=PCK-3000-1&picked_by=Anshpreet#fair-step-11` |
+| 12 | Close hold as Erick | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=released&reason=Looks+fine+to+me&ts=2026-03-16T15:00:00&closed_by=Erick#fair-step-12` |
+| 13 | Record destruction | `/shelfwise/record_destruction?lot_no=L001-01&room=Cold+room+2&ts=2026-03-16T15:00:00&destruction_ref=DES-L001-01-CR2&destroyed_by=Roberto#fair-step-13` |
+| 14 | Close hold destroyed | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=destroyed&reason=4+h+at+14+C%3B+insulin+not+stable+above+8+C%3A+destroyed&ts=2026-03-16T15:00:00&closed_by=Roberto#fair-step-14` |
+| 15 | Pick list tetanus | `/shelfwise/pick_list?product_id=48&as_of_date=2026-03-16&_hide_sql=1#fair-step-15` |
+| 16 | Close hold released | `/shelfwise/close_hold?lot_no=L048-05&room=Cold+room+2&outcome=released&reason=Stability+data%3A+stable+up+to+25+C+for+72+h%3B+4+h+at+14+C+is+within+the+limit&ts=2026-03-16T15:05:00&closed_by=Roberto#fair-step-16` |
+| 17 | Audit trail | `/shelfwise/audit_trail?lot_no=&_hide_sql=1#fair-step-17` |
 
 The writing forms are canned queries with `write: true` in [interface/metadata.yml](../interface/metadata.yml). They are demo tools: Datasette has no login, so the "who" field is typed, not authenticated (the triggers check the role of the name given). That limit is on the "What we did not show" slide.
 

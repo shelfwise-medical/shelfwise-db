@@ -15,11 +15,20 @@ limits. The batch table shows open or historical holds, current room stock and
 expiry. The view uses `cold_room_temperature_log` and
 `cold_room_affected_batches`.
 
+The **Start Fair Mode** control switches to the five-act, 17-step presentation
+flow and its explicitly illustrative playbook timeline. The step links open
+the same Datasette forms and read screens used by the playbook; the operational
+dashboard remains available from the mode control.
+
 The shortage section below it retains the `shortage_list` reference-date
 parameter, KPIs, charts, action table and CSV export. The incident section
-reports sensor and hold records; it does not activate quarantine itself. The
-two cold-chain queries are provisional pending reconciliation with the T-40
-query bundle.
+reports sensor and hold records; it does not activate quarantine itself.
+Incident progress is derived from sensor readings, room-window hold records
+and their opening/closing audit events. It distinguishes the first unsafe
+sample from confirmation after seven consecutive five-minute samples. Hold
+counts are scoped to the selected room and time window because the schema has
+no shared incident identifier. The interface-owned cold-chain queries remain
+provisional pending reconciliation with the T-40 query bundle.
 
 ## 1. Leviscus: shortage control
 

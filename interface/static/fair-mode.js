@@ -1,0 +1,508 @@
+(() => {
+  const queryHref = (path, params, number) => {
+    const query = new URLSearchParams(params).toString();
+    return `${path}${query ? `?${query}` : ""}#fair-step-${number}`;
+  };
+
+  const steps = [
+    {
+      number: 1,
+      act: 1,
+      title: "Send the cold-room readings",
+      role: "Sensor system",
+      cue: "The first out-of-range sample is at 03:05. Seven consecutive five-minute readings confirm the excursion at 03:35; the hold is effective from 03:05.",
+      outcome: "Readings recorded; the database confirms the excursion after the seventh sample.",
+      kind: "info",
+      href: queryHref("/shelfwise/sensor_feed", {
+        room: "Cold room 2",
+        from_ts: "2026-03-14T03:05:00",
+        to_ts: "2026-03-14T06:55:00",
+        temp_c: "14.0",
+      }, 1),
+    },
+    {
+      number: 2,
+      act: 1,
+      title: "Inspect the quarantine queue",
+      role: "Quality manager",
+      cue: "Show the open batch-and-room holds created by the confirmed excursion.",
+      outcome: "The playbook screenshot shows 96 rows in the unfiltered open-hold queue; the incident dashboard is scoped to one room and time window.",
+      kind: "info",
+      href: "/shelfwise/quarantine_queue?product_id=&_hide_sql=1#fair-step-2",
+    },
+    {
+      number: 3,
+      act: 2,
+      title: "Check the insulin pick list",
+      role: "Warehouse picker",
+      cue: "The original insulin lot is visible but marked HELD, so it is not eligible to pick.",
+      outcome: "The held lot remains unavailable for fulfilment.",
+      kind: "blocked",
+      href: "/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-3",
+    },
+    {
+      number: 4,
+      act: 2,
+      title: "Attempt the unsafe pick",
+      role: "Warehouse picker · demo identity",
+      cue: "Try to pick 40 pens from the held lot to demonstrate that the database rule is enforced.",
+      outcome: "Pick rejected. No stock movement is written.",
+      kind: "blocked",
+      href: queryHref("/shelfwise/record_pick", {
+        lot_no: "L001-01",
+        room: "Cold room 2",
+        qty: "40",
+        ts: "2026-03-16T07:45:00",
+        pick_ref: "PCK-3000-1",
+        picked_by: "Anshpreet",
+      }, 4),
+    },
+    {
+      number: 5,
+      act: 3,
+      title: "Review the planner dashboard",
+      role: "Inventory planner",
+      cue: "The seeded playbook shows 17 products in shortage, 9 cold-chain shortages, and a 40-pen insulin glargine deficit.",
+      outcome: "These are the dashboard's reference-date figures before the replacement delivery.",
+      kind: "info",
+      href: "/shelfwise#fair-step-5",
+    },
+    {
+      number: 6,
+      act: 3,
+      title: "Inspect the insulin shortage",
+      role: "Inventory planner",
+      cue: "Open the shortage query to show insulin glargine's 40-unit deficit before replenishment.",
+      outcome: "The shortage list is read-only and uses the selected reference date.",
+      kind: "info",
+      href: "/shelfwise/shortage_list?as_of_date=2026-03-16&_hide_sql=1#fair-step-6",
+    },
+    {
+      number: 7,
+      act: 4,
+      title: "Register the replacement lot",
+      role: "Receiving clerk · demo identity",
+      cue: "Register lot WP-INS-0316 from Weser Pharma, expiring 31 March 2027.",
+      outcome: "A new batch record is created; this demo does not record a purchase order.",
+      kind: "success",
+      href: queryHref("/shelfwise/register_lot", {
+        product_id: "1",
+        lot_no: "WP-INS-0316",
+        expiry_date: "2027-03-31",
+        supplier: "Weser Pharma GmbH",
+      }, 7),
+    },
+    {
+      number: 8,
+      act: 4,
+      title: "Book the replacement delivery",
+      role: "Receiving clerk · demo identity",
+      cue: "Book 100 pens into Cold room 1 using delivery note DN-WP-0316-01. Resend this same form once before moving to step 9.",
+      outcome: "The receipt adds 100 pens before the later 40-pen pick.",
+      kind: "success",
+      href: queryHref("/shelfwise/book_delivery", {
+        lot_no: "WP-INS-0316",
+        room: "Cold room 1",
+        qty: "100",
+        ts: "2026-03-16T14:00:00",
+        delivery_note: "DN-WP-0316-01",
+        booked_by: "Erick",
+      }, 8),
+    },
+    {
+      number: 9,
+      act: 4,
+      title: "Verify the duplicate delivery",
+      role: "Receiving clerk · demo identity",
+      cue: "Resend the same delivery note, then inspect stock by room.",
+      outcome: "The duplicate booking affects 0 rows; the ledger still contains 100 received pens, not 200.",
+      kind: "success",
+      href: "/shelfwise/stock_by_location?product_id=1&_hide_sql=1#fair-step-9",
+    },
+    {
+      number: 10,
+      act: 4,
+      title: "Recheck the insulin pick list",
+      role: "Warehouse picker",
+      cue: "The replacement lot in Cold room 1 is PICK; the original lot in Cold room 2 remains HELD.",
+      outcome: "The picker can choose safe replacement stock without releasing the affected lot.",
+      kind: "info",
+      href: "/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-10",
+    },
+    {
+      number: 11,
+      act: 4,
+      title: "Pick from the replacement lot",
+      role: "Warehouse picker · demo identity",
+      cue: "Pick 40 pens from WP-INS-0316 in Cold room 1.",
+      outcome: "The pick is recorded; 60 replacement pens remain after this movement.",
+      kind: "success",
+      href: queryHref("/shelfwise/record_pick", {
+        lot_no: "WP-INS-0316",
+        room: "Cold room 1",
+        qty: "40",
+        ts: "2026-03-16T14:30:00",
+        pick_ref: "PCK-3000-1",
+        picked_by: "Anshpreet",
+      }, 11),
+    },
+    {
+      number: 12,
+      act: 5,
+      title: "Attempt an unauthorized release",
+      role: "Receiving clerk · demo identity",
+      cue: "Erick attempts to close the insulin hold as released.",
+      outcome: "The database rejects the close because only quality staff may decide a hold outcome.",
+      kind: "blocked",
+      href: queryHref("/shelfwise/close_hold", {
+        lot_no: "L001-01",
+        room: "Cold room 2",
+        outcome: "released",
+        reason: "Looks fine to me",
+        ts: "2026-03-16T15:00:00",
+        closed_by: "Erick",
+      }, 12),
+    },
+    {
+      number: 13,
+      act: 5,
+      title: "Record destruction",
+      role: "Quality manager · demo identity",
+      cue: "Roberto records destruction of the unsafe insulin stock before closing its hold.",
+      outcome: "The stock ledger records the destruction movement.",
+      kind: "success",
+      href: queryHref("/shelfwise/record_destruction", {
+        lot_no: "L001-01",
+        room: "Cold room 2",
+        ts: "2026-03-16T15:00:00",
+        destruction_ref: "DES-L001-01-CR2",
+        destroyed_by: "Roberto",
+      }, 13),
+    },
+    {
+      number: 14,
+      act: 5,
+      title: "Close the insulin hold as destroyed",
+      role: "Quality manager · demo identity",
+      cue: "Close the hold only after destruction has been recorded, with the assessment reason.",
+      outcome: "The hold closes and the decision is audited.",
+      kind: "success",
+      href: queryHref("/shelfwise/close_hold", {
+        lot_no: "L001-01",
+        room: "Cold room 2",
+        outcome: "destroyed",
+        reason: "4 h at 14 C; insulin not stable above 8 C: destroyed",
+        ts: "2026-03-16T15:00:00",
+        closed_by: "Roberto",
+      }, 14),
+    },
+    {
+      number: 15,
+      act: 5,
+      title: "Compare the split tetanus lot",
+      role: "Quality manager",
+      cue: "The same lot is held in Cold room 2 but remains PICK in Cold room 1.",
+      outcome: "The hold is location-specific, not a whole-batch ban.",
+      kind: "info",
+      href: "/shelfwise/pick_list?product_id=48&as_of_date=2026-03-16&_hide_sql=1#fair-step-15",
+    },
+    {
+      number: 16,
+      act: 5,
+      title: "Release eligible tetanus stock",
+      role: "Quality manager · demo identity",
+      cue: "Roberto uses the manufacturer's stability assessment to release the Cold room 2 hold.",
+      outcome: "The released lot becomes eligible in that room; the decision is audited.",
+      kind: "success",
+      href: queryHref("/shelfwise/close_hold", {
+        lot_no: "L048-05",
+        room: "Cold room 2",
+        outcome: "released",
+        reason: "Stability data: stable up to 25 C for 72 h; 4 h at 14 C is within the limit",
+        ts: "2026-03-16T15:05:00",
+        closed_by: "Roberto",
+      }, 16),
+    },
+    {
+      number: 17,
+      act: 5,
+      title: "Review the audit trail",
+      role: "Quality manager",
+      cue: "Trace the sensor system's hold opening and Roberto's destruction and release decisions.",
+      outcome: "The audit records who acted, when, and why.",
+      kind: "info",
+      href: "/shelfwise/audit_trail?lot_no=&_hide_sql=1#fair-step-17",
+    },
+  ];
+
+  const acts = [
+    { number: 1, title: "The failure", firstStep: 1, lastStep: 2 },
+    { number: 2, title: "The system prevents harm", firstStep: 3, lastStep: 4 },
+    { number: 3, title: "The planner responds", firstStep: 5, lastStep: 6 },
+    { number: 4, title: "Safe stock returns", firstStep: 7, lastStep: 11 },
+    { number: 5, title: "Quality takes control", firstStep: 12, lastStep: 17 },
+  ];
+
+  const timeline = [
+    {
+      time: "Saturday · 03:05",
+      title: "First unsafe sample",
+      description: "The sensor records 14.0 °C, above the insulin storage range.",
+      kind: "warning",
+    },
+    {
+      time: "Saturday · 03:35",
+      title: "Excursion confirmed",
+      description: "Seven consecutive samples confirm the event; holds open with an effective start of 03:05.",
+      kind: "critical",
+    },
+    {
+      time: "Monday · 07:45",
+      title: "Unsafe pick blocked",
+      description: "The held insulin cannot be picked for the 40-pen order.",
+      kind: "blocked",
+    },
+    {
+      time: "Monday · 14:00",
+      title: "Replacement received",
+      description: "100 pens are booked into Cold room 1 before the replacement pick.",
+      kind: "success",
+    },
+    {
+      time: "Monday · 15:00",
+      title: "Quality decision recorded",
+      description: "Unsafe insulin is destroyed; eligible tetanus stock is released and audited.",
+      kind: "info",
+    },
+  ];
+
+  const api = { steps, acts, timeline };
+  window.ShelfWiseFairMode = api;
+
+  function makeElement(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function stepNumberFromHash() {
+    const match = location.hash.match(/^#fair-step-(\d+)$/);
+    if (!match) return null;
+    const number = Number(match[1]);
+    return steps.some((step) => step.number === number) ? number : null;
+  }
+
+  function stepNumberFromSession() {
+    const storedNumber = Number(sessionStorage.getItem("sw-fair-step"));
+    const step = steps.find((candidate) => candidate.number === storedNumber);
+    if (!step) return null;
+    const stepPath = new URL(step.href, location.origin).pathname;
+    return stepPath === location.pathname ? storedNumber : null;
+  }
+
+  function renderTimeline(container) {
+    const list = makeElement("ol", "sw-fair-timeline");
+    for (const event of timeline) {
+      const item = makeElement("li", `sw-fair-event sw-fair-event-${event.kind}`);
+      item.append(
+        makeElement("span", "sw-fair-event-time", event.time),
+        makeElement("strong", "sw-fair-event-title", event.title),
+        makeElement("span", "sw-fair-event-description", event.description)
+      );
+      list.append(item);
+    }
+    container.replaceChildren(list);
+  }
+
+  function renderActs(container, currentNumber) {
+    container.replaceChildren();
+    for (const act of acts) {
+      const section = makeElement("section", "sw-fair-act");
+      section.append(
+        makeElement("p", "sw-eyebrow", `Act ${act.number}`),
+        makeElement("h3", "", act.title)
+      );
+      const list = makeElement("ol", "sw-fair-step-list");
+      for (const step of steps.filter((candidate) => candidate.act === act.number)) {
+        const item = makeElement("li", `sw-fair-step-item sw-fair-step-${step.kind}`);
+        const link = makeElement("a", "sw-fair-step-link");
+        link.href = step.href;
+        if (step.number === currentNumber) link.setAttribute("aria-current", "step");
+        link.append(
+          makeElement("span", "sw-fair-step-number", String(step.number).padStart(2, "0")),
+          makeElement("span", "sw-fair-step-title", step.title),
+          makeElement("span", "sw-fair-step-role", step.role)
+        );
+        item.append(link);
+        list.append(item);
+      }
+      section.append(list);
+      container.append(section);
+    }
+  }
+
+  function renderCurrentStep(container, step) {
+    const statusLabel = step.kind === "blocked"
+      ? "Expected outcome · blocked"
+      : step.kind === "success"
+        ? "Expected outcome · recorded"
+        : "Presentation cue";
+    const panel = makeElement("article", `sw-fair-current sw-fair-current-${step.kind}`);
+    panel.append(
+      makeElement("p", "sw-eyebrow", `Step ${String(step.number).padStart(2, "0")} · ${step.role}`),
+      makeElement("h3", "", step.title),
+      makeElement("p", "sw-fair-cue", step.cue),
+      makeElement("p", "sw-fair-outcome-label", statusLabel),
+      makeElement("p", "sw-fair-outcome", step.outcome)
+    );
+    const link = makeElement("a", "sw-fair-open-screen", "Open this demo screen");
+    link.href = step.href;
+    panel.append(link);
+    container.replaceChildren(panel);
+  }
+
+  function setDashboardMode(root, enabled, currentNumber) {
+    const panel = document.getElementById("sw-fair-mode");
+    const toggle = document.getElementById("sw-fair-mode-toggle");
+    const summary = document.getElementById("sw-fair-current-step");
+    const actsContainer = document.getElementById("sw-fair-acts");
+    if (!panel || !toggle || !summary || !actsContainer) return;
+
+    const stepNumber = currentNumber || 1;
+    const currentStep = steps.find((step) => step.number === stepNumber);
+    if (!currentStep) return;
+
+    panel.hidden = !enabled;
+    root.classList.toggle("is-fair-mode", enabled);
+    if (enabled) {
+      root.dataset.fairStep = String(stepNumber);
+      toggle.textContent = "Return to operational dashboard";
+      toggle.setAttribute("aria-expanded", "true");
+      renderActs(actsContainer, stepNumber);
+      renderCurrentStep(summary, currentStep);
+      renderTimeline(document.getElementById("sw-fair-timeline"));
+    } else {
+      delete root.dataset.fairStep;
+      toggle.textContent = "Start Fair Mode";
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function renderPageContext(step) {
+    const heading = document.querySelector(".content h1");
+    if (!heading || document.querySelector(".sw-fair-page-context")) return;
+
+    const context = makeElement("aside", `sw-fair-page-context sw-fair-current-${step.kind}`);
+    context.setAttribute("aria-labelledby", "sw-fair-page-title");
+    const eyebrow = makeElement(
+      "p",
+      "sw-eyebrow",
+      `Fair Mode · Act ${step.act} · Step ${String(step.number).padStart(2, "0")} · ${step.role}`
+    );
+    const title = makeElement("h2", "", step.title);
+    title.id = "sw-fair-page-title";
+    context.append(eyebrow, title, makeElement("p", "sw-fair-cue", step.cue));
+
+    const outcome = makeElement("div", "sw-fair-outcome-box");
+    outcome.append(
+      makeElement("strong", "sw-fair-outcome-label", step.kind === "blocked" ? "Expected blocked outcome" : step.kind === "success" ? "Expected recorded outcome" : "Presentation cue"),
+      makeElement("p", "sw-fair-outcome", step.outcome)
+    );
+    context.append(outcome);
+
+    const systemMessage = document.querySelector(".message-error, .message-warning, .message-info");
+    if (systemMessage && systemMessage.textContent.trim()) {
+      const messageText = systemMessage.textContent.trim();
+      const messageKind = ["error", "warning", "info"].find((kind) =>
+        systemMessage.classList.contains(`message-${kind}`)
+      ) || "info";
+      let resultTitle = "System response";
+      if (messageKind === "error" && messageText.includes("Cannot pick stock under active quarantine hold")) {
+        resultTitle = "Pick rejected — patient safety protected";
+      } else if (messageKind === "error" && messageText.includes("Only quality staff may close a quarantine hold")) {
+        resultTitle = "Quality approval required";
+      }
+
+      const result = makeElement("section", `sw-fair-system-result sw-fair-system-${messageKind}`);
+      result.setAttribute("role", messageKind === "error" ? "alert" : "status");
+      result.append(
+        makeElement("strong", "", resultTitle),
+        makeElement("p", "", messageText)
+      );
+      context.append(result);
+    }
+
+    const navigation = makeElement("nav", "sw-fair-page-nav");
+    navigation.setAttribute("aria-label", "Fair Mode step navigation");
+    const previous = steps.find((candidate) => candidate.number === step.number - 1);
+    const next = steps.find((candidate) => candidate.number === step.number + 1);
+    if (previous) {
+      const link = makeElement("a", "sw-fair-page-link", `← Step ${String(previous.number).padStart(2, "0")}`);
+      link.href = previous.href;
+      navigation.append(link);
+    }
+    const home = makeElement("a", "sw-fair-page-link sw-fair-page-home", "Fair Mode overview");
+    home.href = `/shelfwise#fair-step-${step.number}`;
+    navigation.append(home);
+    if (next) {
+      const link = makeElement("a", "sw-fair-page-link", `Step ${String(next.number).padStart(2, "0")} →`);
+      link.href = next.href;
+      navigation.append(link);
+    }
+    const operational = makeElement("a", "sw-fair-page-link", "Operational dashboard");
+    operational.href = "/shelfwise#operations";
+    operational.addEventListener("click", () => sessionStorage.removeItem("sw-fair-step"));
+    navigation.append(operational);
+    context.append(navigation);
+    heading.after(context);
+  }
+
+  function initialize() {
+    const root = document.querySelector(".shelfwise-dashboard");
+    const resetMode = location.hash === "#operations";
+    const currentNumber = location.hash === "#fair-mode" || resetMode
+      ? null
+      : stepNumberFromHash() || stepNumberFromSession();
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[href*='#fair-step-']");
+      if (!link) return;
+      const match = new URL(link.href).hash.match(/^#fair-step-(\d+)$/);
+      if (match) sessionStorage.setItem("sw-fair-step", match[1]);
+    });
+
+    if (root) {
+      const toggle = document.getElementById("sw-fair-mode-toggle");
+      const enabled = !resetMode && (location.hash === "#fair-mode" || currentNumber !== null);
+      setDashboardMode(root, enabled, currentNumber);
+      toggle?.addEventListener("click", () => {
+        if (root.classList.contains("is-fair-mode")) {
+          sessionStorage.removeItem("sw-fair-step");
+          location.hash = "#operations";
+          setDashboardMode(root, false, 1);
+        } else {
+          location.hash = "#fair-mode";
+          setDashboardMode(root, true, 1);
+        }
+      });
+      window.addEventListener("hashchange", () => {
+        const selected = stepNumberFromHash() || stepNumberFromSession();
+        const active = location.hash !== "#operations" && (location.hash === "#fair-mode" || selected !== null);
+        setDashboardMode(root, active, selected);
+      });
+      return;
+    }
+
+    const step = currentNumber === null ? null : steps.find((candidate) => candidate.number === currentNumber);
+    if (step) {
+      document.addEventListener("submit", () => sessionStorage.setItem("sw-fair-step", String(step.number)));
+      renderPageContext(step);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize);
+  } else {
+    initialize();
+  }
+})();
