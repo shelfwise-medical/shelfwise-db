@@ -6,6 +6,27 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Erick (your data must fit his schema), Smit (the first query must find your shortages), Chengpu (sensor readings and the excursion).
 
+## Presentation (Thu 17 Dec): your part
+
+The [playbook](../docs/playbook.md) is the director: it says who says what, who clicks what and what the screen must show, minute by minute.
+
+| | |
+|---|---|
+| **Your role** | Quality manager |
+| **Your lines** | 0:38 (upset: "We shipped spoiled insulin, and nobody knew"), 5:00 to 6:10 (Erick refused, destruction, close as destroyed, tetanus release room by room, audit trail) |
+| **You answer first** | What was the hardest part? Why SQLite and not a server database? |
+
+- If the round is late at 5:40, skip the tetanus release and go straight to the audit trail.
+- Check before the fair that the PR with the playbook, slides and forms is merged and the frozen `main` runs on the demo laptop.
+
+**Everyone, in this order:**
+
+1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. At the fair we present **six times**, 10 minutes plus 5 minutes of questions each, so we rehearse three rounds in a row.
+3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video (the professor said no).
+4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
+
+
 ## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
 
 Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.

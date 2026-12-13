@@ -9,10 +9,13 @@ Run all commands from the repository root.
 ```powershell
 uv sync
 uv run python generator/generate.py
+uv run python ingest/ingest.py --rebuild
+uv run python ingest/check.py
 ```
 
-This rebuilds `shelfwise.db` from `schema/schema.sql` using the seeded small
-dataset. The database file is generated locally and is not committed.
+The generator writes the seeded raw CSV files. The ingestion rebuild creates
+the local integrated `shelfwise.db`, installing the cold-chain triggers before
+loading the data. The database file is generated locally and is not committed.
 
 For a larger demo database, use:
 
@@ -23,15 +26,49 @@ uv run python generator/generate.py --full
 ## Start Datasette
 
 ```powershell
-uv run datasette shelfwise.db -m interface/metadata.yml --host 127.0.0.1 --port 8001
+uv run datasette shelfwise.db -m interface/metadata.yml --static assets:interface/static --host 127.0.0.1 --port 8001
 ```
 
 Open:
 
 - `http://127.0.0.1:8001/` - Datasette database index
-- `http://127.0.0.1:8001/shelfwise` - ShelfWise database
+- `http://127.0.0.1:8001/shelfwise` - ShelfWise dashboard and database explorer
 - `http://127.0.0.1:8001/shelfwise/product` - example table
 - `http://127.0.0.1:8001/shelfwise/shortage_list?as_of_date=2026-03-16` - canned shortage query
+
+## Presentation demo (write forms)
+
+For the fair the interface also has **write forms**: canned queries with `write: true` in `metadata.yml` (`sensor_feed`, `register_lot`, `book_delivery`, `record_pick`, `record_destruction`, `close_hold`) and read screens for the play (`quarantine_queue`, `pick_list`, `stock_by_location`, `audit_trail`). `static/forms.js` gives each form a title and a short description and folds its SQL away.
+
+The demo uses its own database, built from the full dataset with cold room 2 stopped at Saturday 03:00, and four demo staff (Leviscus planner, Roberto quality, Erick receiving, Anshpreet picker):
+
+```powershell
+uv run python demo/prepare.py
+```
+
+Before every round (stop Datasette with Ctrl+C first), then start Datasette as above:
+
+```powershell
+uv run python demo/prepare.py --reset
+```
+
+The forms are demo tools: Datasette has no login, so the person's name is typed and the triggers check that name's role. The full script, links and plan B screenshots are in the [playbook](../docs/playbook.md).
+
+## Dashboard guide
+
+The ShelfWise database page loads the parameterized `shortage_list` query and
+uses its results for the shortage KPIs, triage charts, action table and CSV
+export. Changing the reference date refreshes all dashboard sections together.
+The bar chart distinguishes cold-chain from ambient products; the supply chart
+compares positive safe availability with the calculated deficit. The table
+keeps actual safe-availability values, including negative values.
+
+The dashboard assets are local files in `interface/static/`; the `--static`
+option in the startup command serves them without adding a package dependency.
+Other demonstration views in [`views.md`](views.md) remain proposals. The
+dashboard reports what the current database query returns; it does not imply
+that automatic quarantine activation is complete. A generated dataset may
+contain no open holds.
 
 The screenshot for the verified small-dataset result is at
 [`evidence/T-18-shortage-list.png`](evidence/T-18-shortage-list.png).
@@ -59,6 +96,6 @@ HTTP 200 for the root page, and JSON API requests successfully opened every tabl
 | `order_line` | accessible |
 | `allocation` | accessible |
 
-The first Sprint 2 canned view is implemented in `metadata.yml` as
-`shortage_list`. `views.md` remains the proposal and presentation index for
-additional demo views.
+The `shortage_list` canned query is the dashboard's single source of shortage
+data. `views.md` records its current dashboard use and the remaining proposed
+operational views.

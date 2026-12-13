@@ -6,6 +6,26 @@ Back to the [README](../README.md) · [Sprint plan](../docs/sprint-plan.md)
 
 **You work with:** Roberto (the generator fills your tables), Anshpreet and Chengpu (their triggers run on your tables), Smit (the first query reads them).
 
+## Presentation (Thu 17 Dec): your part
+
+The [playbook](../docs/playbook.md) is the director: it says who says what, who clicks what and what the screen must show, minute by minute.
+
+| | |
+|---|---|
+| **Your role** | Receiving clerk |
+| **Your lines** | 3:30 to 4:10 (register lot WP-INS-0316, book 100 pens into Cold room 1, the re-sent delivery note gives 0 rows, stock by room shows 100), 5:05 ("Sure.", you try to release the hold and are refused) |
+| **You answer first** | Why 14 tables? Why not denormalize? Also: show the schema (`schema/schema.sql`). |
+
+- Your best moment is the duplicate delivery: say clearly why 0 rows means we never count stock twice (the delivery note number is the key).
+
+**Everyone, in this order:**
+
+1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. At the fair we present **six times**, 10 minutes plus 5 minutes of questions each, so we rehearse three rounds in a row.
+3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video (the professor said no).
+4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
+
+
 ## Sprint 3 tasks (Thu 10 Dec → Mon 14 Dec)
 
 Full details, dependencies and acceptance lines: [backlog](../docs/backlog.md#sprint-3-it-is-integrated-and-measured-thu-10-dec--mon-14-dec). Feature freeze on **Mon 14 Dec**; after that only fixes. Put the package ID in your commits and pull requests.

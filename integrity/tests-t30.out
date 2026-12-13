@@ -1,0 +1,32 @@
+﻿SQLite 3.53.1
+
+=== PART 1: FIXTURE ===
+PASS | 1. allocated -> picked accepted
+PASS | 1. status is picked | picked
+PASS | 1. 40 taken as 30 from room 1 and 10 from room 2 | [(10, 1, -30, 'OPK-00001-0010-01'), (10, 2, -10, 'OPK-00001-0010-02')]
+PASS | 1. movements are kind pick at the pick time | [('2026-03-16T08:00:00 pick',)]
+PASS | 2. pick with held stock rejected with the message | Cannot pick stock under active quarantine hold
+PASS | 2. order stays allocated and no movement is written (not even for the good line) | allocated, [], 9->9
+PASS | 3. held room skipped, 15 picked from the free room only | [(12, 1, -15, 'OPK-00003-0012-01')]
+PASS | 4. allocation that needs held stock rejected | Cannot pick stock under active quarantine hold
+PASS | 5. expired batch rejected | Cannot pick expired or destroyed stock
+PASS | 6. destroyed batch rejected | Cannot pick expired or destroyed stock
+PASS | 7. more than on hand rejected | Not enough stock to pick this order
+PASS | 8. pick without status_changed_at rejected | Picking needs status_changed_at (the pick time)
+PASS | 9. order without allocations rejected | Order has no allocations to pick
+PASS | 10. updating a picked order again writes no second set of movements | 2 movements
+PASS | 11. allocated -> cancelled writes no pick movement
+PASS | 12. direct pick insert (record_pick) still accepted
+PASS | fixture: no negative stock anywhere | 0
+
+=== PART 2: GENERATED SMALL DATASET ===
+PASS | small rebuild with the T-30 triggers loads with 0 rejected rows
+INFO | 2 allocated orders in the small dataset
+INFO | accepted 1, refused 1: {'Cannot pick stock under active quarantine hold': 1}
+PASS | small: at least one real allocated order picked | 1
+PASS | small: every accepted pick moved exactly its allocations; every refusal changed nothing | []
+PASS | small: no negative stock after picking | 0
+PASS | small: T-11 status regression still passes
+PASS | small: T-10 negative-stock regression still passes
+
+Checks: 23/23 PASS; failed: 0

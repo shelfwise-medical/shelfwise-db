@@ -135,7 +135,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | T-39 | Docs | Erick | T-12 | **Final ER diagram and normalization rationale:** diagram matches schema v2 and the triggers; why each table is in 3NF; the one stored-stock decision links to T-33 | `schema/er-diagram.md`, `schema/notes.md` | Sun 13 |
 | T-40 | Slice | Smit | T-29, T-37, T-38 | **`queries/queries.sql`:** every named query UC1 to UC7 with bound parameters, collected from their owners, each run once | File and one committed output per query | Sun 13 |
 | T-41 | Slice | Ian | T-40 | **Final interface:** Datasette canned queries for UC1, UC3, UC4, UC6 and UC7 with parameters | `interface/metadata.yml`; one screenshot per query | Sun 13 |
-| T-43 | Docs | Ian | | **Final demo plan:** Appendix E relay order, about one minute per member on the part they own, table setup, fallback, who answers what | `docs/demo-plan.md` merged; every member has a part | Sun 13 |
+| T-43 | Docs | Ian | | **Final demo plan, replaced after the professor's briefing of 10 Dec:** the minute-by-minute [playbook](playbook.md) (problem 1 min, two stories about 5 min, geek time 3 to 4 min), slides in `docs/slides/`, write forms and `demo/prepare.py`; Ian reviews it and drives the demo | Playbook merged; every member has a part and lines | Sun 13 |
 | T-45 | Docs | Roberto | | **Sprint 3 reviews:** mid-sprint review Sun 13 (notes in every issue), acceptance review Mon 14 before the freeze; team confirms the charter cut list; one sentence on GoToSocial and Chatto in `requirements.md` (Appendix B) | Notes posted; cut list confirmation recorded in the charter | Mon 14 |
 
 **Report sections (T-42), written by their owners by Sun 13:** story and contributions (Roberto, Leviscus) · schema (Erick) · ingestion (Roberto) · queries and index evidence (Smit) · security, integrity and evaluation (Anshpreet, Chengpu, Smit for injection, Chanbopha for the benchmark, Roberto for concurrency and reliability). Leviscus edits the whole report on Mon 14.
@@ -145,7 +145,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | ID | Delivery | Owner | Work package | Acceptance | Due |
 |---|---|---|---|---|---|
 | T-44 | Docs | Leviscus | **Decision record and evidence links final:** A to D, engine decision (T-34), stock design (T-33); contributions table; every issue linked to its evidence | Merged | Mon 14 |
-| T-46 | Docs | Ian (Leviscus keeps time) | **Rehearsal 1 and fallback video** from the frozen `main` | Timed run notes; video recorded | Mon 14 |
+| T-46 | Docs | Ian (Chanbopha keeps time) | **Rehearsal 1** from the frozen `main`: two rounds with a reset between them. **No video** (the professor asked for none); plan B is the step screenshots in `demo/screenshots/` | Timed run notes | Mon 14 |
 | T-47 | Slice | Roberto | **Fresh-clone verification of the frozen `main`:** three commands, small and full, every test script | Receipt in `ingest/evidence/` | Tue 15 |
 | T-48 | Docs | Leviscus | **README final and rehearsal 2:** rebuild in three commands, no `.db`, credentials or personal data in Git | README merged; rehearsal 2 notes | Wed 16 |
 | T-49 | Docs | Everyone | **`Reflections/ref07.md`** in each member's own portfolio | Linked in `docs/team.md` | Wed 16 |

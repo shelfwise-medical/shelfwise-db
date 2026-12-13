@@ -221,6 +221,8 @@ CREATE INDEX ix_movement_batch        ON stock_movement(batch_id);
 CREATE INDEX ix_movement_location     ON stock_movement(location_id);
 -- T-27: support the negative-stock trigger lookup on both key columns.
 CREATE INDEX ix_movement_batch_location ON stock_movement(batch_id, location_id);
+-- T-31: covering index so eligible-stock aggregation avoids stock_movement heap lookups.
+CREATE INDEX ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty);
 CREATE INDEX ix_order_customer        ON customer_order(customer_id);
 CREATE INDEX ix_order_line_product    ON order_line(product_id);
 CREATE INDEX ix_allocation_batch      ON allocation(batch_id);
@@ -252,4 +254,128 @@ BEGIN
     SELECT 1 FROM order_status_transition
     WHERE from_status = OLD.status AND to_status = NEW.status
   );
+END;
+
+-- T-30: atomic picking (decision A, integrity/order-rules.md section 7).
+-- allocated → picked writes the pick movements of all the order's allocations in the
+-- same statement as the status change: if one check or one movement fails, the status
+-- stays 'allocated' and no movement is written (SQLite undoes the whole statement).
+-- The pick time is status_changed_at; it is also the date for the expiry check
+-- (same rule as the pick_list query: expiry_date <= pick date means expired).
+CREATE TRIGGER trg_pick_order_check
+BEFORE UPDATE OF status ON customer_order
+WHEN OLD.status = 'allocated' AND NEW.status = 'picked'
+BEGIN
+  SELECT RAISE(ABORT, 'Picking needs status_changed_at (the pick time)')
+  WHERE NEW.status_changed_at IS NULL;
+
+  SELECT RAISE(ABORT, 'Order has no allocations to pick')
+  WHERE NOT EXISTS (SELECT 1 FROM allocation WHERE order_id = NEW.order_id);
+
+  -- T-29: every order line must be fully allocated (order-rules.md section 2). A line of
+  -- 100 with 60 allocated cannot be picked as if it were complete.
+  SELECT RAISE(ABORT, 'Order is not fully allocated: allocate every order line before picking')
+  WHERE EXISTS (SELECT 1 FROM order_line AS ol
+                WHERE ol.order_id = NEW.order_id
+                  AND ol.qty <> (SELECT COALESCE(SUM(a.qty), 0) FROM allocation AS a
+                                 WHERE a.order_id = ol.order_id AND a.product_id = ol.product_id));
+
+  SELECT RAISE(ABORT, 'Cannot pick expired or destroyed stock')
+  WHERE EXISTS (SELECT 1 FROM allocation AS a JOIN batch AS b ON b.batch_id = a.batch_id
+                WHERE a.order_id = NEW.order_id
+                  AND (b.status <> 'released' OR b.expiry_date <= date(NEW.status_changed_at)));
+
+  -- Stock under an open hold does not count; if the rest is too little, say why.
+  SELECT RAISE(ABORT, 'Cannot pick stock under active quarantine hold')
+  WHERE EXISTS (
+    SELECT 1 FROM allocation AS a
+    WHERE a.order_id = NEW.order_id
+      AND (SELECT COALESCE(SUM(m.qty), 0) FROM stock_movement AS m
+           WHERE m.batch_id = a.batch_id
+             AND NOT EXISTS (SELECT 1 FROM quarantine_hold AS h
+                             WHERE h.batch_id = m.batch_id AND h.location_id = m.location_id
+                               AND h.to_ts IS NULL)) < a.qty
+      AND EXISTS (SELECT 1 FROM quarantine_hold AS h
+                  WHERE h.batch_id = a.batch_id AND h.to_ts IS NULL));
+
+  SELECT RAISE(ABORT, 'Not enough stock to pick this order')
+  WHERE EXISTS (
+    SELECT 1 FROM allocation AS a
+    WHERE a.order_id = NEW.order_id
+      AND (SELECT COALESCE(SUM(qty), 0) FROM stock_movement WHERE batch_id = a.batch_id) < a.qty);
+
+  -- T-29: the same free stock as fefo_pick_list. Free = eligible stock of the batch (rooms
+  -- without an open hold, more than zero) minus what OTHER allocated orders reserve on it,
+  -- never below zero. Example: 30 eligible, 25 reserved by another order -> 5 free, so an
+  -- allocation of 10 is refused (fefo_pick_list shows PICK 5 / SHORT 5 for it).
+  SELECT RAISE(ABORT, 'Not enough stock to pick this order: other allocated orders reserve part of it')
+  WHERE EXISTS (
+    SELECT 1 FROM allocation AS a
+    WHERE a.order_id = NEW.order_id
+      AND COALESCE((SELECT SUM(room_qty) FROM
+                      (SELECT SUM(m.qty) AS room_qty FROM stock_movement AS m
+                       WHERE m.batch_id = a.batch_id
+                         AND NOT EXISTS (SELECT 1 FROM quarantine_hold AS h
+                                         WHERE h.batch_id = m.batch_id AND h.location_id = m.location_id
+                                           AND h.to_ts IS NULL)
+                       GROUP BY m.location_id
+                       HAVING SUM(m.qty) > 0)), 0)
+        - (SELECT COALESCE(SUM(r.qty), 0) FROM allocation AS r
+           JOIN customer_order AS o ON o.order_id = r.order_id
+           WHERE r.batch_id = a.batch_id AND o.status = 'allocated' AND r.order_id <> NEW.order_id)
+        < a.qty);
+END;
+
+-- One 'pick' movement per allocation and room, rooms in location_id order, held rooms
+-- skipped (as the generator's pick_for_order). source_ref follows the generator:
+-- OPK-<order>-<batch>-<room>. created_by = 0: customer_order has no picker column yet.
+-- T-29: the rooms are the ones fefo_pick_list shows. Stock reserved by other allocated
+-- orders is taken from the batch's rooms in room order first, and this order picks from
+-- what is left, so the movements match the pick list row for row.
+CREATE TRIGGER trg_pick_order_movements
+AFTER UPDATE OF status ON customer_order
+WHEN OLD.status = 'allocated' AND NEW.status = 'picked'
+BEGIN
+  INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+  SELECT batch_id, location_id, -MIN(free_qty, need - taken_before), 'pick',
+         NEW.status_changed_at,
+         printf('OPK-%05d-%04d-%02d', NEW.order_id, batch_id, location_id), 0
+  FROM (SELECT batch_id, location_id, need, free_qty,
+               SUM(free_qty) OVER (PARTITION BY batch_id ORDER BY location_id) - free_qty AS taken_before
+        FROM (SELECT batch_id, location_id, need,
+                     MAX(0, MIN(on_hand,
+                                SUM(on_hand) OVER (PARTITION BY batch_id ORDER BY location_id)
+                                - reserved_qty)) AS free_qty
+              FROM (SELECT a.batch_id, m.location_id, a.qty AS need, SUM(m.qty) AS on_hand,
+                           (SELECT COALESCE(SUM(r.qty), 0) FROM allocation AS r
+                            JOIN customer_order AS o ON o.order_id = r.order_id
+                            WHERE r.batch_id = a.batch_id AND o.status = 'allocated'
+                              AND r.order_id <> NEW.order_id) AS reserved_qty
+                    FROM allocation AS a
+                    JOIN stock_movement AS m ON m.batch_id = a.batch_id
+                    WHERE a.order_id = NEW.order_id
+                      AND NOT EXISTS (SELECT 1 FROM quarantine_hold AS h
+                                      WHERE h.batch_id = m.batch_id AND h.location_id = m.location_id
+                                        AND h.to_ts IS NULL)
+                    GROUP BY a.batch_id, m.location_id
+                    HAVING SUM(m.qty) > 0)))
+  WHERE free_qty > 0 AND taken_before < need;
+END;
+
+-- T-36: cancelling a picked or packed order puts its stock back (order-rules.md section 1).
+-- One compensating 'adjustment' row per pick movement of the order, same batch and room,
+-- opposite qty, source_ref 'cancel:<pick source_ref>' (the ledger is never edited).
+-- Same statement as the status change, so the order and its stock change together.
+-- Cancelling an allocated order needs no row: only allocated orders reserve (decision A).
+-- Stock that goes back into a held room stays blocked by the hold (trg_no_held_pick).
+CREATE TRIGGER trg_cancel_restock
+AFTER UPDATE OF status ON customer_order
+WHEN NEW.status = 'cancelled' AND OLD.status IN ('picked', 'packed')
+BEGIN
+  INSERT INTO stock_movement (batch_id, location_id, qty, kind, ts, source_ref, created_by)
+  SELECT batch_id, location_id, -qty, 'adjustment', NEW.cancelled_at,
+         'cancel:' || source_ref, COALESCE(NEW.cancelled_by, 0)
+  FROM stock_movement
+  WHERE kind = 'pick' AND qty < 0
+    AND source_ref LIKE printf('OPK-%05d-%%', NEW.order_id);
 END;

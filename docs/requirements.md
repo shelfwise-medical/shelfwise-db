@@ -40,3 +40,7 @@ Back to the [README](../README.md) · [Backlog](backlog.md) · [Sprint plan](spr
 ## Where our repository differs from the brief's skeleton
 
 The brief suggests `schema.sql`, `ingest.py`, `queries.sql` and `app.py` at the root. We keep them in role folders (`schema/`, `generator/`, `queries/`, `interface/`) so each owner's work stays in one place; the README's rebuild section lists the exact paths.
+
+## Appendix B: systems that broke the classic stack
+
+**GoToSocial** removed the separate database server, cache and job queue by shipping one binary with SQLite inside, trading away easy horizontal scaling and many concurrent writers for a server one person can install, back up and run; **Chatto** removed the reverse proxy and the external database by serving its own frontend from one executable with NATS JetStream embedded, trading away independent scaling of each part for the same gain in simplicity. ShelfWise makes the same bet for one warehouse: one SQLite file that keeps working when the internet is down, and our T-34 test measures where that bet stops holding (several writers at once).
