@@ -53,10 +53,10 @@ function title(s, t, dark, sub) {
   const s = p.addSlide(); s.background = { color: C.navy }; frame(s, 2, true);
   title(s, "One weekend, one broken fridge", true);
   s.addText("14 °C", { x: 0.6, y: 1.6, w: 4.2, h: 1.6, fontFace: H, fontSize: 96, bold: true, color: C.red, margin: 0 });
-  s.addText("for 4 hours in cold room 2,\nand nobody knew", { x: 0.6, y: 3.2, w: 4.2, h: 0.9, fontFace: B, fontSize: 20, color: C.white, margin: 0 });
+  s.addText("peak in cold room 2: about 4 hours\nabove 8 °C, and nobody knew", { x: 0.6, y: 3.2, w: 4.2, h: 0.9, fontFace: B, fontSize: 20, color: C.white, margin: 0 });
   const steps = [
     ["Saturday 03:05", "The compressor of cold room 2 fails. Nobody is in the building."],
-    ["Monday 07:30", "Practice Gütersloh 3 orders 40 insulin pens. The old system says: 100 in stock."],
+    ["Monday 07:30", "Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says: 100 in stock."],
     ["Monday 08:00", "Anshpreet picks them. They are shipped."],
     ["Tuesday", "The practice calls Roberto: the pens were warm. Every patient must be called back."],
   ];
@@ -67,7 +67,7 @@ function title(s, t, dark, sub) {
     s.addText(t, { x: 6.0, y, w: 6.6, h: 0.4, fontFace: H, fontSize: 18, bold: true, color: i === 3 ? "FF8A98" : "BFD3E6", margin: 0 });
     s.addText(d, { x: 6.0, y: y + 0.42, w: 6.6, h: 0.6, fontFace: B, fontSize: 16, color: C.white, margin: 0 });
   });
-  s.addNotes("Ian: Saturday, 3 a.m. The compressor of cold room 2 fails. Four hours at 14 degrees, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 insulin pens. The old system says we have 100.\nAnshpreet: So I picked them, and we shipped them. The system said they were fine.\nRoberto (upset): Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew.\nIan: Let's play the same weekend again. This time with ShelfWise.");
+  s.addNotes("Ian: Saturday, 3 a.m. The compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says we have 100.\nAnshpreet: So I picked them, and we shipped them. The system said they were fine.\nRoberto (upset): Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew.\nIan: Let's play the same weekend again. This time with ShelfWise.");
 }
 
 // 3 Live demo holding slide -------------------------------------------------
@@ -167,10 +167,21 @@ function title(s, t, dark, sub) {
   s.addNotes("Chengpu: Five cold-chain triggers. The excursion trigger counts seven readings in 30 minutes outside the product's own range, then opens one hold per batch and room, never per whole batch. The held-pick trigger refuses a pick on held stock. Only staff with the quality role can close a hold, only with a reason, and only after destruction is booked. Every open and close writes an audit row.");
 }
 
-// 6 Data model --------------------------------------------------------------
+// 6 ER diagram (docs/slides/er-diagram.mmd, relationships of schema/er-diagram.md)
 {
-  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 6);
-  title(s, "14 tables, one fact in one place", false, "Third normal form: why we did not denormalize");
+  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 6);
+  title(s, "The ER model", false, "14 tables; every line is a foreign key in schema.sql");
+  const path = require("path");
+  // image 3000 x 1602 px
+  const h = 5.35, w = h * 3000 / 1602;
+  s.addImage({ path: path.join(__dirname, "er-diagram.png"), x: (13.333 - w) / 2 + 0.1, y: 1.6, w, h });
+  s.addNotes("Smit (or Erick if asked): the ER model. Batch and location meet in stock_movement (the ledger) and in quarantine_hold (per batch AND room). Orders: customer_order, order_line, allocation. order_status_transition is a rule table the status trigger reads.");
+}
+
+// 7 Data model --------------------------------------------------------------
+{
+  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 7);
+  title(s, "14 tables, one fact in one place", false, "13 tables in third normal form, one exception on purpose");
   const groups = [
     ["Catalogue", ["product", "supplier", "batch"], C.grey],
     ["Stock", ["location", "stock_movement (ledger)"], C.blue],
@@ -189,27 +200,27 @@ function title(s, t, dark, sub) {
   const why = [
     ["Stock is a ledger, not a number", "Every delivery, pick and destruction is a row with who and when; stock = SUM(qty)."],
     ["Quarantine per batch AND room", "A lot split between two rooms: only the warm part is blocked."],
-    ["A copy would disagree", "Two places for one fact must be kept in sync by hand; the shortage list must never be wrong."],
+    ["One exception, enforced", "allocation repeats product_id so a foreign key checks that the batch is the ordered product."],
   ];
   why.forEach(([t, d], i) => {
     const x = 0.6 + i * 4.1;
     s.addText(t, { x, y: 5.0, w: 3.85, h: 0.4, fontFace: H, fontSize: 16, bold: true, color: C.navy, margin: 0 });
     s.addText(d, { x, y: 5.42, w: 3.85, h: 0.9, fontFace: B, fontSize: 13.5, color: C.ink, margin: 0, valign: "top" });
   });
-  s.addNotes("Smit: 14 tables, in third normal form. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree.");
+  s.addNotes("Smit: 14 tables. Thirteen are in third normal form; allocation repeats the product on purpose, checked by a foreign key. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree.");
 }
 
 // 7 Proof -------------------------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 7);
+  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 8);
   title(s, "We know the answers are right", false, "Seeded data with planted answers, checked by test scripts");
   const stats = [
-    ["40", "insulin pens short after the excursion: the planted answer, every build", C.red],
+    ["40", "packs of insulin short after the excursion: the planted answer, every build", C.red],
     ["96", "holds open automatically, each with one audit row", C.red],
-    ["66", "constraint tests: every key and CHECK refuses bad data", C.blue],
-    ["53/53", "reliability checks: missing file, corrupt row, cut-off line", C.blue],
+    ["67", "constraint tests: every key and CHECK refuses bad data", C.blue],
+    ["9/9", "injection attempts blocked: bound parameters return nothing", C.blue],
     ["0", "locks with 4 writers at once, about 100 times our busiest minute", C.green],
-    ["1 query", "for the shortage list: released, not expired, not held, minus reservations", C.green],
+    ["8.6x", "faster shortage query with one covering index (median of 5 runs: 256 to 30 ms)", C.green],
   ];
   stats.forEach(([n, d, col], i) => {
     const x = 0.6 + (i % 3) * 4.1, y = 2.0 + Math.floor(i / 3) * 2.25;
@@ -218,15 +229,15 @@ function title(s, t, dark, sub) {
     s.addText(n, { x: x + 0.25, y: y + 0.25, w: 3.4, h: 0.85, fontFace: H, fontSize: 40, bold: true, color: col, margin: 0 });
     s.addText(d, { x: x + 0.25, y: y + 1.1, w: 3.4, h: 0.8, fontFace: B, fontSize: 13.5, color: C.ink, margin: 0, valign: "top" });
   });
-  s.addNotes("Smit: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; and our benchmark compared calculated against stored stock (Chanbopha).");
+  s.addNotes("Smit: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against bound parameters returned nothing.");
 }
 
 // 8 What we did not show ----------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 8);
+  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 9);
   title(s, "What we did not show you", false, "Built or decided, but not in the 10 minutes");
   const left = [
-    ["Order lifecycle", "created, allocated, picked, packed, shipped; illegal steps refused"],
+    ["Order lifecycle", "picking an order books its movements in one transaction (the demo form books the movement only)"],
     ["Expiry rule", "a lot that expires on or before the day is never safe stock"],
     ["Recall and expiry queries", "who received a lot; what expires soon"],
     ["Benchmark", "calculated versus stored stock: read, write, storage"],
@@ -251,7 +262,7 @@ function title(s, t, dark, sub) {
 
 // 9 Team --------------------------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.navy }; frame(s, 9, true);
+  const s = p.addSlide(); s.background = { color: C.navy }; frame(s, 10, true);
   title(s, "The team", true);
   const team = [
     ["Roberto Navia Guillen", "Product Owner: story, data generator, ingestion, reliability, concurrency"],

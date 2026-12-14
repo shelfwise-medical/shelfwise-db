@@ -1,0 +1,153 @@
+T-33: FINAL integrated benchmark (room holds + T-29 + T-31)
+Git HEAD: afce120007dbf5f4e61be0393e5f4b671a7da947
+Platform: Windows-11-10.0.26300-SP0 | Python: 3.14.10 (main, Oct 26 2026, 14:10:46) [MSC v.1944 64 bit (AMD64)] | SQLite: 3.53.1
+Processor: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+Reference date: 2026-03-16 | Runs per design: 5 | Receipt rows: 10000
+Both designs: WAL, busy_timeout=5000, synchronous=FULL, BEGIN IMMEDIATE
+Timed write includes INSERT + COMMIT; copying, validation and checkpoint excluded.
+Query hashes: {"A": "0a43a4e6f2c64619957da44da694b50a3d5004fa93553c63dd866409de73a7b5", "B": "cc8f6c38cbe69d5a98870cd80cc4ec0365b2de945cdbaed829a7bebe53c55889"}
+Source: benchmark_t33_source.db
+Build file hashes: {"schema\\schema.sql": "ed8a37eed80f09680f60429f52b40a5e159c8371b9f222f6ac154c70f8801663", "integrity\\cold-chain.sql": "ec8684905f7b178ae12d3d8b658e9711fa76710420539e3eeb2f9d4e22e4de8a"}
+Source DB SHA256: 1f555a9a56e8c433cdbc74f824d2ed3fb813a31cbe08d4080668a26971b8997d
+Source row counts: {"stock_movement": 117993, "order_line": 14755, "sensor_reading": 64227, "allocation": 865, "quarantine_hold": 96, "open_holds": 96}
+Seed-42 integrated smoke check: PASS (17 shortage rows; product 1 short 40)
+Initial stored vs calculated stock: (0, 0)
+Exact A/B query equivalence: PASS; shortage rows: 17
+Shortage answer pairs: [(16, 137), (37, 76), (5, 60), (130, 59), (176, 56), (90, 51), (67, 50), (125, 43), (1, 40), (76, 40), (30, 38), (103, 27), (94, 22), (49, 19), (12, 9), (15, 8), (45, 3)]
+A: room hold + cap (30/50/20) + partial demand + rejected partial pick: PASS
+A: all-held reservation omitted (known T-29 limitation); held pick refused: PASS
+A: strict expiry boundary: PASS
+A: receipts, replay, negative rejection, atomic pick and cancellation: PASS
+A: full fixture rollback: PASS
+B: room hold + cap (30/50/20) + partial demand + rejected partial pick: PASS
+B: all-held reservation omitted (known T-29 limitation); held pick refused: PASS
+B: strict expiry boundary: PASS
+B: receipts, replay, negative rejection, atomic pick and cancellation: PASS
+B: full fixture rollback: PASS
+Query plans saved.
+
+--- READ PERFORMANCE ---
+Read A, run 1: 46.879 ms
+Read B, run 1: 10.488 ms
+Read B, run 2: 12.587 ms
+Read A, run 2: 55.316 ms
+Read A, run 3: 58.980 ms
+Read B, run 3: 19.294 ms
+Read B, run 4: 20.025 ms
+Read A, run 4: 96.155 ms
+Read A, run 5: 78.495 ms
+Read B, run 5: 24.432 ms
+
+--- WRITE PERFORMANCE ---
+Eligible batch/location pairs for receipt workload: 1432
+Write A, run 1: 766.627 ms
+Write B, run 1: 1102.052 ms
+Write B, run 2: 1029.527 ms
+Write A, run 2: 720.783 ms
+Write A, run 3: 766.323 ms
+Write B, run 3: 1157.325 ms
+Write B, run 4: 764.073 ms
+Write A, run 4: 830.390 ms
+Write A, run 5: 831.664 ms
+Write B, run 5: 898.590 ms
+A/B shortage equivalence after every measured receipt workload: PASS
+
+--- STORAGE (initial checkpointed databases) ---
+benchmark_t33_a.db: 20,512,768 bytes; 19.5625 MiB
+  stock_movement: 6193152 bytes
+  sqlite_autoindex_stock_movement_1: 2478080 bytes
+  sensor_reading: 2396160 bytes
+  sqlite_autoindex_sensor_reading_1: 2179072 bytes
+  ix_movement_batch_location_qty: 1908736 bytes
+  ix_movement_batch_location: 1626112 bytes
+  ix_movement_batch: 1388544 bytes
+  ix_movement_location: 1277952 bytes
+  sqlite_autoindex_order_line_1: 212992 bytes
+  order_line: 204800 bytes
+  ix_order_line_product: 155648 bytes
+  customer_order: 131072 bytes
+  batch: 65536 bytes
+  ix_order_customer: 36864 bytes
+  sqlite_autoindex_batch_1: 32768 bytes
+  sqlite_schema: 28672 bytes
+  sqlite_autoindex_allocation_1: 20480 bytes
+  ix_batch_product: 20480 bytes
+  allocation: 20480 bytes
+  sqlite_autoindex_product_1: 16384 bytes
+  quarantine_hold: 16384 bytes
+  product: 16384 bytes
+  ix_allocation_batch: 16384 bytes
+  audit_log: 16384 bytes
+  ux_hold_open: 4096 bytes
+  supplier: 4096 bytes
+  staff: 4096 bytes
+  sqlite_autoindex_supplier_1: 4096 bytes
+  sqlite_autoindex_staff_1: 4096 bytes
+  sqlite_autoindex_order_status_transition_1: 4096 bytes
+  sqlite_autoindex_location_1: 4096 bytes
+  sqlite_autoindex_customer_1: 4096 bytes
+  order_status_transition: 4096 bytes
+  location: 4096 bytes
+  ix_hold_location: 4096 bytes
+  ix_audit_record: 4096 bytes
+  customer: 4096 bytes
+benchmark_t33_b.db: 20,566,016 bytes; 19.6133 MiB
+  stock_movement: 6193152 bytes
+  sqlite_autoindex_stock_movement_1: 2478080 bytes
+  sensor_reading: 2396160 bytes
+  sqlite_autoindex_sensor_reading_1: 2179072 bytes
+  ix_movement_batch_location_qty: 1908736 bytes
+  ix_movement_batch_location: 1626112 bytes
+  ix_movement_batch: 1388544 bytes
+  ix_movement_location: 1277952 bytes
+  sqlite_autoindex_order_line_1: 212992 bytes
+  order_line: 204800 bytes
+  ix_order_line_product: 155648 bytes
+  customer_order: 131072 bytes
+  batch: 65536 bytes
+  ix_order_customer: 36864 bytes
+  sqlite_schema: 32768 bytes
+  sqlite_autoindex_batch_1: 32768 bytes
+  stock_summary: 24576 bytes
+  sqlite_autoindex_stock_summary_1: 24576 bytes
+  sqlite_autoindex_allocation_1: 20480 bytes
+  ix_batch_product: 20480 bytes
+  allocation: 20480 bytes
+  sqlite_autoindex_product_1: 16384 bytes
+  quarantine_hold: 16384 bytes
+  product: 16384 bytes
+  ix_allocation_batch: 16384 bytes
+  audit_log: 16384 bytes
+  ux_hold_open: 4096 bytes
+  supplier: 4096 bytes
+  staff: 4096 bytes
+  sqlite_autoindex_supplier_1: 4096 bytes
+  sqlite_autoindex_staff_1: 4096 bytes
+  sqlite_autoindex_order_status_transition_1: 4096 bytes
+  sqlite_autoindex_location_1: 4096 bytes
+  sqlite_autoindex_customer_1: 4096 bytes
+  order_status_transition: 4096 bytes
+  location: 4096 bytes
+  ix_hold_location: 4096 bytes
+  ix_audit_record: 4096 bytes
+  customer: 4096 bytes
+
+READ
+A: median 58.980, min 46.879, max 96.155, range 49.276 ms
+B: median 19.294, min 10.488, max 24.432, range 13.944 ms
+B relative to A: 32.71%; change -67.29%
+
+WRITE
+A: median 766.627, min 720.783, max 831.664, range 110.881 ms
+B: median 1029.527, min 764.073, max 1157.325, range 393.252 ms
+B relative to A: 134.29%; change +34.29%
+
+PREDICTION (B relative to A=100%) vs ACTUAL
+Read: predicted 50%; actual 32.71%; change -67.29%
+Write: predicted 120%; actual 134.29%; change +34.29%
+Storage: predicted 105%; actual 100.26%; change +0.26%
+Read speedup: 3.06x
+Additional write time per 10,000 receipts: 262.899 ms
+Known scope: reservations on batches whose rooms are all held remain excluded by T-29.
+T-33 BENCHMARK COMPLETED
+Output folder: D:\Sofia\1. Learning\6. Industrial Engineering\3rd semester\4. Database\shelfwise-db\benchmark_t33_runs\20261212_210824_858130

@@ -10,7 +10,7 @@
 | Decision | Options | Choice | Evidence | Cost accepted |
 | --- | --- | --- | --- | --- |
 | Operational database location and engine | Local SQLite; cloud database; on-premises PostgreSQL | **Decided by measurement (T-34, 10 Dec 2026):** one local SQLite file on the warehouse machine, with `journal_mode = WAL`, `busy_timeout` = 5000 ms on every connection and `BEGIN IMMEDIATE` for every read-then-write transaction. PostgreSQL is not needed for one warehouse. | [Story and offline requirement](story.md); [concurrency test](../concurrency/README.md): four processes (sensor, receiving, picker, planner) at once on the full dataset. Without `busy_timeout` 70.6 % (WAL) to 99.4 % (rollback journal) of attempts got `database is locked`; with WAL and `busy_timeout` 0 of 3,906, 388 committed writes per second (about 100 times the busiest minute of the seeded data), no write lost, `integrity_check` ok. With plain `BEGIN` and `busy_timeout`, the picker encountered 1,232 lock errors in 3,790 attempts (32.5 %); across all four processes the rate was 24.8 % (1,232 of 4,963 attempts). Recovery (backup and restore) not tested. | One writer at a time (writes queue for milliseconds, in rare cases over one second); database must stay on a local disk (WAL does not work on a network share); one machine is a single point of failure, so a tested backup is still needed; would need PostgreSQL for several warehouses or writers on other machines |
-| What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **Agreed rules A-C:** strict expiry, allocated-only reservations, and room-level quarantine without double-counting exclusions. | [Definitions](../queries/definitions.md), [first query](../queries/first-query.sql), [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47). A/B and the room-level physical-stock filter are merged ([PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52)). Independent small/full and manual-hold tests passed on `68c830e`; reservation coverage remains open (T-29); automatic excursion integration is delivered in [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86) and independently verified in [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91). Earlier Sprint 1 results are preserved below. | More complex lot/location accounting and reservation state changes |
+| What constitutes safe available stock? | Raw on-hand count; on-hand minus exclusions and prior reservations; lot-by-lot eligibility | **Agreed rules A-C:** strict expiry, allocated-only reservations, and room-level quarantine without double-counting exclusions. | [Definitions](../queries/definitions.md), [first query](../queries/first-query.sql), [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47). A/B and the room-level physical-stock filter are merged ([PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52)). Independent small/full and manual-hold tests passed on `68c830e`; reservation reconciliation merged in PRs #102 and #103 (T-29, subject to the all-held reservation limitation documented below); automatic excursion integration is delivered in [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86) and independently verified in [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91). Earlier Sprint 1 results are preserved below. | More complex lot/location accounting and reservation state changes |
 | How to handle cold-room excursions? | Alert only; automatically quarantine affected stock until documented release | **Agreed (Erick Liebisch, Chengpu Li, 10 Dec 2026, T-04):** room-level holds (Decision C); 30 continuous minutes out of range open a hold; only `quality` staff close it, with a new reason; `destroyed` only after the destruction movements; one audit row on open and one on close (Decision D). | [Schema v2](../schema/schema.sql); SQLite adaptation [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56) merged through [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16) on 9 December. [Evidence](../integrity/tests-cold-chain-integrated.out): 31/31 regression and 32/32 CSV compatibility checks; 11/96 holds, insulin shortage 40 in both. Owner agreement: Erick and Chengpu, 10 December (T-04, see Decision D). Normal rebuild activation: done in T-28, [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86) (`ingest.py --rebuild` installs the schema and `integrity/cold-chain.sql` before loading; `check.py` verifies the cold chain), independently verified in [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91) ([review](../ingest/evidence/T-28-independent-review-2026-12-10.md); receipts `ingest/evidence/seed42-small-2026-12-10-t28.txt` and `seed42-full-2026-12-10-t28.txt`: 11/96 holds, insulin short by 40). | False positives, audit/release workflow, validation and recovery effort |
 | Quarantine granularity (decision C, T-03) | Whole batch (`batch.status`); only the stock in the affected room | **Agreed (Erick Liebisch, Chengpu Li, 3 Dec 2026):** quarantine only the stock of a batch **in the room that had the excursion**, stored in `quarantine_hold(batch_id, location_id, from_ts, to_ts, reason, opened_by, closed_by, outcome)`; open hold = `to_ts IS NULL`. `batch.status` keeps only whole-batch facts (`released`, `destroyed`), so the quarantine fact lives in one place. Moving held stock is a normal `transfer`. | Generator v1.1, full dataset: cold room 2 was out of 2-8 °C on 14 March 03:05-06:55 (47 readings, peak 14.0 °C); batches 511, 216 and 1470 had moved part of their stock to cold room 1 on 4, 6 and 8 March, before the excursion, so batch-wide quarantine would block good stock. 96 cold room 2 batches → 96 holds (11 small); the Monday insulin order is still short by 40 (its only batch is in cold room 2). Schema change merged in [PR #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39); details in [schema notes](../schema/notes.md). | One more table and join in every availability query; the excursion trigger must find the stock per batch and location at the reading time; release is per hold, not per batch |
 | Historical reporting and backups | Report directly on operational file; scheduled snapshot/export; remote operational DB | **Proposed:** report export (Parquet/DuckDB) only if workload justifies it; independent backup/recovery procedure required | [Sprint 3 plan](sprint-plan.md). **Export/backup not implemented or measured.** | Stale snapshots, refresh validation and monitoring; reporting export is not a backup by itself |
@@ -49,7 +49,7 @@ These results verify the small dataset and current implementation assumptions, n
 | Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
 | Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
 | Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
-| Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
+| Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements; **decided 14 December 2026: calculated (see the T-33 decision below)** | Chanbopha, Erick |
 | Temperature excursion and release | Proposed in Chengpu's PR #16; **agreed on 10 December 2026 (see Decision D below)** | Chengpu, Erick |
 
 ### Pending review at Sprint 1 close-out
@@ -92,7 +92,7 @@ These results verify the small dataset and current implementation assumptions, n
 
 ### Decision C — Room-level quarantine
 
-**Status:** Agreed by Erick and Chengpu on 3 December 2026. The schema v2 implementation was merged in PR #39. Physical-stock query filtering merged in PR #52; normal trigger integration delivered in PR #86 and independently verified in PR #91. Allocation coverage remains pending T-29.
+**Status:** Agreed by Erick and Chengpu on 3 December 2026. The schema v2 implementation was merged in PR #39. Physical-stock query filtering merged in PR #52; normal trigger integration delivered in PR #86 and independently verified in PR #91. T-29 subsequently merged; see the 12 December integration update and its documented limitation.
 
 **Evidence:** Erick proposed room-level quarantine at 09:05. Chengpu explicitly accepted at 09:20.
 
@@ -188,3 +188,61 @@ Coordinator review against `main` at `5cfe3fd`. The earlier dated records remain
 **Integrated evidence:** [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91) independently reproduced small/full T-28 checks (7/7 each, 11/96 holds, 40-unit insulin shortage, zero valid-load rejects, replay stability) and verified the small Datasette shortage view. T-35 reliability suite independently returned 53/53, exit 0, clean worktree on `b4aeb2d` ([PR #94](https://github.com/shelfwise-medical/shelfwise-db/pull/94)); post-change small/full regression and frozen-main acceptance remain pending. T-35 preflights files before writes; per-file transactions are not a guarantee of whole-load atomic recovery from every runtime failure.
 
 **T-44 completion gate:** link all final owner receipts and record the T-33 decision after T-29 equivalence is established. Do not equate historical issue closure with full Sprint 3 or fresh-clone acceptance. See [evidence register](backlog.md#t-44-issue-to-evidence-register--10-december-2026) and [contributions](team.md#sprint-3-contribution-reconciliation--10-december-2026).
+
+## Integration update — 12 December 2026 (T-30, T-36, T-37, T-29)
+
+**Proposed by:** Anshpreet. **Agreed by:** Smit, Anshpreet (12 Dec 2026). **Status:** Agreed and merged.
+
+- **Decision A, implemented (T-30):** `allocated → picked` writes the pick movements in the same statement as the status change and refuses expired, destroyed or held stock; one failing line leaves the order `allocated` with no movement ([PR #99](https://github.com/shelfwise-medical/shelfwise-db/pull/99), [receipt 23/23](../integrity/tests-t30.out)). This closes the "atomic picking still pending" note of 7 December.
+- **Cancellation (T-36):** cancelling a picked or packed order writes one compensating `adjustment` per pick row; the ledger is never edited ([PR #100](https://github.com/shelfwise-medical/shelfwise-db/pull/100), [receipt 26/26](../integrity/tests-t36.out)).
+- **FEFO pick list (T-37):** named query `fefo_pick_list` with bound parameters ([PR #101](https://github.com/shelfwise-medical/shelfwise-db/pull/101), [receipt 15/15](../queries/tests-fefo-pick-list.out)).
+- **T-29, one reservation rule (agreed):** alternatives were (a) count every reservation in full, which gave safe available −20 in the 50 / 30 case of 7 December; (b) count a reservation only up to the eligible stock of its batch and report the rest as shortage. Proposed: (b), applied the same way in the first query, `fefo_pick_list` and the picking trigger.
+  - First query: per batch, `allocated_qty` counts at most the batch's eligible stock; the rest is the new column `unsafe_reserved_qty` and is added to `shortage_qty`. The 50 / 30 case now reads eligible 30, counted 30, safe available 0, unsafe 20, shortage 120. The shortage number itself is unchanged by construction (demand + reserved − eligible), so the small and full answer keys are unchanged.
+  - Fulfilment: the part of an order line without an allocation is outstanding demand, a `SHORT` row, and a reason to refuse `allocated → picked` ([PR #102](https://github.com/shelfwise-medical/shelfwise-db/pull/102), integration cases reported on 11 December).
+  - Evidence: [integrity/test_t29.py](../integrity/test_t29.py) with the 50 / 30 fixture; the trigger and `fefo_pick_list` agree on every allocated order of the small and full datasets; the Datasette `shortage_list` returns the same rows as the first query.
+  - **Accepted cost:** a reservation on a batch whose rooms are **all** held still drops out of the first query, as before (1 batch in the small dataset, 17 in the full one). Counting it as shortage would change both answer keys (small: product 4 short by 8). This stays **open** for Smit and the team.
+- **T-35 test note:** the generator is pre-quarantine, so the full dataset contains picks from rooms that a hold covers from 14 March. Case F of `ingest/test_reliability.py` now cuts a row recovery can reload; small and full pass 53/53 (PR #102).
+
+## Stock design decision: calculated versus stored (T-33, 14 December 2026)
+
+Chanbopha's [final benchmark](benchmarks/Plan%26Report/benchmark_t33_report.md) compared calculated stock (Design A, `SUM(stock_movement.qty)` at query time) with stored stock (Design B, a trigger-maintained `stock_summary`) on the full dataset with room-level holds, T-29 and the T-31 index: 3 executions x 5 runs, identical answers in both designs (17 shortage rows, insulin short by 40). Pooled medians: shortage query 30.5 ms (A) versus 6.4 ms (B), 4.79x; bulk write of 10,000 receipts 6 to 14% slower in B; storage +0.26% in B.
+
+**Decision: keep calculated stock (Design A).** Proposed by Roberto, agreed with Chanbopha and the team on 14 December 2026.
+
+- **Why:** stock stays a single source of truth that cannot drift from the ledger; with the covering index the query already takes about 30 ms for a list the planner opens a few times a day; the speed-up came from an index, not from a second copy of the data; B stays reversible because it can be rebuilt from the ledger at any time.
+- **Accepted cost:** reads about 5 times slower than B.
+- **Revisit if:** the data volume or the query rate grows until the shortage query is noticeably slow; then add B from [benchmark_design_b.sql](benchmarks/Implementation/benchmark_design_b.sql) with a periodic ledger check.
+
+## T-44 final reconciliation - 14 December 2026
+
+The 10 December reconciliation above is a historical
+snapshot. The following evidence supersedes its pending
+implementation statements.
+
+- Decision A: T-30 atomic picking, T-36 cancellation and
+  T-37 FEFO merged in PRs #99, #100 and #101.
+- Decisions A-C: T-29 merged in PRs #102 and #103.
+  The reservation cap was verified by 29/29 checks on
+  both dataset sizes. The all-held reservation limitation
+  remains explicitly documented in the 12 December update.
+- Decision D: the integrated cold-chain implementation,
+  quality-role restrictions and hold audit rules remain
+  unchanged. Authentication is outside the current scope.
+- T-34: retain SQLite, WAL, 5000 ms busy timeout and
+  BEGIN IMMEDIATE for read-then-write transactions.
+- T-33: PR #106 merged. Retain calculated stock (Design A).
+  Both designs returned identical 17-row shortage results.
+  Read medians: 30.5 ms calculated and 6.4 ms stored.
+  Stored stock costs 6-14% more per bulk write and
+  0.26% more storage.
+  See [final benchmark](benchmarks/Plan%26Report/benchmark_t33_report.md).
+- T-39: PR #96 merged with the composite allocation
+  product/batch foreign key and documented normalization
+  exception. Independent verification returned 67/67.
+- T-27: PR #112 merged with integrated regression
+  evidence of 94/94 focused and 27/27 overall checks.
+
+T-44 documentation reconciliation does not constitute
+final product acceptance. Frozen-main verification,
+rehearsal acceptance and outstanding owner reviews
+remain separate work packages.

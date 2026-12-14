@@ -1,0 +1,18 @@
+product_id,product_name,cold_chain,eligible_stock_qty,allocated_qty,safe_available_qty,outstanding_demand_qty,unsafe_reserved_qty,shortage_qty
+16,"Etanercept 50 mg pen, pack of 10",1,1253,0,1253,1390,0,137
+37,"Epoetin alfa 4000 IU syringe, pack of 50",1,1721,0,1721,1797,0,76
+5,"Adalimumab 40 mg syringe, pack of 5",1,1447,0,1447,1507,0,60
+130,"Nitrile gloves size M, pack of 50",0,1666,0,1666,1725,0,59
+176,"Surgical mask type IIR, pack of 3",0,560,0,560,616,0,56
+90,"Nitrile gloves size M, pack of 10",0,898,0,898,949,0,51
+67,"Paracetamol 500 mg tablets, pack of 5",0,30,20,10,60,0,50
+125,"Infusion set 150 cm, pack of 20",0,1470,0,1470,1513,0,43
+1,"Insulin glargine 100 U/ml pen, pack of 5",1,0,0,0,40,0,40
+76,"Surgical mask type IIR, pack of 5",0,1235,0,1235,1275,0,40
+30,"Liraglutide 6 mg/ml pen, pack of 20",1,0,0,0,38,0,38
+103,"Cotton wool 200 g, pack of 10",0,811,0,811,838,0,27
+94,"Omeprazole 20 mg capsules, pack of 10",0,1143,0,1143,1165,0,22
+49,"Somatropin 12 mg cartridge, pack of 100",1,0,0,0,19,0,19
+12,"Insulin aspart 100 U/ml pen, pack of 10",1,0,0,0,9,0,9
+15,"Adalimumab 40 mg syringe, pack of 10",1,8,0,8,16,0,8
+45,"Adalimumab 40 mg syringe, pack of 100",1,0,0,0,3,0,3

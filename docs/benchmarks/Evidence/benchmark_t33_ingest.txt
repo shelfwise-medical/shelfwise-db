@@ -1,0 +1,19 @@
+Built benchmark_t33_source.db from schema/schema.sql + integrity/cold-chain.sql
+Loading data/raw into benchmark_t33_source.db
+
+  table               read  inserted  updated  absorbed  rejected  rows now
+  product              200       200        0         0         0       200
+  supplier              15        15        0         0         0        15
+  location               8         8        0         0         0         8
+  batch              1,500     1,500        0         0         0     1,500
+  stock_movement   118,008   117,993        0        15         0   117,993
+  sensor_reading    64,548    64,227        0       321         0    64,227
+  customer             120       120        0         0         0       120
+  customer_order     3,000     3,000        0         0         0     3,000
+  order_line        14,755    14,755        0         0         0    14,755
+  allocation           865       865        0         0         0       865
+
+Foreign key check: 0 problems
+Rejected rows: 0
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+Rejected rows written to benchmark_t33_rejects.csv

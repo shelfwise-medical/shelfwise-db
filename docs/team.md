@@ -124,3 +124,40 @@ Evidence snapshot at `5cfe3fd`; supersedes earlier pending descriptions. Merged 
 | Ian Okach | Datasette startup, interface views, initial canned shortage query and demo plan. | [PR #20](https://github.com/shelfwise-medical/shelfwise-db/pull/20), [PR #38](https://github.com/shelfwise-medical/shelfwise-db/pull/38), [PR #55](https://github.com/shelfwise-medical/shelfwise-db/pull/55); independent interface evidence [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91). | Narrator/demo driver; reviews Roberto-authored PR #97 playbook; T-41/T-43/T-46 pending. |
 
 Shared AI log: six of eight individual entries are present; Anshpreet and Chengpu still supply their own entries. [Evidence register](backlog.md#t-44-issue-to-evidence-register--10-december-2026).
+
+## Individual reflections (T-49)
+
+Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82)).
+
+| Member | Reflection |
+|---|---|
+| Leviscus | Pending |
+| Erick | Pending |
+| Roberto | Pending |
+| Anshpreet | [ref07.md](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07.md), one file per sprint: [7a](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07a.md), [7b](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07b.md), [7c](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07c.md) |
+| Chengpu | Pending |
+| Smit | [Reflections/ref07.md](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
+| Chanbopha | Pending |
+| Ian | Pending |
+
+## Contribution reconciliation - 14 December 2026
+
+This update supplements the historical 10 December table
+and preserves individual authorship.
+
+| Member | Additional delivered contribution and evidence |
+| --- | --- |
+| Leviscus | Independent schema, reservation, lifecycle, ingestion and live-demo verification; T-44 documentation reconciliation. |
+| Erick | Final schema refinements, normalization rationale, report section 2 and integrated regression correction (PRs #96, #111, #112). |
+| Roberto | Revised playbook, ER presentation slide and T-33 decision communication (PRs #114, #115, #116). |
+| Anshpreet | Atomic picking, cancellation, FEFO, reservation correction, integrity report and AI entry (PRs #99-#103, #107, #108). |
+| Chengpu | Cold-chain policy and quarantine/audit implementation retained; final owner evidence and individual AI entry remain to be confirmed. |
+| Smit | Index proof, injection tests, seven named queries, report evidence and individual reflection (PRs #104, #105, #109, #110). |
+| Chanbopha | Final equivalent-output benchmark and calculated-stock recommendation (PR #106). |
+| Ian | Final interface query coverage, evidence screenshots and fair mode (PR #113). |
+
+The shared AI log now contains Anshpreet's entry 012.
+Chengpu's individual entry remains pending in the log.
+Individual reflection links are maintained in the T-49
+table above. Rehearsal and final acceptance remain
+separate from implementation delivery.

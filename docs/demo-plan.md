@@ -51,9 +51,29 @@ Allow about one minute for the opening and one minute total for handoffs, then r
 | Query definition, parameters, or index plan | Smit |
 | Trigger behavior, hold creation, or audit trail | Chengpu |
 | Benchmark method, measurements, or recommendation | Chanbopha |
+| Normalization or calculated-versus-stored stock | Erick for the data model; Chanbopha for benchmark results |
 | Datasette navigation, startup, or prepared demo materials | Ian |
 
 If a question crosses topics, the first responder gives the short answer and hands the detail to the relevant owner.
+
+### If asked about normalization and stored stock
+
+The operational schema is designed in 3NF. Current stock is calculated by
+summing the append-only `stock_movement` ledger for each batch and location;
+there is no trigger-maintained stock-summary table. This avoids storing a
+second copy of a derived quantity and keeps receipts, transfers and picks
+auditable.
+
+A stored summary is a reasonable read-optimization, not automatically a better
+whole-system design. The preliminary T-17 benchmark measured the summary design
+at 4.499 ms median read time versus 186.164 ms for ledger aggregation, while
+its 10,000-row bulk write took 83.303 ms versus 70.445 ms. That benchmark
+predates the current location-level quarantine rules, so it is not the final
+decision: the T-33 comparison under final rules remains pending. If asked,
+explain that the summary may be worthwhile for a read-heavy workload, but it
+must stay transactionally consistent with the ledger and pass equivalence and
+write-performance tests before adoption. See the [benchmark report](benchmarks/Plan%26Report/benchmark_report.md)
+and [decision record](decision-record.md).
 
 ## Table and laptop setup
 

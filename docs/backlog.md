@@ -145,7 +145,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | ID | Delivery | Owner | Work package | Acceptance | Due |
 |---|---|---|---|---|---|
 | T-44 | Docs | Leviscus | **Decision record and evidence links final:** A to D, engine decision (T-34), stock design (T-33); contributions table; every issue linked to its evidence | Merged | Mon 14 |
-| T-46 | Docs | Ian (Chanbopha keeps time) | **Rehearsal 1** from the frozen `main`: two rounds with a reset between them. **No video** (the professor asked for none); plan B is the step screenshots in `demo/screenshots/` | Timed run notes | Mon 14 |
+| T-46 | Docs | Ian (Chanbopha keeps time) | **Rehearsal 1** from the frozen `main`: two rounds with a reset between them. **No video at the table**; plan B is the step screenshots in `demo/screenshots/`. Rehearsal 2 runs the whole 15 minutes twice | Timed run notes | Mon 14 |
 | T-47 | Slice | Roberto | **Fresh-clone verification of the frozen `main`:** three commands, small and full, every test script | Receipt in `ingest/evidence/` | Tue 15 |
 | T-48 | Docs | Leviscus | **README final and rehearsal 2:** rebuild in three commands, no `.db`, credentials or personal data in Git | README merged; rehearsal 2 notes | Wed 16 |
 | T-49 | Docs | Everyone | **`Reflections/ref07.md`** in each member's own portfolio | Linked in `docs/team.md` | Wed 16 |
@@ -220,3 +220,38 @@ Snapshot against `5cfe3fd` and the issue reconciliation on 10 December; 39 track
 | [#82](https://github.com/shelfwise-medical/shelfwise-db/issues/82) | Everyone | T-49 | Pending | Individual `Reflections/ref07.md` and links in team record; internal 16 Dec target; final polishing deadline 9 Jan per TA briefing. |
 
 **Current blockers:** T-29 is upstream of the final shortage query and T-33 benchmark; T-30/T-36/T-37 are upstream of atomic picking and FEFO; T-38 supplies incident/recall queries; two individual AI entries and charter/PO review remain. T-44 can be reviewed now, but final stock-design evidence must be added after T-33. The playbook is the current fair contract; end-to-end testing against the frozen main remains required.
+
+## T-44 evidence register update - 14 December 2026
+
+The 10 December register above remains a historical
+snapshot. Merged implementation is distinguished from
+issue closure and final acceptance.
+
+| Issue / package | Updated evidence |
+| --- | --- |
+| #27 / T-22 | Anshpreet AI entry delivered in PR #107; Chengpu entry pending. |
+| #30 | Closed; lifecycle and AI evidence delivered. |
+| #60 / T-27 | PR #112 merged; [integrated receipt](../integrity/tests-t27.out); issue remains open. |
+| #62 / T-29 | Closed; PRs #102/#103; [29/29 receipt](../integrity/tests-t29.out); all-held limitation retained. |
+| #63 / T-30 | Closed; PR #99; [23/23 receipt](../integrity/tests-t30.out). |
+| #64 / T-31 | PR #104 merged; [index proof](benchmarks/IndexProof/index-proof-full.txt); owner closure pending. |
+| #65 / T-32 | PR #104 merged; [injection evidence](benchmarks/Injection/injection-small.txt); owner closure pending. |
+| #66 / T-33 | PR #106 merged; [final benchmark](benchmarks/Plan%26Report/benchmark_t33_report.md); calculated stock selected; owner closure pending. |
+| #68 / T-35 | Small/full reliability regression 53/53 reported in PR #102. |
+| #69 / T-36 | Closed; PR #100; [26/26 receipt](../integrity/tests-t36.out). |
+| #70 / T-37 | Closed; PR #101; [15/15 receipt](../queries/tests-fefo-pick-list.out). |
+| #71 / T-38 | Excursion and recall queries available in PR #105; final owner acceptance pending. |
+| #72 / T-39 | PRs #96/#111 merged; [schema rationale](../schema/notes.md); owner closure pending. |
+| #73 / T-40 | PR #105 merged; [named queries](../queries/queries.sql) and [outputs](../queries/outputs/); owner closure pending. |
+| #74 / T-41 | PR #113 merged; [interface evidence](../interface/evidence/); owner closure pending. |
+| #76 / T-43 | PRs #114/#115/#116 merged; [current playbook](playbook.md); rehearsal acceptance pending. |
+| #77 / T-44 | PR #98 reconciles decisions, contributions and evidence. |
+| #79 / T-46 | Full timed rehearsal including Q&A, deliberate failure and final phone recording per lecturer guidance. |
+| #80 / T-47 | Frozen-main fresh-clone verification remains pending. |
+| #81 / T-48 | Final README and rehearsal evidence remain pending. |
+| #82 / T-49 | Anshpreet and Smit links delivered; see [reflection table](team.md#individual-reflections-t-49). |
+
+Current remaining gates include owner acceptance,
+charter and scope confirmation, final documentation,
+frozen-main verification and rehearsals. The final
+T-33 architecture decision is no longer a blocker.

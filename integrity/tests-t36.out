@@ -1,0 +1,34 @@
+﻿SQLite 3.53.1
+
+=== PART 1: FIXTURE ===
+PASS | 1. created -> allocated -> picked -> packed -> shipped accepted | [('picked', None, 1), ('packed', None, 1), ('shipped', None, 1)]
+PASS | 1. pick movements written at picked only, none added by packed or shipped | [1, 1, 1]
+PASS | 1. stock after shipping: 50 in room 1, 40 in room 2 | {1: 50, 2: 40}
+PASS | 1. shipped order cannot be cancelled | Invalid order status transition
+PASS | 2. created -> picked (skipping allocated) refused | Invalid order status transition
+PASS | 3. picked order: 70 taken from two rooms | {1: 0, 2: 20}
+PASS | 3. cancel from picked accepted
+PASS | 3. stock back in the same rooms as before the pick | {1: 50, 2: 40} -> {1: 50, 2: 40}
+PASS | 3. one adjustment per pick row, cancel: prefix, opposite qty, cancelled_by recorded | [('OPK-00003-0010-01', 1, -50, 'pick', 0), ('OPK-00003-0010-02', 2, -20, 'pick', 0), ('cancel:OPK-00003-0010-01', 1, 50, 'adjustment', 1), ('cancel:OPK-00003-0010-02', 2, 20, 'adjustment', 1)]
+PASS | 3. adjustments are booked at cancelled_at | [('2026-03-16T10:00:00',)]
+PASS | 4. cancel from packed puts the stock back | {1: 50, 2: 40}
+PASS | 5. cancel from allocated writes no movement
+PASS | 6. cancel from created accepted, no movement
+PASS | 7. cancel without cancelled_at refused; order stays picked, no stock returned | CHECK constraint failed: status <> 'cancelled' OR cancelled_at IS NOT NULL
+PASS | 8. cancelled -> picked refused, no second set of adjustments | Invalid order status transition
+PASS | 9. returned stock can be picked by another order | {1: 0, 2: 0}
+PASS | 10. cancel accepted while room 2 is held; stock goes back there | {1: 50, 2: 40}
+PASS | 10. returned stock in the held room cannot be picked | Cannot pick stock under active quarantine hold
+PASS | fixture: no negative stock anywhere | 0
+
+=== PART 2: GENERATED SMALL DATASET ===
+PASS | small rebuild with the T-36 trigger loads with 0 rejected rows
+PASS | small: at least one real allocated order runs picked -> packed -> shipped | 1
+INFO | 2 picked/packed orders cancelled, 12 units returned
+PASS | small: every picked/packed order cancelled | []
+PASS | small: each batch and room got back exactly what those orders had picked | 12 units
+PASS | small: every cancelled order nets to zero in the ledger | 0
+PASS | small: no negative stock | 0
+PASS | T-30 test still passes with the T-36 trigger | Checks: 23/23 PASS; failed: 0
+
+Checks: 26/26 PASS; failed: 0
