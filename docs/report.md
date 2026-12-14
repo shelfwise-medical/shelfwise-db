@@ -38,13 +38,53 @@ The people in the story are played by team members, so each of us presents the p
 
 **Owner: Erick Liebisch.**
 
-- [ ] Explain the final ER model, primary and foreign keys, `STRICT` tables, key constraints and natural keys; justify normalization (3NF) and the eventual stored/calculated-stock choice with T-33 evidence.
-- [ ] Explain room-level quarantine, the movement ledger, order/line/allocation relationships, and the final constraint and trigger installation contract. Link the final diagram and schema notes.
-- [ ] Link the constraint rejection suite and exact SQLite errors; distinguish focused date/time tests from the broader T-06 suite. Record any intentionally unenforced rule.
+- [x] Explain the final ER model, primary and foreign keys, `STRICT` tables, key constraints and natural keys; justify normalization (3NF) and the eventual stored/calculated-stock choice with T-33 evidence.
+- [x] Explain room-level quarantine, the movement ledger, order/line/allocation relationships, and the final constraint and trigger installation contract. Link the final diagram and schema notes.
+- [x] Link the constraint rejection suite and exact SQLite errors; distinguish focused date/time tests from the broader T-06 suite. Record any intentionally unenforced rule.
 
 **Work packages:** [T-39 #72](https://github.com/shelfwise-medical/shelfwise-db/issues/72), [T-27 #60](https://github.com/shelfwise-medical/shelfwise-db/issues/60), [T-06 carry-over #28](https://github.com/shelfwise-medical/shelfwise-db/issues/28), [T-33 #66](https://github.com/shelfwise-medical/shelfwise-db/issues/66).
 
-**Starting evidence:** [Schema](../schema/schema.sql), [ER diagram](../schema/er-diagram.md), [Schema notes](../schema/notes.md), [Decision record](decision-record.md), [PR #57 date/replay corrections](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [PR #83 trigger/index consolidation](https://github.com/shelfwise-medical/shelfwise-db/pull/83), [T-27 test receipt](../integrity/tests-t27.out). The canonical T-10/T-11 triggers remain in the schema; cold-chain SQL resides in `integrity/`. The final location convention is subject to Product Owner confirmation.
+### The batch is the heart of the model
+
+Every question in our story ends at the **batch** (one delivery lot of one product, with its own expiry date): the catalogue says *what* it is, the ledger says *where* it is and how much, the cold chain says whether it is *safe*, and the orders say *who* it is reserved for. The final model has **14 `STRICT` tables** ([schema](../schema/schema.sql), [ER diagram](../schema/er-diagram.md), [schema notes](../schema/notes.md)):
+
+| Group | Tables | What they record |
+|---|---|---|
+| Catalogue and people | `product`, `supplier`, `location`, `customer`, `staff` | One row per real thing; names are `UNIQUE`; every "who" column points to `staff` (row `0` = the sensor system) |
+| Stock | `batch`, `stock_movement` | The lot, and every change of its stock in one room (receipt, pick, adjustment, destruction) |
+| Cold chain | `sensor_reading`, `quarantine_hold`, `audit_log` | Room temperatures, holds per batch **and** room, and who opened or closed them, when and why |
+| Orders | `customer_order`, `order_status_transition`, `order_line`, `allocation` | The order, its allowed status steps, the products ordered, and the batches reserved for them |
+
+**Keys.** Every table has a primary key and every reference is a declared foreign key (18 in total, checked with `PRAGMA foreign_key_check` after every load). Natural keys stop the same fact from entering twice: `stock_movement.source_ref` (the delivery note or pick reference) and `sensor_reading (location_id, ts)`. This is what the demo shows at 4:00: the driver's scanner sends the same delivery note again, the insert affects **0 rows**, and the stock stays 100, not 200. `STRICT` makes SQLite refuse a value of the wrong type instead of silently storing it.
+
+### Three design decisions
+
+1. **Stock is a ledger, not a number.** Stock on hand is `SUM(stock_movement.qty)` per batch and room. Nobody edits a stock figure; a correction is a new row. So the stock can never disagree with its history, and a recall can trace every unit. The location lives on the movement, not on the batch, because a lot can be split between rooms.
+2. **Quarantine is per batch and room (Decision C, T-03, agreed with Chengpu).** Batches 216, 511 and 1470 had part of their stock moved to cold room 1 before the cold room 2 excursion. A status on `batch` would have blocked good stock too, so `batch.status` only knows `released` and `destroyed`, and a hold is a row in `quarantine_hold`. A partial unique index (`ux_hold_open`) allows at most one open hold per batch and room. On the integrated build the sensor data opens 11 holds (small) and 96 (full).
+3. **Orders through bridge tables.** `order_line` resolves order ↔ product and `allocation` resolves order line ↔ batch (both m:n). Status changes are only legal if they are a row of `order_status_transition` (8 allowed steps).
+
+### Normalization (3NF) and the one exception
+
+The rule we checked table by table is that **every fact is written in one place**: each non-key column depends on the key, the whole key and nothing but the key ([notes, 3NF table](../schema/notes.md#why-this-is-in-3nf-with-one-documented-exception-final-t-39)). Example: the expiry date lives on `batch`, not on `product`, because every lot expires on its own day; the product of a hold is reached through `batch_id` and is never copied, so it cannot disagree.
+
+**One deliberate exception: `allocation`.** Its row is identified by order + batch, because the batch already determines the product. So `(order_id, batch_id)` is the candidate key and the primary key `(order_id, product_id, batch_id)` is only a superkey. `product_id` is therefore a copy of `batch.product_id`, and `allocation` is not in 2NF/3NF: we say so instead of claiming it is. We keep the copy because it is needed for the foreign key to `order_line (order_id, product_id)`. Its risk (an insulin line served with a paracetamol batch) is closed by a composite foreign key `allocation (batch_id, product_id)` → `batch (batch_id, product_id)`, with its own test ([PR #96](https://github.com/shelfwise-medical/shelfwise-db/pull/96), reviewed by Leviscus, who corrected our first "3NF" claim).
+
+**Stored versus calculated stock.** The schema stores no stock total. *[To complete when Chanbopha's final T-33 benchmark is merged: recommendation, the measured read time, write cost and storage, and link.]* If a stored total is adopted, it is a second, deliberate copy of `SUM(qty)`, kept in step by a trigger and documented like `allocation`.
+
+### Constraint and trigger installation contract
+
+`schema/schema.sql` creates the tables, indexes and the order triggers (no negative stock T-10, status steps T-11, atomic picking T-30, cancellation T-36). `integrity/cold-chain.sql` adds the cold-chain triggers (excursion opens a hold, only `quality` staff close it, audit rows on open and close, no pick from held stock). `ingest/ingest.py --rebuild` installs **both before loading any data** (T-28, [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86)), so the generated data passes through the same rules as a live write. T-27 ([PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [PR #83](https://github.com/shelfwise-medical/shelfwise-db/pull/83)) left one definition per trigger and added the index `stock_movement (batch_id, location_id)` that the negative-stock trigger needs: the full generator went from about 7 minutes to 38 s, and a second load rejects 0 rows. The [T-27 receipt](../integrity/tests-t27.out) shows **27/27** on the small and full datasets. It was renewed on 13 December for the integrated build ([PR #112](https://github.com/shelfwise-medical/shelfwise-db/pull/112)): the 9 December version compared a build with quarantine holds against the generator's database without holds, so it reported 19/27 once the cold chain was switched on, although nothing was rejected.
+
+### Evidence: the rejection suite
+
+- **T-06, the broad suite** ([`schema/tests.sql`](../schema/tests.sql), receipt [`tests-output.txt`](../schema/tests-output.txt)): **67 of 67 as expected**, 61 bad `INSERT`s rejected with the exact SQLite error and 6 valid rows accepted. Every `UNIQUE`, `CHECK` and all 18 foreign keys have at least one test, each against a valid fixture so that only one constraint can fail. The suite also caught real defects: against the schema merged in PR #39 it passed only 38 of 49, because the date checks used `=` instead of `IS` and accepted `'hola'` as a date.
+- **Focused date/time tests** ([`integrity/test_integrity_corrections.py`](../integrity/test_integrity_corrections.py), PR #57): 94/94, every date and time column against leap days, impossible dates, wrong separators and time zones.
+- **Trigger tests** live with their owners in `integrity/` (T-10, T-11, T-29, T-30, T-36, cold chain); the schema section only relies on them.
+
+**Rules we deliberately do not enforce in the schema:**
+- `audit_log` is meant to be insert-only, but a manual `UPDATE` or `DELETE` would be accepted.
+- The role of the person ("only quality closes a hold") is checked by triggers on a typed name, not an authenticated user (no logins, cut list).
+- A hold may be closed as `destroyed` once the stock in that room is zero; the trigger checks `SUM(qty) = 0`, so a transfer out also satisfies it (known limit, Decision D).
 
 ## 3. Ingestion
 
