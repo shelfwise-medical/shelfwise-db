@@ -14,21 +14,18 @@
 
 | Person | Role in the play | Does |
 |---|---|---|
-| **Ian** | Narrator and demo driver | Opens the play, narrates the transitions, clicks every step on the demo laptop |
-| **Leviscus** | Inventory planner (main person) | Finds the insulin gap and orders new stock; closes with the "Team" slide |
-| **Erick** | Receiving clerk | Books the emergency delivery; tries to release a hold and is refused |
-| **Roberto** | Quality manager | Is upset in the problem minute; destroys the warm insulin, releases a safe lot, shows the audit trail |
-| **Anshpreet** | Warehouse picker | Is stopped from picking held insulin; picks from the new lot |
-| **Chengpu** | Geek time, part 1 | How the database made it happen: triggers, room-level holds, audit |
-| **Smit** | Geek time, part 2 | The data model, the shortage query, and the proof numbers |
-| **Chanbopha** | Slides and time | Drives the slide laptop and shows the time signals; answers benchmark questions |
+| **Ian** | Screen operator | Runs Datasette, advances the slides, and navigates to each screen; does not present |
+| **Leviscus** | Inventory planner (main person) | Finds the insulin gap, explains the shortage query and proof numbers, and closes with the "Team" slide |
+| **Erick** | Receiving clerk | Books the emergency delivery, explains the data model, and is refused when he tries to release a hold |
+| **Roberto** | Quality manager | Is upset in the problem minute, explains the database safety rules, destroys the warm insulin, releases a safe lot, and shows the audit trail |
+| **Anshpreet** | Warehouse picker | Is stopped from picking held insulin, picks from the new lot, and explains how the system protects the picking workflow |
 
-Ian drives the demo laptop for everyone, so the actors only speak and point. Proposed by the Product Owner on 10 December; swap people in this table if the team agrees, but keep one person per line.
+Only Leviscus, Erick, Roberto and Anshpreet speak as presenters. They keep their story roles and also take the technical explanations; Ian operates the screens and slides.
 
 ## Table setup (before the first round)
 
-- **Screen 1, the biggest:** slides (`docs/slides/shelfwise-fair.pptx`, PDF copy beside it), driven by Chanbopha.
-- **Screen 2:** the demo laptop with Datasette, driven by Ian. Browser zoom 125 %, one tab, bookmarks bar with the links in [Step links](#step-links) in order.
+- **Screen 1, the biggest:** slides (`docs/slides/shelfwise-fair.pptx`, PDF copy beside it), advanced by Ian.
+- **Screen 2:** the demo laptop with Datasette, also driven by Ian. Browser zoom 125 %, one tab, bookmarks bar with the links in [Step links](#step-links) in order.
 - Plan B screenshots open in a second window on the demo laptop, in step order.
 - Prepare the database once (about 1 minute; it builds the **full** dataset in `data/demo/`, so `data/raw/` is not touched):
 
@@ -57,18 +54,18 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 | Time | Who | Line | Screen |
 |---|---|---|---|
-| 0:00 | Ian | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and it must stay between 2 and 8 degrees." | Slide 1 |
-| 0:15 | Ian | "Saturday, 3 a.m. The compressor of cold room 2 fails. Four hours at 14 degrees, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 insulin pens. The old system says we have 100." | Slide 2 |
+| 0:00 | Leviscus | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and they must stay between 2 and 8 degrees." | Slide 1 |
+| 0:15 | Roberto | "Saturday, 3 a.m. The compressor in cold room 2 fails. Four hours at 14 degrees, and nobody is in the building. On Monday, Practice Gütersloh 3 orders 40 insulin pens. The old system says we have 100." | Slide 2 |
 | 0:30 | Anshpreet | "So I picked them, and we shipped them. The system said they were fine." | Slide 2 |
 | 0:38 | Roberto (upset) | "Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew." | Slide 2 |
-| 0:55 | Ian | "Let's play the same weekend again. This time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
+| 0:55 | Leviscus | "Let's play the same weekend again. This time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
 
 ### Story 1: the night the fridge failed (1:00 to 3:30)
 
 | Time | Who | Line | Click (Ian) | Screen must show | Plan B |
 |---|---|---|---|---|---|
-| 1:00 | Ian | "Saturday, 3:05. The sensor in cold room 2 sends a reading every five minutes. Tonight it says 14 degrees." | **1** Sensor feed, then **Run SQL** | Green: "Readings received" | 01, 02 |
-| 1:20 | Ian | "After 30 minutes out of range, the database put every cold-chain batch in that room on hold. 96 holds, at 3:35 in the morning. Nobody had to be awake." | **2** Quarantine queue | 96 rows; first row insulin, lot L001-01, Cold room 2, 100, held since 03:05, opened by Sensor system | 03 |
+| 1:00 | Roberto | "Saturday, 3:05. The sensor in cold room 2 sends a reading every five minutes. Tonight it says 14 degrees." | **1** Sensor feed, then **Run SQL** | Green: "Readings received" | 01, 02 |
+| 1:20 | Roberto | "After 30 minutes out of range, the database puts affected stock on hold. The full demo has 96 open holds. At 3:35 in the morning, nobody had to be awake to respond." | **2** Quarantine queue | 96 rows; first row insulin, lot L001-01, Cold room 2, 100, held since 03:05, opened by Sensor system | 03 |
 | 1:45 | Anshpreet | "Monday, 7:45. Order 3000, Practice Gütersloh 3, 40 insulin pens. My pick list shows the only lot as HELD." | **3** Pick list insulin | One row: HELD, L001-01, Cold room 2 | 04 |
 | 2:00 | Anshpreet | "Let me try to pick it anyway." | **4** Record pick (held lot), **Run SQL** | Red: "Cannot pick stock under active quarantine hold" | 05 |
 | 2:10 | Anshpreet | "The warm insulin cannot leave the building, even if I make a mistake." | | | |
@@ -92,7 +89,7 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 | 5:40 | Roberto | "Not everything is lost. This tetanus vaccine lot was split between two rooms. Only the part in cold room 2 is held; the boxes in cold room 1 stay available." | **15** Pick list tetanus | L048-05 Cold room 1: PICK; L048-05 Cold room 2: HELD | 17 |
 | 5:55 | Roberto | "The manufacturer's data says it is stable up to 25 degrees for 72 hours. I release it." | **16** Close hold released, **Run SQL**; **15** again | L048-05 Cold room 2: PICK | 18 |
 | 6:10 | Roberto | "And every decision has a name, a time and a reason." | **17** Audit trail | Roberto: destroyed, released; Sensor system: open | 19 |
-| 6:25 | Ian | "That was the front end. Now, what made it work." | Switch to Screen 1 | | |
+| 6:25 | Leviscus | "That was the front end. Now let's explain what made it work." | Switch to Screen 1 | | |
 
 **If the run is late at 5:40**, skip the tetanus release (5:40 to 6:05) and go straight to the audit trail.
 
@@ -100,10 +97,11 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 | Time | Who | Line (key points) | Slide |
 |---|---|---|---|
-| 6:30 | Chengpu | "Everything you saw being refused or allowed was decided by the **database itself**, not by the interface. The interface is Datasette: every screen is a SQL query with bound parameters, and the forms simply insert or update." | 4 Architecture |
-| 6:50 | Chengpu | "Five cold-chain triggers. The excursion trigger counts seven readings in 30 minutes outside the product's own range, then opens one hold per **batch and room**, never per whole batch. The held-pick trigger refuses a pick on held stock. Only staff with the quality role can close a hold, only with a reason, and only after destruction is booked. Every open and close writes an audit row." | 5 Triggers |
-| 7:45 | Smit | "14 tables, in third normal form. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree." | 6 Data model |
-| 8:15 | Smit | "Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero `database is locked` with WAL; and our benchmark compared calculated against stored stock." | 7 Proof |
+| 6:30 | Roberto | "Everything you saw being refused or allowed was decided by the **database itself**, not by the interface. Datasette presents the screens; each canned query binds its inputs, and the forms write through database rules." | 4 Architecture |
+| 6:55 | Roberto | "The excursion rule waits for seven readings in 30 minutes outside the product's own range, then opens one hold per **batch and room**. A held-pick rule refuses unsafe picks. Only quality staff can close a hold, with a reason, and destruction must be recorded first. Every opening and closing is audited." | 5 Triggers |
+| 7:35 | Erick | "We use 14 tables in third normal form. Stock is a ledger of movements, not a number we overwrite: every pick, delivery and destruction has who and when. Quarantine is recorded per batch and room. Duplicating those facts would make it easier for the records to disagree." | 6 Data model |
+| 8:00 | Anshpreet | "As the picker, I need the pick list to show what is safe now. It excludes expired and held stock, respects reservations, and the database checks the pick again when it is recorded. That is why the held insulin was refused even when I tried the wrong lot." | 7 Proof |
+| 8:25 | Leviscus | "Our shortage query counts released, unexpired, unheld stock after allocations. We checked the answers on the integrated data: the insulin shortage is 40, and the full demo opens 96 holds. The full dataset loads in about 30 seconds; damaged files are refused before writing; four concurrent writers produced no database-lock errors with WAL; and our benchmark compared calculated with stored stock." | 7 Proof |
 | 8:50 | Leviscus | "What we did not show you" (read two items) "and the team that built it." | 8 and 9 |
 | 9:15 | Leviscus | "Thank you. Questions?" | 9 |
 
@@ -111,15 +109,15 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 | Question | First answer | Short answer |
 |---|---|---|
-| What was the hardest part? | Roberto | Turning a real cold-chain problem into one 10-minute story; and agreeing the rules (what is safe stock, when a hold opens, who may close it) before writing code |
-| Why 14 tables? Why not denormalize? | Erick | Each table holds one kind of fact; stock is a movement ledger and quarantine is per batch and room. A denormalized copy would have to be kept in sync by hand, and the shortage list must never be wrong. |
-| How did you build the front end? Is it React? | Ian | Datasette: a web interface generated from the SQLite database. Our screens are canned SQL queries in `interface/metadata.yml`, the dashboard is plain JavaScript and CSS; no framework, no separate server. |
-| Show us the code or the architecture | Chengpu (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slide 4 |
-| How do you know the numbers are right? | Smit | Seeded data with planted answers: we know insulin must be short by 40 and that 96 holds must open, and our tests check it |
-| Why SQLite and not a server database? | Roberto | A cold chain must work when the internet is down, so one file on one machine; we measured four writers at once: zero locks with WAL and a 5 s timeout |
-| Calculated or stored stock? | Chanbopha | Benchmark in `docs/benchmarks/` |
-| What if the sensor stops sending? | Chengpu | A missing reading never confirms an excursion (we need seven in a row); a missing-reading alarm is on the "not shown" list |
-| What did AI do for you? | each person, own example | From our AI log (`docs/ai-log.md`): what it suggested, what was wrong, how we checked |
+| What was the hardest part? | Roberto | Turning a real cold-chain problem into one 10-minute story, and agreeing the safety rules before writing code |
+| Why 14 tables? Why not denormalize? | Erick | Each table holds one kind of fact; stock is a movement ledger and quarantine is per batch and room. Duplicated facts could drift out of sync. |
+| How did you build the front end? Is it React? | Leviscus | Datasette serves our SQLite database. The screens are canned SQL queries in `interface/metadata.yml`; the dashboard is plain JavaScript and CSS, with no separate application server. |
+| Show us the code or the architecture | Roberto (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slide 4 |
+| How do you know the numbers are right? | Anshpreet | Seeded data has planted answers: the insulin shortage is 40, and the full demo opens 96 holds. Tests check the expected results. |
+| Why SQLite and not a server database? | Roberto | The cold chain should keep working offline; SQLite stores it in one file. We tested four writers at once and saw zero locks with WAL and a 5 s timeout. |
+| Calculated or stored stock? | Leviscus | The benchmark compares both designs; see `docs/benchmarks/`. |
+| What if the sensor stops sending? | Roberto | Missing readings cannot confirm an excursion; seven consecutive readings are required. A missing-reading alarm is on the "not shown" list. |
+| What did AI do for you? | The four presenters, one example each | From `docs/ai-log.md`: what it suggested, what was wrong, and how they checked it |
 
 ## When something goes wrong
 
@@ -134,23 +132,23 @@ Datasette on `http://127.0.0.1:8001`. Make one bookmark per step, named with its
 
 | # | Step | Link |
 |---|---|---|
-| 1 | Sensor feed | `/shelfwise/sensor_feed?room=Cold+room+2&from_ts=2026-03-14T03:05:00&to_ts=2026-03-14T06:55:00&temp_c=14.0#fair-step-1` |
-| 2 | Quarantine queue | `/shelfwise/quarantine_queue?product_id=&_hide_sql=1#fair-step-2` |
-| 3 | Pick list insulin | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-3` |
-| 4 | Record pick, held lot | `/shelfwise/record_pick?lot_no=L001-01&room=Cold+room+2&qty=40&ts=2026-03-16T07:45:00&pick_ref=PCK-3000-1&picked_by=Anshpreet#fair-step-4` |
-| 5 | Dashboard | `/shelfwise#fair-step-5` |
-| 6 | Shortage list | `/shelfwise/shortage_list?as_of_date=2026-03-16&_hide_sql=1#fair-step-6` |
-| 7 | Register lot | `/shelfwise/register_lot?product_id=1&lot_no=WP-INS-0316&expiry_date=2027-03-31&supplier=Weser+Pharma+GmbH#fair-step-7` |
-| 8 | Book delivery | `/shelfwise/book_delivery?lot_no=WP-INS-0316&room=Cold+room+1&qty=100&ts=2026-03-16T14:00:00&delivery_note=DN-WP-0316-01&booked_by=Erick#fair-step-8` |
-| 9 | Stock by room | `/shelfwise/stock_by_location?product_id=1&_hide_sql=1#fair-step-9` |
-| 10 | Pick list insulin (same as 3) | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1#fair-step-10` |
-| 11 | Record pick, new lot | `/shelfwise/record_pick?lot_no=WP-INS-0316&room=Cold+room+1&qty=40&ts=2026-03-16T14:30:00&pick_ref=PCK-3000-1&picked_by=Anshpreet#fair-step-11` |
-| 12 | Close hold as Erick | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=released&reason=Looks+fine+to+me&ts=2026-03-16T15:00:00&closed_by=Erick#fair-step-12` |
-| 13 | Record destruction | `/shelfwise/record_destruction?lot_no=L001-01&room=Cold+room+2&ts=2026-03-16T15:00:00&destruction_ref=DES-L001-01-CR2&destroyed_by=Roberto#fair-step-13` |
-| 14 | Close hold destroyed | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=destroyed&reason=4+h+at+14+C%3B+insulin+not+stable+above+8+C%3A+destroyed&ts=2026-03-16T15:00:00&closed_by=Roberto#fair-step-14` |
-| 15 | Pick list tetanus | `/shelfwise/pick_list?product_id=48&as_of_date=2026-03-16&_hide_sql=1#fair-step-15` |
-| 16 | Close hold released | `/shelfwise/close_hold?lot_no=L048-05&room=Cold+room+2&outcome=released&reason=Stability+data%3A+stable+up+to+25+C+for+72+h%3B+4+h+at+14+C+is+within+the+limit&ts=2026-03-16T15:05:00&closed_by=Roberto#fair-step-16` |
-| 17 | Audit trail | `/shelfwise/audit_trail?lot_no=&_hide_sql=1#fair-step-17` |
+| 1 | Sensor feed | `/shelfwise/sensor_feed?room=Cold+room+2&from_ts=2026-03-14T03:05:00&to_ts=2026-03-14T06:55:00&temp_c=14.0` |
+| 2 | Quarantine queue | `/shelfwise/quarantine_queue?product_id=&_hide_sql=1` |
+| 3 | Pick list insulin | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1` |
+| 4 | Record pick, held lot | `/shelfwise/record_pick?lot_no=L001-01&room=Cold+room+2&qty=40&ts=2026-03-16T07:45:00&pick_ref=PCK-3000-1&picked_by=Anshpreet` |
+| 5 | Dashboard | `/shelfwise` |
+| 6 | Shortage list | `/shelfwise/shortage_list?as_of_date=2026-03-16&_hide_sql=1` |
+| 7 | Register lot | `/shelfwise/register_lot?product_id=1&lot_no=WP-INS-0316&expiry_date=2027-03-31&supplier=Weser+Pharma+GmbH` |
+| 8 | Book delivery | `/shelfwise/book_delivery?lot_no=WP-INS-0316&room=Cold+room+1&qty=100&ts=2026-03-16T14:00:00&delivery_note=DN-WP-0316-01&booked_by=Erick` |
+| 9 | Stock by room | `/shelfwise/stock_by_location?product_id=1&_hide_sql=1` |
+| 10 | Pick list insulin (same as 3) | `/shelfwise/pick_list?product_id=1&as_of_date=2026-03-16&_hide_sql=1` |
+| 11 | Record pick, new lot | `/shelfwise/record_pick?lot_no=WP-INS-0316&room=Cold+room+1&qty=40&ts=2026-03-16T14:30:00&pick_ref=PCK-3000-1&picked_by=Anshpreet` |
+| 12 | Close hold as Erick | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=released&reason=Looks+fine+to+me&ts=2026-03-16T15:00:00&closed_by=Erick` |
+| 13 | Record destruction | `/shelfwise/record_destruction?lot_no=L001-01&room=Cold+room+2&ts=2026-03-16T15:00:00&destruction_ref=DES-L001-01-CR2&destroyed_by=Roberto` |
+| 14 | Close hold destroyed | `/shelfwise/close_hold?lot_no=L001-01&room=Cold+room+2&outcome=destroyed&reason=4+h+at+14+C%3B+insulin+not+stable+above+8+C%3A+destroyed&ts=2026-03-16T15:00:00&closed_by=Roberto` |
+| 15 | Pick list tetanus | `/shelfwise/pick_list?product_id=48&as_of_date=2026-03-16&_hide_sql=1` |
+| 16 | Close hold released | `/shelfwise/close_hold?lot_no=L048-05&room=Cold+room+2&outcome=released&reason=Stability+data%3A+stable+up+to+25+C+for+72+h%3B+4+h+at+14+C+is+within+the+limit&ts=2026-03-16T15:05:00&closed_by=Roberto` |
+| 17 | Audit trail | `/shelfwise/audit_trail?lot_no=&_hide_sql=1` |
 
 The writing forms are canned queries with `write: true` in [interface/metadata.yml](../interface/metadata.yml). They are demo tools: Datasette has no login, so the "who" field is typed, not authenticated (the triggers check the role of the name given). That limit is on the "What we did not show" slide.
 
@@ -159,6 +157,6 @@ The writing forms are canned queries with `write: true` in [interface/metadata.y
 | When | What | Who leads |
 |---|---|---|
 | By Sat 12 Dec | Everyone reads this playbook and says their lines aloud once, with a timer | each person |
-| Mon 14 Dec | Rehearsal 1 from the frozen `main`: two full rounds with a reset in between; note every step that runs late | Ian (Chanbopha keeps time) |
+| Mon 14 Dec | Rehearsal 1 from the frozen `main`: two full rounds with a reset in between; note every step that runs late | Ian operates the screens and keeps time |
 | Wed 16 Dec | Rehearsal 2: three rounds in a row, as at the fair; one round with a deliberate failure to practise plan B | Ian |
 | Thu 17 Dec | 30 minutes before: prepare, one silent click-through, reset | Ian |
