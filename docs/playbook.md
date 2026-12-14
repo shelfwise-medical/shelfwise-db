@@ -126,7 +126,7 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 | Show us the code or the architecture | Chengpu (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slides 4 and 6 |
 | How do you know the numbers are right? | Smit | Seeded data with planted answers: we know insulin must be short by 40 and that 96 holds must open, and our tests check it |
 | Why SQLite and not a server database? | Roberto | A cold chain must work when the internet is down, so one file on one machine; we measured four writers at once: zero locks with WAL and a 5 s timeout |
-| Calculated or stored stock? | Chanbopha | Benchmark in `docs/benchmarks/` |
+| Calculated or stored stock? | Chanbopha | "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." ([T-33 report](benchmarks/Plan%26Report/benchmark_t33_report.md), section 6) |
 | What if the sensor stops sending? | Chengpu | A missing reading never confirms an excursion (we need seven in a row); an alarm for missing readings is not built yet |
 | Your pick form only books a movement. Where is the order? | Anshpreet | The demo form books the pick movement only, to keep the story short. In the full order flow, moving an order from allocated to picked writes its pick movements in the same transaction and refuses held or expired stock (T-30, `integrity/test_t30.py`) |
 | What did AI do for you? | each person, own example | From our AI log (`docs/ai-log.md`): what it suggested, what was wrong, how we checked |
