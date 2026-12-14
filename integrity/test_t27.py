@@ -53,7 +53,15 @@ def snapshot(db, query):
         return counts, shortages, neg, dips, fk, integrity
 
 print('SQLite', sqlite3.sqlite_version, flush=True)
-print('Scope: pre-quarantine baseline, canonical schema, single-run elapsed times.', flush=True)
+print('Scope: integrated build (cold chain installed by ingest.py, T-28), canonical schema, single-run elapsed times.', flush=True)
+# Since T-28 the rebuild also opens quarantine holds from the sensor file. The generator's own
+# database has no holds, so those two tables and the first query are compared separately.
+COLD = {'quarantine_hold', 'audit_log'}
+def zero_rejects(out):
+    return bool(re.search(r'^Rejected rows: 0$', out, re.M)) and 'Foreign key check: 0 problems' in out
+def source_only(snap):
+    counts, shortages, *rest = snap
+    return {t: n for t, n in counts.items() if t not in COLD}, rest
 try:
     with tempfile.TemporaryDirectory(prefix='shelfwise-t27-') as tmp:
         root = Path(tmp)
@@ -88,20 +96,20 @@ try:
             check(size+' generated stock/FK/integrity',base[2:]==(0,0,[],[('ok',)]),repr(base[2:]))
             db=root/'ingested.db'
             out,it=run(root,'ingest/ingest.py','--rebuild','--db',str(db))
-            check(size+' rebuild zero rejects/FK',bool(re.search(r'Rejected rows: 0\s*$',out)) and 'Foreign key check: 0 problems' in out)
+            check(size+' rebuild zero rejects/FK',zero_rejects(out))
             if size=='full':
                 check('full rebuild <60 s',it<60,f'{it:.3f} s')
             first=snapshot(db,query)
-            check(size+' rebuild matches generator counts/shortages/checks',first==base,repr(first))
+            check(size+' rebuild matches generator counts/checks; insulin short 40 from the holds',source_only(first)==source_only(base) and (1,40) in first[1],repr(first))
             out,rt=run(root,'ingest/ingest.py','--db',str(db))
-            check(size+' replay zero rejects/FK',bool(re.search(r'Rejected rows: 0\s*$',out)) and 'Foreign key check: 0 problems' in out)
+            check(size+' replay zero rejects/FK',zero_rejects(out))
             second=snapshot(db,query)
             check(size+' replay counts/shortages/checks unchanged',second==first,repr(second))
             # Compare actual source table values, not just row counts.
             with closing(sqlite3.connect(db)) as c:
                 c.execute('ATTACH ? AS gen',(str(root/'shelfwise.db'),))
                 equal=True
-                for table in base[0]:
+                for table in (t for t in base[0] if t not in COLD):
                     cols=', '.join('"'+r[1]+'"' for r in c.execute(f'PRAGMA table_info("{table}")') if r[1]!='movement_id')
                     for a,b in [('main','gen'),('gen','main')]:
                         diff=c.execute(f'SELECT COUNT(*) FROM (SELECT {cols} FROM {a}."{table}" EXCEPT SELECT {cols} FROM {b}."{table}")').fetchone()[0]

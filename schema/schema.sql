@@ -79,7 +79,8 @@ CREATE TABLE batch (
     expiry_date TEXT    NOT NULL CHECK (expiry_date IS date(expiry_date, '+0 days')),   -- v2: 'YYYY-MM-DD'
     status      TEXT    NOT NULL DEFAULT 'released'
                 CHECK (status IN ('released', 'destroyed')),               -- v2: 'quarantined' removed
-    UNIQUE (product_id, lot_no)
+    UNIQUE (product_id, lot_no),
+    UNIQUE (batch_id, product_id)          -- target of allocation's (batch_id, product_id) key (T-39 review)
 ) STRICT;
 
 -- Every stock change is a new row that is never edited (audit trail).
@@ -193,7 +194,8 @@ CREATE TABLE allocation (
     batch_id    INTEGER NOT NULL REFERENCES batch(batch_id),
     qty         INTEGER NOT NULL CHECK (qty > 0),
     PRIMARY KEY (order_id, product_id, batch_id),
-    FOREIGN KEY (order_id, product_id) REFERENCES order_line(order_id, product_id)
+    FOREIGN KEY (order_id, product_id) REFERENCES order_line(order_id, product_id),
+    FOREIGN KEY (batch_id, product_id) REFERENCES batch(batch_id, product_id)   -- the batch must be of the ordered product (T-39 review)
 ) STRICT;
 
 -- ── Audit trail ─────────────────────────────────────────────────────────

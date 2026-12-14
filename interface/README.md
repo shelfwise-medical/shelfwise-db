@@ -56,22 +56,77 @@ The forms are demo tools: Datasette has no login, so the person's name is typed 
 
 ## Dashboard guide
 
-The ShelfWise database page loads the parameterized `shortage_list` query and
-uses its results for the shortage KPIs, triage charts, action table and CSV
-export. Changing the reference date refreshes all dashboard sections together.
-The bar chart distinguishes cold-chain from ambient products; the supply chart
-compares positive safe availability with the calculated deficit. The table
-keeps actual safe-availability values, including negative values.
+The ShelfWise overview leads with refrigerator incident evidence: select a cold
+room, a cold-chain product (to apply its temperature limits), and a time window.
+The timeline distinguishes readings inside and outside that product's limits.
+The affected-batches table comes from room-level quarantine holds; open holds
+show the current stock blocked in that room. A single out-of-range reading is
+not treated as a confirmed excursion—the database trigger requires seven
+consecutive five-minute samples.
+
+The default incident window shows the seeded Cold room 2 event on 14 March
+2026. Cold-room and product selectors are populated from the database, so the
+dashboard does not rely on fixed IDs. The two interface-owned canned queries,
+`cold_room_temperature_log` and `cold_room_affected_batches`, support the
+timeline and hold-history display. The dashboard also links to the T-40
+charter queries, including the canonical UC1 shortage query and UC3 excursion
+batch query.
+
+The T-40 query bundle is available as Datasette canned queries:
+
+| Use case | Query | Parameters | Evidence |
+|---|---|---|---|
+| UC1: shortage list | `shortage_list` | `as_of_date` | [Screenshot](evidence/T-41-UC1-shortage-list.png) |
+| UC3: excursion batches | `UC3_excursion_batches` | `location_id`, `from_ts`, `to_ts` | [Screenshot](evidence/T-41-UC3-excursion-batches.png) |
+| UC4: recall trace | `UC4_recall_trace` | `batch_id` | [Screenshot](evidence/T-41-UC4-recall-trace.png) |
+| UC6: quarantine queue | `UC6_quarantine_queue` | none | [Screenshot](evidence/T-41-UC6-quarantine-queue.png) |
+| UC7: stock by location | `UC7_stock_by_location` | `product_id` | [Screenshot](evidence/T-41-UC7-stock-by-location.png) |
+
+The **Incident progress** panel derives its five stages from the selected
+room/window's readings, overlapping quarantine holds, and audit events for
+those holds. Confirmation is shown only when seven consecutive five-minute
+out-of-range samples appear in the selected readings. The panel verifies one
+opening audit per hold and one closing audit per closed hold. Because the
+schema has no shared incident ID, hold counts describe records overlapping the
+selected room and time window; they are not asserted to belong to one uniquely
+tracked incident.
+
+The existing shortage section remains available below the incident view. It
+loads the T-40 `shortage_list` query for the selected reference date
+and uses its results for the shortage KPIs, triage charts, action table and CSV
+export. The bar chart distinguishes cold-chain from ambient products; the
+supply chart compares positive safe availability with the calculated deficit.
+The table keeps actual safe-availability values, including negative values.
 
 The dashboard assets are local files in `interface/static/`; the `--static`
 option in the startup command serves them without adding a package dependency.
 Other demonstration views in [`views.md`](views.md) remain proposals. The
-dashboard reports what the current database query returns; it does not imply
-that automatic quarantine activation is complete. A generated dataset may
-contain no open holds.
+dashboard reports what the current database queries return; it does not imply
+that a closed hold is still blocking stock. A generated dataset may contain no
+open holds.
 
-The screenshot for the verified small-dataset result is at
-[`evidence/T-18-shortage-list.png`](evidence/T-18-shortage-list.png).
+## Fair Mode
+
+Select **Start Fair Mode** on `/shelfwise` to open the presentation story:
+an illustrative incident timeline followed by five acts and 17 numbered links
+to the existing Datasette forms and read screens. Each linked screen includes
+its demo cue, expected outcome, and previous/next navigation. Select **Return
+to operational dashboard** to leave presentation mode.
+
+The timeline is explicitly a playbook scenario, not a live feed. Its 03:05
+event is the first out-of-range reading; the database confirms the excursion
+at 03:35 after seven consecutive samples and records the hold as effective from
+03:05. The playbook's 96 figure is the unfiltered open-hold queue count; the
+incident dashboard filters by location and time window, so its count has a
+different scope. Replacement receipt is 100 pens before the 40-pen pick, leaving
+60 after that pick. The demo has no purchase-order record, and typed demo
+identities are not authenticated users.
+
+The step definitions and page context live in `static/fair-mode.js`; the story
+panel and its responsive styles are in `metadata.yml` and `static/dashboard.css`.
+
+The [`T-18 screenshot`](evidence/T-18-shortage-list.png) documents the earlier
+shortage-only layout.
 
 Stop the server with `Ctrl+C`.
 
@@ -97,5 +152,5 @@ HTTP 200 for the root page, and JSON API requests successfully opened every tabl
 | `allocation` | accessible |
 
 The `shortage_list` canned query is the dashboard's single source of shortage
-data. `views.md` records its current dashboard use and the remaining proposed
-operational views.
+data and follows the T-40 UC1 query. `views.md` records its current dashboard
+use and the remaining proposed operational views.
