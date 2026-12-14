@@ -107,5 +107,3 @@ Expected scale of the result, per Erick: 11 holds on the small fixture, 96 holds
 3. Erick's design note on the seeded data (cold room 2, 14 March 03:05–06:55; batches 511, 216, 1470 moved stock to cold room 1 on 4–8 March) and the resulting `quarantine_hold` table.
 4. Pharmaceutical cold-chain practice: per-product bands, sustained-excursion assessment, traceability for safety-critical status changes.
 
-## AI Assistance Log
-AI assistance was used to draft the cold-chain rule documentation, write the PL/pgSQL trigger functions for T‑12 (temperature excursion detection) and T‑13 (quarantine audit logging), and prepare Git commit guidance. All logic was reviewed and adjusted to match the agreed room-level quarantine design and schema v1.
