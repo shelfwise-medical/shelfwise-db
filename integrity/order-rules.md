@@ -107,7 +107,7 @@ Rules that depend on "today" (expiry check for allocation, FEFO) take the date a
   - *Fulfilment:* a line is covered only by its allocations. The part of a line of an allocated order without an allocation is outstanding demand in the first query, a SHORT row in `fefo_pick_list`, and `allocated → picked` is refused ("not fully allocated"). Example: 100 ordered, 60 allocated → PICK 60, SHORT 40, refused.
   - Evidence: `integrity/test_t29.py` (fixture cases, answer keys, trigger and `fefo_pick_list` agree on every allocated order).
   - *Reservations above eligible stock (proposal, Smit to confirm):* the first query counts a reservation only up to the eligible stock of its batch; the rest is `unsafe_reserved_qty` and is part of the shortage (50 reserved, 30 eligible → safe available 0, unsafe 20). Same as `fefo_pick_list`, which never offers more than the free stock.
-  - Open: a batch whose rooms are **all** held still drops out of the first query with its reservation. Counting it would change the answer keys (small: product 4 short by 8).
+  - *Batch with all rooms held (fixed 14 Dec 2026):* its eligible stock is 0, so its whole reservation is `unsafe_reserved_qty` and counts as shortage. Before, the reservation dropped out of the first query. New answer keys: small adds product 4 short by 8; full changes products 12, 15, 45 and 49 (17 rows, insulin still short by 40).
 - To be confirmed with Smit: his first query uses the same rule.
 
 ## Open questions for Monday

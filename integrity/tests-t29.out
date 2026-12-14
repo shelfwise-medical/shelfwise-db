@@ -1,4 +1,4 @@
-SQLite 3.53.1
+SQLite 3.50.4
 
 === PART 1: FIXTURE ===
 
@@ -26,6 +26,7 @@ PASS | 3. order 4 then picks its 15 from what is left | None [(30, 1, 15)]
 Held stock: batch 40 is under a hold opened 2026-03-14T02:00
 PASS | 4. held stock: fefo SHORT 5 and the trigger refuses with the hold message | [] [(4, 5)] Cannot pick stock under active quarantine hold
 PASS | 4. a direct pick from the held room is refused | Cannot pick stock under active quarantine hold
+PASS | 4. first query: the 5 reserved on a batch whose rooms are all held count as shortage (0 eligible, 5 unsafe, short 5; before 14 Dec the reservation dropped out) | (0, 0, 0, 0, 5, 5)
 
 Backlog case: batch 50 has 30 + 70 units, the 70 are held; 50 reserved, 100 more demanded
 PASS | 5. first query: 30 eligible, 30 of the 50 counted, safe available 0 (was -20), 20 unsafe, short 120 | (30, 30, 0, 100, 20, 120)
@@ -36,7 +37,7 @@ PASS | fixture: no negative stock anywhere | 0
 
 === PART 2: GENERATED SMALL DATASET ===
 PASS | small: rebuild loads with 0 rejected rows
-PASS | small: first query answer key unchanged | [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)]
+PASS | small: first query answer key unchanged | [(1, 40), (2, 207), (3, 12), (4, 8), (5, 20), (6, 21), (7, 50), (8, 20)]
 PASS | small: safe available is never negative | []
 PASS | small: Datasette shortage_list gives the same rows as first-query.sql
 INFO | 2 allocated orders: accepted 1, refused 1: {'Cannot pick stock under active quarantine hold': 1}
@@ -44,4 +45,4 @@ PASS | small: at least one real allocated order picked | 1
 PASS | small: trigger and fefo_pick_list agree on every allocated order (accepted = no SHORT row and the same PICK rows; refused = a SHORT row, nothing written) | 2/2; first disagreements: []
 PASS | small: no negative stock after picking | 0
 
-Checks: 29/29 PASS; failed: 0
+Checks: 30/30 PASS; failed: 0

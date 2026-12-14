@@ -48,14 +48,16 @@ eligible_product_stock AS (
 
 -- 2. Active reservations on eligible stock for orders in 'allocated' status
 --    (picked/packed orders are already deducted via stock_movement, Decision A).
---    Requiring an eligible (unquarantined) location on the batch ensures stock
---    blocked by a room-level hold is never double-counted against remaining stock.
+--    Every reservation of an 'allocated' order on a released, unexpired batch counts here,
+--    even if all its rooms are held: the cap below uses only eligible stock, so stock
+--    blocked by a room-level hold is never counted as available.
 --    T-29: per batch, a reservation counts only up to the eligible stock of that batch
 --    (rooms without an open hold); the rest is unsafe_reserved_qty and is reported as
 --    shortage. Example (decision record, 7 Dec): 50 reserved on a batch with 30 eligible ->
 --    30 counted, safe available 0 (not -20), 20 unsafe. The shortage number is the same as
 --    before (demand + reserved - eligible); only safe available can no longer go negative.
---    Open (T-29): a batch whose rooms are all held still drops out here (EXISTS below).
+--    T-29 (14 Dec): a batch whose rooms are all held has 0 eligible stock, so its whole
+--    reservation is unsafe and counted as shortage (before, it dropped out of the query).
 reserved_by_batch AS (
     SELECT
         a.product_id,
@@ -70,18 +72,6 @@ reserved_by_batch AS (
     WHERE co.status = 'allocated'
       AND b.status = 'released'
       AND b.expiry_date > p.as_of_date
-      AND EXISTS (
-          SELECT 1
-          FROM stock_summary AS sm
-          WHERE sm.batch_id = b.batch_id
-            AND NOT EXISTS (
-                SELECT 1
-                FROM quarantine_hold AS qh
-                WHERE qh.batch_id = b.batch_id
-                  AND qh.location_id = sm.location_id
-                  AND qh.to_ts IS NULL
-            )
-      )
     GROUP BY a.product_id, a.batch_id
 ),
 

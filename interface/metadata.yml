@@ -477,18 +477,6 @@ databases:
               WHERE co.status = 'allocated'
                 AND b.status = 'released'
                 AND b.expiry_date > p.as_of_date
-                AND EXISTS (
-                    SELECT 1
-                    FROM stock_movement AS sm
-                    WHERE sm.batch_id = b.batch_id
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM quarantine_hold AS qh
-                          WHERE qh.batch_id = b.batch_id
-                            AND qh.location_id = sm.location_id
-                            AND qh.to_ts IS NULL
-                      )
-                )
               GROUP BY a.product_id, a.batch_id
           ),
           active_allocations AS (

@@ -108,7 +108,7 @@ def main() -> None:
 
     checks = 0
     small_shortages = [(r[0], r[-1]) for r in small_res["UC1_shortage_list"][1]]
-    assert small_shortages == [(2, 207), (7, 50), (1, 40), (6, 21), (5, 20), (8, 20), (3, 12)]
+    assert small_shortages == [(2, 207), (7, 50), (1, 40), (6, 21), (5, 20), (8, 20), (3, 12), (4, 8)]
     checks += 3
 
     full_shortages = dict((r[0], r[-1]) for r in full_res["UC1_shortage_list"][1])

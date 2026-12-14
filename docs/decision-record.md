@@ -223,8 +223,9 @@ implementation statements.
   T-37 FEFO merged in PRs #99, #100 and #101.
 - Decisions A-C: T-29 merged in PRs #102 and #103.
   The reservation cap was verified by 29/29 checks on
-  both dataset sizes. The all-held reservation limitation
-  remains explicitly documented in the 12 December update.
+  both dataset sizes. The all-held reservation case, documented as a
+  limitation on 12 December, was fixed on 14 December (see the
+  T-29 section below).
 - Decision D: the integrated cold-chain implementation,
   quality-role restrictions and hold audit rules remain
   unchanged. Authentication is outside the current scope.
@@ -246,3 +247,14 @@ T-44 documentation reconciliation does not constitute
 final product acceptance. Frozen-main verification,
 rehearsal acceptance and outstanding owner reviews
 remain separate work packages.
+
+## T-29: reservations on batches whose rooms are all held (14 December 2026)
+
+Supersedes the accepted cost in the 12 December update. A reservation on a batch whose rooms are **all** under an open hold dropped out of the first query, so the shortage list reported less than the real shortage: the customer cannot receive that stock.
+
+**Decision: count it as shortage.** Proposed by Roberto, approved by the team on 14 December 2026, before the freeze. The alternative was to keep it as a documented limit, because the fix changes the answer keys.
+
+- **Change:** `reserved_by_batch` no longer requires an eligible room on the batch. Such a batch has 0 eligible stock, so its whole reservation becomes `unsafe_reserved_qty` and is added to `shortage_qty`. Same change in `queries/first-query.sql`, `queries/queries.sql` (UC1), the Datasette `shortage_list` and the T-33 Design B query.
+- **New answer keys:** small adds product 4 short by 8 (8 rows, 378 units). Full keeps 17 rows, 9 cold-chain products and insulin short by 40; products 12, 15, 45 and 49 rise (9 to 34, 8 to 41, 3 to 22, 19 to 31), so the total deficit goes from 738 to 827 units. The demo story does not change: after the delivery the list has 16 rows without insulin.
+- **Evidence:** [integrity/test_t29.py](../integrity/test_t29.py) adds the all-held fixture case and the new keys: 30/30 on small and on full ([receipt](../integrity/tests-t29.out)). T-30, T-36, T-27, cold-chain, FEFO, T-40 queries and the 67 constraint tests still pass. The T-33 correctness fixture now expects the shortage and A/B equivalence still holds (17 rows, 827 units); the timings were not re-measured.
+- **Accepted cost:** the published answer keys of 10 December change; the dated receipts of that day keep the earlier key.

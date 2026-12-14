@@ -38,10 +38,12 @@ try:
         'databases']['shelfwise']['queries']['shortage_list']['sql']
 except ImportError:                       # Datasette's copy is checked only where PyYAML is installed
     DATASETTE = None
-# Answer keys of the integrated build (ingest/README.md, T-28 evidence of 10 Dec), (product, shortage).
+# Answer keys of the integrated build, (product, shortage). Since 14 Dec a reservation on a batch whose
+# rooms are all held counts as shortage: small adds (4, 8); full changes 12, 15, 45 and 49 (T-28 evidence of
+# 10 Dec has the earlier key).
 KEYS = {
-    'small': [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)],
-    'full': [(1, 40), (5, 60), (12, 9), (15, 8), (16, 137), (30, 38), (37, 76), (45, 3), (49, 19),
+    'small': [(1, 40), (2, 207), (3, 12), (4, 8), (5, 20), (6, 21), (7, 50), (8, 20)],
+    'full': [(1, 40), (5, 60), (12, 34), (15, 41), (16, 137), (30, 38), (37, 76), (45, 22), (49, 31),
              (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)],
 }
 checks = []
@@ -192,6 +194,10 @@ with closing(sqlite3.connect(':memory:', isolation_level=None)) as c:
         check('4. a direct pick from the held room is refused', False, 'accepted')
     except sqlite3.DatabaseError as e:
         check('4. a direct pick from the held room is refused', 'quarantine hold' in str(e), str(e))
+    row = shortage(c).get(4)
+    check('4. first query: the 5 reserved on a batch whose rooms are all held count as shortage '
+          '(0 eligible, 5 unsafe, short 5; before 14 Dec the reservation dropped out)',
+          row == (0, 0, 0, 0, 5, 5), repr(row))
 
     # The backlog case of T-29 (finding of 7 Dec): 100 units split over two rooms, a hold on the
     # room with 70, so 30 eligible; 50 reserved by an allocated order, 100 demanded by a new one.

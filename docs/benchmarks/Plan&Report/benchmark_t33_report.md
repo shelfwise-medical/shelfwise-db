@@ -44,7 +44,7 @@ All three executions passed:
 - Strict expiry boundary, held-pick refusal, receipt replay, negative stock rejection, atomic picking, cancellation and rollback.
 - Exact A/B shortage equivalence after every measured receipt workload.
 
-**Known scope:** both designs preserve the current T-29 behavior that omits reservations on batches whose rooms are all held. Passing equivalence does not mean this business-rule limitation has been resolved.
+**Known scope at the time of measurement:** both designs preserved the T-29 behavior that omitted reservations on batches whose rooms are all held. **Fixed on 14 December 2026** in both queries (see the [decision record](../../decision-record.md#t-29-reservations-on-batches-whose-rooms-are-all-held-14-december-2026)); the correctness fixture now expects that reservation as shortage, and A/B equivalence was rechecked on the full dataset (17 rows, 827 deficit units). The timings above were measured before the fix and were not repeated.
 
 ## 4. Measured results
 
@@ -108,7 +108,7 @@ The final read and storage results exceed the original prediction; the comparabl
 
 - Execution 3 was slower for both designs; the cause was not measured. Bulk-write variability remains substantial.
 - The write test covers receipts, not individual order latency, concurrent writers, sensor-trigger workloads or crash recovery.
-- T-29's all-held reservation limitation remains. Query equivalence is not a proof of complete business correctness.
+- The all-held reservation case was fixed after these measurements (14 December); timings were not repeated. Query equivalence is not a proof of complete business correctness.
 - The summary depends on the append-only movement convention; direct edits/deletes would require additional maintenance or prevention.
 - One machine and one seeded full dataset were tested. T-34 concurrency results are separate evidence and do not compare A with B.
 - T-33 is a benchmark, not a production schema migration. The team decision is recorded in the [decision record](../../decision-record.md).
