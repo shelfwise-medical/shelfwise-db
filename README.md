@@ -8,7 +8,7 @@ ShelfWise Medical is a **fictional** regional distribution warehouse for medical
 
 **ShelfWise Medical** is a regional distribution warehouse in Bielefeld that supplies pharmacies, clinics and doctors' practices across Ostwestfalen-Lippe. About a third of its products are **cold-chain goods**: vaccines, insulin and biologics that must stay between **2 °C and 8 °C** from the moment they arrive until the moment they leave.
 
-On a Saturday in March, the compressor of cold room 2 failed. The temperature climbed to 14 °C for six hours before anyone noticed. On Monday morning a picker shipped 40 packs of insulin from that room to a clinic, because the system still listed them as available. The quality manager, **Roberto**, had to recall the whole batch, call every customer and report the incident to the authorities.
+On a Saturday in March, the compressor of cold room 2 failed. The temperature climbed to 14 °C and stayed above 8 °C for about four hours before anyone noticed. On Monday morning a picker shipped 40 packs of insulin from that room to a clinic, because the system still listed them as available. The quality manager, **Roberto**, had to recall the whole batch, call every customer and report the incident to the authorities.
 
 The inventory planner, **Leviscus**, has a second problem. The planning spreadsheet counts what is on the shelf, but not what is already reserved for other orders, what has expired, or what is in quarantine after a temperature excursion. Twice this quarter a hospital order could not be filled, and Leviscus only found out when **Anshpreet**, the warehouse picker, reported an empty shelf.
 
