@@ -244,6 +244,7 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A test harness can fail independently of the functionality it tests. Report the exact observed result, its limits and any harness failure rather than collapsing everything into a single success claim.
 
+
 ### Entry 008 — Collaborative SQLite adaptation and regression testing
 
 **Date:** 7 December 2026
@@ -262,6 +263,33 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 **Evidence:** [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56), [cold-chain receipt](https://github.com/shelfwise-medical/shelfwise-db/blob/29553b7a2833b14c29435843f80834d9f9ba81b4/integrity/tests-cold-chain.out), [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [integrity receipt](https://github.com/shelfwise-medical/shelfwise-db/blob/2358cf833461521806f90b4f51b577a0849af5e8/integrity/tests-integrity-corrections.out).
 
 **Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
+
+#### Entry 013: Cold-chain excursion trigger, audit trigger and named queries
+
+Date: 12 December 2026
+Member: Chengpu Li
+AI tool: Doubao
+Task: Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_batches and UC4 recall_trace for cold-chain integrity rules.
+
+What AI produced:
+PL/pgSQL trigger functions for temperature excursion detection and audit logging, plus two named SQL queries for listing quarantined batches and recall trace. The code followed the agreed room-level quarantine rule and matched the table structure from schema v2.
+
+What was wrong, uncertain or incomplete:
+The initial draft assumed batch-level quarantine. This conflicted with the team decision that quarantine should be room-level instead of whole-batch. The first version also did not properly join the audit log with quarantine holds for recall tracing.
+
+What I accepted, corrected or rejected:
+I rejected the batch-level logic and adjusted the trigger so only stock inside the affected cold room gets held. I kept the core trigger and audit framework, then revised UC4 to LEFT JOIN quarantine_hold with audit_log to capture the full history of each hold.
+
+How I verified the result:
+Ran the cold-chain test suite on small and full datasets. Small dataset returns 11 quarantine holds, full dataset returns 96 holds, and the insulin shortage result is consistently 40. UC3 and UC4 produce expected rows and match the team’s acceptance criteria. All tests passed.
+
+Evidence links:
+https://github.com/shelfwise-medical/shelfwise-db/pull/16
+
+
+Lesson learned:
+Always align generated database logic with the team’s agreed decision before committing. Double-check business rules (room-level vs batch-level) instead of only checking syntax. Named queries need to be tested together with the trigger outputs to guarantee consistent traceability.
+
 
 ## 3. Team contributions — awaiting individual entries
 
