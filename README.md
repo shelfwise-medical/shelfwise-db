@@ -20,7 +20,7 @@ Full story and cast: [docs/story.md](docs/story.md)
 
 > *"Which products have insufficient **safe available stock** to fulfil outstanding customer orders, and how much more is needed?"*
 >
-> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those physical-stock and reservation filters. Independent pre-quarantine and manual split-room hold checks passed. The SQLite cold-chain implementation is merged ([PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), following [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56)). Explicit pre-load activation and CSV ingestion tests confirmed 11/96 holds and a 40-unit insulin shortage on both datasets ([verification receipt](integrity/tests-cold-chain-integrated.out)). Since [T-28 #61](https://github.com/shelfwise-medical/shelfwise-db/issues/61) the normal rebuild installs the cold-chain triggers and reproduces the same result ([ingest evidence](ingest/README.md#evidence-10-december-2026-t-28-integrated-build-seed-42)). Reservation coverage ([T-29 #62](https://github.com/shelfwise-medical/shelfwise-db/issues/62)) remains outstanding.
+> **Working definition:** determine eligible lot/location stock first, then subtract applicable active reservations without double-counting expired or quarantined units. [Decision record](docs/decision-record.md) records strict expiry, allocated-only reservations and room-level holds as agreed rules. [Current query and worked example](queries/definitions.md) implement those physical-stock and reservation filters. Independent pre-quarantine and manual split-room hold checks passed. The SQLite cold-chain implementation is merged ([PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), following [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56)). Explicit pre-load activation and CSV ingestion tests confirmed 11/96 holds and a 40-unit insulin shortage on both datasets ([verification receipt](integrity/tests-cold-chain-integrated.out)). Since [T-28 #61](https://github.com/shelfwise-medical/shelfwise-db/issues/61) the normal rebuild installs the cold-chain triggers and reproduces the same result ([ingest evidence](ingest/README.md#evidence-10-december-2026-t-28-integrated-build-seed-42)). Reservation reconciliation is implemented in [T-29 #62](https://github.com/shelfwise-medical/shelfwise-db/issues/62), including the all-held case fixed in [PR #117](https://github.com/shelfwise-medical/shelfwise-db/pull/117). The updated full integrated answer key has 17 shortage products, 9 cold-chain shortages, 827 deficit units and insulin short by 40 packs; the small key has 8 products and 378 deficit units. See the [current decision record](docs/decision-record.md) and [30/30 small/full checks](integrity/tests-t29.out).
 
 ## Architecture decision
 
@@ -28,7 +28,9 @@ Full story and cast: [docs/story.md](docs/story.md)
 
 A **nightly Parquet export** is **proposed** for historical reporting, if performance testing justifies it. A Parquet reporting snapshot is **not** a verified operational SQLite backup. A separate, consistent SQLite backup **and tested restore procedure** must be designed before recovery claims can be made. Neither export scheduling nor backup/restore has been demonstrated in this project yet.
 
-We will **measure concurrent writes** (sensors, clerks, pickers). If `database is locked` happens too often, that is our measured reason to move the operational database to PostgreSQL on-premises.
+**Measured engine decision (T-34):** retain local SQLite with WAL, a 5000 ms per-connection busy timeout and BEGIN IMMEDIATE for read-then-write transactions. The tested four-process workload (three writers and one reader) recorded zero lock errors in 3,906 attempts and 388 committed writes/s in the selected configuration. One writer at a time, local disk and untested backup/restore remain limitations. See [concurrency evidence](concurrency/README.md) and the [decision record](docs/decision-record.md).
+
+**Stock design (T-33):** retain calculated stock from the movement ledger rather than a second stored balance. The measured pooled read medians were 30.5 ms and 6.4 ms, respectively; the stored design adds write cost and storage. A/B answer equivalence was rechecked after PR #117; timings were not repeated. See the [final benchmark](docs/benchmarks/Plan%26Report/benchmark_t33_report.md).
 
 ## Team and roles
 
@@ -44,6 +46,38 @@ We will **measure concurrent writes** (sensors, clerks, pickers). If `database i
 | Interface & demo | Ian Okach | [team/ian.md](team/ian.md) |
 
 **Sprint plan:** [docs/sprint-plan.md](docs/sprint-plan.md) · **[Live Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)** · [Sprint 1 issues and evidence index](docs/coordination/sprint1-issue-plan.md) · **[Backlog (T-xx work packages)](docs/backlog.md)** · [Requirements (Module 7 plan)](docs/requirements.md) · [Charter](docs/charter.md) · [Report skeleton](docs/report.md) · [9 December integration handover](docs/meetings/2026-12-09.md)
+
+## Fair delivery and implementation status (draft, 14 December 2026)
+
+**Frozen implementation:** the team agreed on 14 December to stop further coding changes before the fair. Presentation updates are in [PR #118](https://github.com/shelfwise-medical/shelfwise-db/pull/118). This documentation draft does not alter the database or interface. Final acceptance and fresh-clone evidence remain separate.
+
+**Technologies:** Python and uv for deterministic synthetic data and ingestion; SQLite for the operational database, SQL queries, constraints and triggers; Datasette with parameterized canned queries, HTML/CSS and JavaScript for the browser interface. No custom React application or external database server is needed for the demo.
+
+| Workstream | Delivered implementation | Remaining fair acceptance |
+|---|---|---|
+| Schema and integrity | Schema v2, ER diagram, strict expiry, room-level quarantine, audit, atomic picking and cancellation | Owner acceptance and frozen-main checks |
+| Data and ingestion | Seeded small/full CSV generation, idempotent ingestion and reliability checks | T-47 fresh-clone receipt |
+| Queries and evaluation | Seven named queries, index and injection evidence, concurrency and stock-design decisions | Owner acceptance and evidence review |
+| Interface and fair | Datasette views, demo write forms, Fair Mode, slides and screenshot fallback | Full rehearsals and reset/fallback verification |
+| Documentation | Decision record, contribution table, report and evidence register | README/evidence draft review; reflections and final portfolio polish |
+
+**Fair roles:** Anshpreet opens and plays the picker; Leviscus narrates the sensor incident, plays the planner and closes; Erick plays receiving; Roberto plays quality; Chengpu explains architecture and triggers; Smit explains the ER/data model; Chanbopha presents proof numbers and manages slides/time; Ian drives the demo. See the [current playbook](docs/playbook.md).
+
+| Date | Plan | Responsibility |
+|---|---|---|
+| 14 Dec | Feature freeze; initial rehearsal | Team |
+| 15 Dec | Fresh-clone verification (T-47); online rehearsal at 19:00 | Roberto; Ian and team |
+| 16 Dec | Documentation and individual reflections | Leviscus and team |
+| 17 Dec | Table fair | Team |
+| 9 Jan 2027 | Final portfolio delivery | Each member |
+
+See the [sprint plan](docs/sprint-plan.md).
+
+**Cut list / limitations:** no real sensor hardware, authenticated accounts, multi-warehouse support, automated purchasing, prices/payments, transport/returns, customer portal, custom mobile app, actual patient data or regulatory forms. The demo pick form records a movement rather than invoking the full order transition; the database implementation of atomic picking is separate. Historical export and tested backup/restore are not delivered. The [charter](docs/charter.md) records the proposed cut list; final explicit Product Owner/team confirmation is still required.
+
+**Data location:** generated CSVs are in `data/raw/`; `shelfwise.db` is a local generated database. The isolated full fair dataset is generated in `data/demo/` by `demo/prepare.py`. Do not commit generated databases or raw datasets. See the rebuild commands below and the [fair reset instructions](docs/playbook.md).
+
+**Evidence and AI:** [fair evidence index](docs/evidence.md), [engineering decisions](docs/decision-record.md), [contributions](docs/team.md), [AI verification log](docs/ai-log.md). AI assisted implementation and documentation; individual members record the actual suggestions, corrections and verification. The outstanding individual AI-log entry is not claimed complete.
 
 ## How we work
 
