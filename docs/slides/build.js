@@ -240,7 +240,7 @@ function title(s, t, dark, sub) {
     ["Order lifecycle", "picking an order books its movements in one transaction (the demo form books the movement only)"],
     ["Expiry rule", "a lot that expires on or before the day is never safe stock"],
     ["Recall and expiry queries", "who received a lot; what expires soon"],
-    ["Benchmark", "calculated versus stored stock: read, write, storage"],
+    ["Benchmark", "stored stock reads 4.8x faster; we kept it calculated so it never drifts from its history"],
   ];
   const right = [
     ["No logins", "the interface has no accounts: the 'who' field is typed, the database only checks its role"],
