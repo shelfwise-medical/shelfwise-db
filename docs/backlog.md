@@ -232,7 +232,7 @@ issue closure and final acceptance.
 | #27 / T-22 | Anshpreet AI entry delivered in PR #107; Chengpu entry pending. |
 | #30 | Closed; lifecycle and AI evidence delivered. |
 | #60 / T-27 | PR #112 merged; [integrated receipt](../integrity/tests-t27.out); issue remains open. |
-| #62 / T-29 | Closed; PRs #102/#103; [29/29 receipt](../integrity/tests-t29.out); all-held limitation retained. |
+| #62 / T-29 | Closed; PRs #102/#103; all-held case fixed on 14 Dec (PR #117); [30/30 receipt](../integrity/tests-t29.out). |
 | #63 / T-30 | Closed; PR #99; [23/23 receipt](../integrity/tests-t30.out). |
 | #64 / T-31 | PR #104 merged; [index proof](benchmarks/IndexProof/index-proof-full.txt); owner closure pending. |
 | #65 / T-32 | PR #104 merged; [injection evidence](benchmarks/Injection/injection-small.txt); owner closure pending. |
