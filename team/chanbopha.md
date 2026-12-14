@@ -20,7 +20,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 |---|---|
 | **Your role** | Slides and time |
 | **Your lines** | no spoken part in the 10 minutes; you own the benchmark questions |
-| **You answer first** | Calculated or stored stock? (your benchmark in `docs/benchmarks/`) |
+| **You answer first** | Calculated or stored stock? Team decision: calculated (design A). Answer: "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." Reasons in section 6 of your [T-33 report](../docs/benchmarks/Plan%26Report/benchmark_t33_report.md). |
 
 - Drive the slide laptop (Screen 1): `docs/slides/shelfwise-fair.pptx` (PDF copy beside it). Slide 3 stays on screen during the live demo.
 - Keep time with signals the speakers can see: 1:00 (problem over), 3:30 (story 1 over), 6:30 (stories over), 9:00 (closing). Agree the signal at rehearsal 1.
