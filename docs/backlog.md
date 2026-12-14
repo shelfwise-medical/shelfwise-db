@@ -145,7 +145,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | ID | Delivery | Owner | Work package | Acceptance | Due |
 |---|---|---|---|---|---|
 | T-44 | Docs | Leviscus | **Decision record and evidence links final:** A to D, engine decision (T-34), stock design (T-33); contributions table; every issue linked to its evidence | Merged | Mon 14 |
-| T-46 | Docs | Ian (Chanbopha keeps time) | **Rehearsal 1** from the frozen `main`: two rounds with a reset between them. **No video** (the professor asked for none); plan B is the step screenshots in `demo/screenshots/` | Timed run notes | Mon 14 |
+| T-46 | Docs | Ian (Chanbopha keeps time) | **Rehearsal 1** from the frozen `main`: two rounds with a reset between them. **No video at the table**; plan B is the step screenshots in `demo/screenshots/`. Rehearsal 2 runs the whole 15 minutes twice and the last run is recorded on a phone as a back-up | Timed run notes | Mon 14 |
 | T-47 | Slice | Roberto | **Fresh-clone verification of the frozen `main`:** three commands, small and full, every test script | Receipt in `ingest/evidence/` | Tue 15 |
 | T-48 | Docs | Leviscus | **README final and rehearsal 2:** rebuild in three commands, no `.db`, credentials or personal data in Git | README merged; rehearsal 2 notes | Wed 16 |
 | T-49 | Docs | Everyone | **`Reflections/ref07.md`** in each member's own portfolio | Linked in `docs/team.md` | Wed 16 |

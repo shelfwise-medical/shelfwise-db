@@ -1,0 +1,24 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#E3EEF7','primaryBorderColor':'#12233B','lineColor':'#12233B','fontFamily':'Trebuchet MS','fontSize':'18px'}}}%%
+erDiagram
+    direction LR
+    product        ||--o{ batch           : "is delivered as"
+    supplier       ||--o{ batch           : "delivers"
+    batch          ||--o{ stock_movement  : "moves as"
+    location       ||--o{ stock_movement  : "is where"
+    staff          ||--o{ stock_movement  : "books"
+    location       ||--o{ sensor_reading  : "is measured by"
+    batch          ||--o{ quarantine_hold : "is held as"
+    location       ||--o{ quarantine_hold : "is where held"
+    staff          ||--o{ quarantine_hold : "opens"
+    staff          |o--o{ quarantine_hold : "closes"
+    customer       ||--o{ customer_order  : "places"
+    staff          |o--o{ customer_order  : "cancels"
+    customer_order ||--|{ order_line      : "contains"
+    product        ||--o{ order_line      : "is ordered in"
+    order_line     ||--o{ allocation      : "is served by"
+    batch          ||--o{ allocation      : "is reserved in"
+    staff          ||--o{ audit_log       : "acts in"
+    order_status_transition {
+        TEXT from_status PK
+        TEXT to_status PK
+    }

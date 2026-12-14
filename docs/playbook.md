@@ -4,10 +4,19 @@
 
 ## What the professor asked for (briefing, 10 December)
 
-- **Fair format:** about 10 minutes of presentation and 5 minutes of questions, **six times** in a row. Time is strict; shorter is fine (it leaves room for one more question).
+- **Fair format:** a 15-minute slot: about 10 minutes of pitch and 5 minutes of questions from peers and instructors. The clock is hard and the next team starts on time; shorter is fine (it leaves room for one more question). How often we present is not settled: in the briefing the professor said six times, the emails of 14 December say twelve teams in two rounds of six (Ulno) and six presentation rounds (Shruti). The reset before every round works either way.
 - **A business pitch, not a lecture.** About 1 minute: the problem, with someone upset because something spoiled. About 5 minutes: **two positive stories** that show the system working, played by the roles, showing **a lot of the front end**. About 3 to 4 minutes: the technical part ("geek time"). One slide **"What we did not show"** and one slide **"Team"** with what each person did: everyone gets a shout-out.
-- **No fallback video.** If something breaks, say "that is a bug" and carry on with the story. Keep a prepared screenshot for every step as plan B.
+- **No fallback video at the table.** If something breaks, say "that is a bug" and carry on with the story. Keep a prepared screenshot for every step as plan B. Record the last rehearsal on a phone and watch it once (a back-up for us, not a deliverable).
 - **Questions he is likely to ask:** what was the hardest part; why 14 tables and why not denormalize; how the front end is built; show the code or the architecture.
+## What the emails of 14 December add (Shruti, then Ulno)
+
+- **On Thursday we need:** the live front end from one of our own laptops; at least two slides, **the ER diagram and the team with roles** (slides 6 and 10); the README, the code and `docs/evidence.md` **in draft**; a practised 15-minute slot.
+- **The tech part (3 to 4 minutes)** covers the ER diagram, the team and roles, and the evidence.
+- **Rehearse the whole 15 minutes twice**, questions included, once with a deliberate failure.
+- **Four deliverables:** `README.md` (story, team and roles, plan table, cut list, data location, rebuild), the code (`schema.sql`, `ingest.py`, `queries.sql`, the interface), `docs/evidence.md` (index proof, injection test, integrity demo, AI log, size) and the pitch. The first three are in draft at the fair and final at portfolio delivery. Extra documents are fine.
+- **Shruti's README list also asks for:** front-end and back-end technologies, current implementation status, outstanding features, key decisions, and where AI was used.
+- **Take an earlier train** on Thursday.
+
 - **Portfolio (separate from the fair):** ready by **9 January 2027**, with a link to this repository; upload on Ilias.
 
 ## Cast
@@ -96,16 +105,16 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 **If the run is late at 5:40**, skip the tetanus release (5:40 to 6:05) and go straight to the audit trail.
 
-### Geek time (6:30 to 9:00) · slides 4 to 7
+### Geek time (6:30 to 9:00) · slides 4 to 8
 
 | Time | Who | Line (key points) | Slide |
 |---|---|---|---|
 | 6:30 | Chengpu | "Everything you saw being refused or allowed was decided by the **database itself**, not by the interface. The interface is Datasette: every screen is a SQL query with bound parameters, and the forms simply insert or update." | 4 Architecture |
 | 6:50 | Chengpu | "Five cold-chain triggers. The excursion trigger counts seven readings in 30 minutes outside the product's own range, then opens one hold per **batch and room**, never per whole batch. The held-pick trigger refuses a pick on held stock. Only staff with the quality role can close a hold, only with a reason, and only after destruction is booked. Every open and close writes an audit row." | 5 Triggers |
-| 7:45 | Smit | "14 tables. Thirteen are in third normal form; the one exception is on purpose: an allocation repeats the product, so a foreign key can check that the batch really is the product that was ordered. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree." | 6 Data model |
-| 8:15 | Smit | "Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero `database is locked` with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against our bound parameters all returned nothing." | 7 Proof |
-| 8:50 | Leviscus | "What we did not show you" (read two items) "and the team that built it." | 8 and 9 |
-| 9:15 | Leviscus | "Thank you. Questions?" | 9 |
+| 7:45 | Smit | "This is our ER model: 14 tables, and every line is a foreign key. Thirteen are in third normal form; the one exception is on purpose: an allocation repeats the product, so a foreign key can check that the batch really is the product that was ordered. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree." | 6 ER model, then 7 Data model |
+| 8:15 | Smit | "Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero `database is locked` with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against our bound parameters all returned nothing." | 8 Proof |
+| 8:50 | Leviscus | "What we did not show you" (read two items) "and the team that built it." | 9 and 10 |
+| 9:15 | Leviscus | "Thank you. Questions?" | 10 |
 
 ## Who answers which question
 
@@ -114,7 +123,7 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 | What was the hardest part? | Roberto | Turning a real cold-chain problem into one 10-minute story; and agreeing the rules (what is safe stock, when a hold opens, who may close it) before writing code |
 | Why 14 tables? Why not denormalize? | Erick | Each table holds one kind of fact; stock is a movement ledger and quarantine is per batch and room. A denormalized copy would have to be kept in sync by hand, and the shortage list must never be wrong. We denormalized once, on purpose: `allocation` keeps `product_id` so a composite foreign key can check that the batch belongs to the ordered product (`schema/notes.md`). |
 | How did you build the front end? Is it React? | Ian | Datasette: a web interface generated from the SQLite database. Our screens are canned SQL queries in `interface/metadata.yml`, the dashboard is plain JavaScript and CSS; no framework, no separate server. |
-| Show us the code or the architecture | Chengpu (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slide 4 |
+| Show us the code or the architecture | Chengpu (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slides 4 and 6 |
 | How do you know the numbers are right? | Smit | Seeded data with planted answers: we know insulin must be short by 40 and that 96 holds must open, and our tests check it |
 | Why SQLite and not a server database? | Roberto | A cold chain must work when the internet is down, so one file on one machine; we measured four writers at once: zero locks with WAL and a 5 s timeout |
 | Calculated or stored stock? | Chanbopha | Benchmark in `docs/benchmarks/` |
@@ -161,5 +170,5 @@ The writing forms are canned queries with `write: true` in [interface/metadata.y
 |---|---|---|
 | By Sat 12 Dec | Everyone reads this playbook and says their lines aloud once, with a timer | each person |
 | Mon 14 Dec, 12:00 | Rehearsal 1 from the frozen `main`: two full rounds with a reset in between; note every step that runs late. Round 1 starts at 12:00 sharp with everyone; Leviscus leaves at 12:30 for a tutor meeting, so in round 2 Chanbopha reads Leviscus's lines | Ian (Chanbopha keeps time) |
-| Wed 16 Dec | Rehearsal 2: three rounds in a row, as at the fair; one round with a deliberate failure to practise plan B | Ian |
+| Wed 16 Dec | Rehearsal 2: the **whole 15 minutes twice**, with 5 minutes of questions asked by the team (use the questions table), and one of the two runs with a deliberate failure to practise plan B. **Record the last run on a phone** and watch it once together | Ian (Chanbopha keeps time) |
 | Thu 17 Dec | 30 minutes before: prepare, one silent click-through, reset | Ian |
