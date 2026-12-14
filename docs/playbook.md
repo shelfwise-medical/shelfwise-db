@@ -4,9 +4,9 @@
 
 ## What the professor asked for (briefing, 10 December)
 
-- **Fair format:** a 15-minute slot: about 10 minutes of pitch and 5 minutes of questions from peers and instructors. The clock is hard and the next team starts on time; shorter is fine (it leaves room for one more question). How often we present is not settled: in the briefing the professor said six times, the emails of 14 December say twelve teams in two rounds of six (Ulno) and six presentation rounds (Shruti). The reset before every round works either way.
+- **Fair format:** a 15-minute slot: about 10 minutes of pitch and 5 minutes of questions from peers and instructors. The clock is hard and the next team starts on time; shorter is fine (it leaves room for one more question).
 - **A business pitch, not a lecture.** About 1 minute: the problem, with someone upset because something spoiled. About 5 minutes: **two positive stories** that show the system working, played by the roles, showing **a lot of the front end**. About 3 to 4 minutes: the technical part ("geek time"). One slide **"What we did not show"** and one slide **"Team"** with what each person did: everyone gets a shout-out.
-- **No fallback video at the table.** If something breaks, say "that is a bug" and carry on with the story. Keep a prepared screenshot for every step as plan B. Record the last rehearsal on a phone and watch it once (a back-up for us, not a deliverable).
+- **No fallback video at the table.** If something breaks, say "that is a bug" and carry on with the story. Keep a prepared screenshot for every step as plan B.
 - **Questions he is likely to ask:** what was the hardest part; why 14 tables and why not denormalize; how the front end is built; show the code or the architecture.
 ## What the emails of 14 December add (Shruti, then Ulno)
 
@@ -170,5 +170,5 @@ The writing forms are canned queries with `write: true` in [interface/metadata.y
 |---|---|---|
 | By Sat 12 Dec | Everyone reads this playbook and says their lines aloud once, with a timer | each person |
 | Mon 14 Dec, 12:00 | Rehearsal 1 from the frozen `main`: two full rounds with a reset in between; note every step that runs late. Round 1 starts at 12:00 sharp with everyone; Leviscus leaves at 12:30 for a tutor meeting, so in round 2 Chanbopha reads Leviscus's lines | Ian (Chanbopha keeps time) |
-| Wed 16 Dec | Rehearsal 2: the **whole 15 minutes twice**, with 5 minutes of questions asked by the team (use the questions table), and one of the two runs with a deliberate failure to practise plan B. **Record the last run on a phone** and watch it once together | Ian (Chanbopha keeps time) |
+| Wed 16 Dec | Rehearsal 2: the **whole 15 minutes twice**, with 5 minutes of questions asked by the team (use the questions table), and one of the two runs with a deliberate failure to practise plan B | Ian (Chanbopha keeps time) |
 | Thu 17 Dec | 30 minutes before: prepare, one silent click-through, reset | Ian |
