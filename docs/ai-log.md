@@ -264,7 +264,7 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
 
-#### Entry 013: Cold-chain excursion trigger, audit trigger and named queries
+#### Entry 09: Cold-chain excursion trigger, audit trigger and named queries
 
 Date: 12 December 2026
 Member: Chengpu Li
