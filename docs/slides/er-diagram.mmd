@@ -13,7 +13,7 @@ erDiagram
     staff          |o--o{ quarantine_hold : "closes"
     customer       ||--o{ customer_order  : "places"
     staff          |o--o{ customer_order  : "cancels"
-    customer_order ||--|{ order_line      : "contains"
+    customer_order ||--o{ order_line      : "contains"
     product        ||--o{ order_line      : "is ordered in"
     order_line     ||--o{ allocation      : "is served by"
     batch          ||--o{ allocation      : "is reserved in"
