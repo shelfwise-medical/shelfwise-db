@@ -1,0 +1,180 @@
+{
+  "git_head": "afce120007dbf5f4e61be0393e5f4b671a7da947",
+  "python": "3.14.10 (main, Oct 26 2026, 14:10:46) [MSC v.1944 64 bit (AMD64)]",
+  "sqlite": "3.53.1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "query_sha256": {
+    "A": "0a43a4e6f2c64619957da44da694b50a3d5004fa93553c63dd866409de73a7b5",
+    "B": "cc8f6c38cbe69d5a98870cd80cc4ec0365b2de945cdbaed829a7bebe53c55889"
+  },
+  "build_sha256": {
+    "schema\\schema.sql": "ed8a37eed80f09680f60429f52b40a5e159c8371b9f222f6ac154c70f8801663",
+    "integrity\\cold-chain.sql": "ec8684905f7b178ae12d3d8b658e9711fa76710420539e3eeb2f9d4e22e4de8a"
+  },
+  "source_sha256": "1f555a9a56e8c433cdbc74f824d2ed3fb813a31cbe08d4080668a26971b8997d",
+  "reference_date": "2026-03-16",
+  "counts": {
+    "stock_movement": 117993,
+    "order_line": 14755,
+    "sensor_reading": 64227,
+    "allocation": 865,
+    "quarantine_hold": 96,
+    "open_holds": 96
+  },
+  "runs": 5,
+  "write_rows": 10000,
+  "read": {
+    "A": {
+      "runs_ms": [
+        28.738300010445528,
+        29.404800006886944,
+        29.93859999696724,
+        30.535999991116114,
+        29.581499999039806
+      ],
+      "median_ms": 29.581499999039806,
+      "min_ms": 28.738300010445528,
+      "max_ms": 30.535999991116114,
+      "range_ms": 1.7976999806705862
+    },
+    "B": {
+      "runs_ms": [
+        6.015300008584745,
+        6.041700005880557,
+        5.891699998755939,
+        6.234999993466772,
+        5.911600004765205
+      ],
+      "median_ms": 6.015300008584745,
+      "min_ms": 5.891699998755939,
+      "max_ms": 6.234999993466772,
+      "range_ms": 0.34329999471083283
+    }
+  },
+  "write": {
+    "A": {
+      "runs_ms": [
+        311.32909998996183,
+        311.9825000030687,
+        322.24999999743886,
+        330.4400000051828,
+        333.1445000076201
+      ],
+      "median_ms": 322.24999999743886,
+      "min_ms": 311.32909998996183,
+      "max_ms": 333.1445000076201,
+      "range_ms": 21.81540001765825
+    },
+    "B": {
+      "runs_ms": [
+        339.140000010957,
+        360.4346999927657,
+        348.3300999942003,
+        376.5762000111863,
+        363.61200000101235
+      ],
+      "median_ms": 360.4346999927657,
+      "min_ms": 339.140000010957,
+      "max_ms": 376.5762000111863,
+      "range_ms": 37.43620000022929
+    }
+  },
+  "storage": {
+    "A": {
+      "allocated_bytes": 20512768,
+      "allocated_mib": 19.5625,
+      "objects": {
+        "stock_movement": 6193152,
+        "sqlite_autoindex_stock_movement_1": 2478080,
+        "sensor_reading": 2396160,
+        "sqlite_autoindex_sensor_reading_1": 2179072,
+        "ix_movement_batch_location_qty": 1908736,
+        "ix_movement_batch_location": 1626112,
+        "ix_movement_batch": 1388544,
+        "ix_movement_location": 1277952,
+        "sqlite_autoindex_order_line_1": 212992,
+        "order_line": 204800,
+        "ix_order_line_product": 155648,
+        "customer_order": 131072,
+        "batch": 65536,
+        "ix_order_customer": 36864,
+        "sqlite_autoindex_batch_1": 32768,
+        "sqlite_schema": 28672,
+        "sqlite_autoindex_allocation_1": 20480,
+        "ix_batch_product": 20480,
+        "allocation": 20480,
+        "sqlite_autoindex_product_1": 16384,
+        "quarantine_hold": 16384,
+        "product": 16384,
+        "ix_allocation_batch": 16384,
+        "audit_log": 16384,
+        "ux_hold_open": 4096,
+        "supplier": 4096,
+        "staff": 4096,
+        "sqlite_autoindex_supplier_1": 4096,
+        "sqlite_autoindex_staff_1": 4096,
+        "sqlite_autoindex_order_status_transition_1": 4096,
+        "sqlite_autoindex_location_1": 4096,
+        "sqlite_autoindex_customer_1": 4096,
+        "order_status_transition": 4096,
+        "location": 4096,
+        "ix_hold_location": 4096,
+        "ix_audit_record": 4096,
+        "customer": 4096
+      }
+    },
+    "B": {
+      "allocated_bytes": 20566016,
+      "allocated_mib": 19.61328125,
+      "objects": {
+        "stock_movement": 6193152,
+        "sqlite_autoindex_stock_movement_1": 2478080,
+        "sensor_reading": 2396160,
+        "sqlite_autoindex_sensor_reading_1": 2179072,
+        "ix_movement_batch_location_qty": 1908736,
+        "ix_movement_batch_location": 1626112,
+        "ix_movement_batch": 1388544,
+        "ix_movement_location": 1277952,
+        "sqlite_autoindex_order_line_1": 212992,
+        "order_line": 204800,
+        "ix_order_line_product": 155648,
+        "customer_order": 131072,
+        "batch": 65536,
+        "ix_order_customer": 36864,
+        "sqlite_schema": 32768,
+        "sqlite_autoindex_batch_1": 32768,
+        "stock_summary": 24576,
+        "sqlite_autoindex_stock_summary_1": 24576,
+        "sqlite_autoindex_allocation_1": 20480,
+        "ix_batch_product": 20480,
+        "allocation": 20480,
+        "sqlite_autoindex_product_1": 16384,
+        "quarantine_hold": 16384,
+        "product": 16384,
+        "ix_allocation_batch": 16384,
+        "audit_log": 16384,
+        "ux_hold_open": 4096,
+        "supplier": 4096,
+        "staff": 4096,
+        "sqlite_autoindex_supplier_1": 4096,
+        "sqlite_autoindex_staff_1": 4096,
+        "sqlite_autoindex_order_status_transition_1": 4096,
+        "sqlite_autoindex_location_1": 4096,
+        "sqlite_autoindex_customer_1": 4096,
+        "order_status_transition": 4096,
+        "location": 4096,
+        "ix_hold_location": 4096,
+        "ix_audit_record": 4096,
+        "customer": 4096
+      }
+    }
+  },
+  "relative_b_percent": {
+    "read": 20.33466865703226,
+    "write": 111.84940263634763,
+    "storage": 100.25958466453675
+  },
+  "shortage_rows": 17,
+  "correctness": "PASS"
+}

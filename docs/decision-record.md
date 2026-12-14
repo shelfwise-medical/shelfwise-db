@@ -49,7 +49,7 @@ These results verify the small dataset and current implementation assumptions, n
 | Picking versus reservation | **Proposed:** `allocated` reserves stock; `picked` deducts physical stock atomically | Anshpreet, Smit, Roberto, Erick |
 | Expiry-date eligibility | **Agreed (T-02, 3 Dec 2026):** Batches are eligible only when `expiry_date > :as_of_date` (batches expiring on or before the reference date are excluded). Recorded in `queries/definitions.md` and `queries/first-query.sql`, and verified against generator v1.1 | Smit, Anshpreet, Erick, Chengpu |
 | Cold-chain quarantine granularity | Unresolved at Sprint 1 close-out; subsequently agreed on 3 December 2026 (see Decision C below) | Erick, Chengpu |
-| Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements | Chanbopha, Erick |
+| Calculated versus stored stock | Benchmark protocol exists; performance decision awaits project measurements; **decided 14 December 2026: calculated (see the T-33 decision below)** | Chanbopha, Erick |
 | Temperature excursion and release | Proposed in Chengpu's PR #16; **agreed on 10 December 2026 (see Decision D below)** | Chengpu, Erick |
 
 ### Pending review at Sprint 1 close-out
@@ -183,3 +183,13 @@ Roberto ran [concurrency/test_concurrency.py](../concurrency/test_concurrency.py
   - Evidence: [integrity/test_t29.py](../integrity/test_t29.py) with the 50 / 30 fixture; the trigger and `fefo_pick_list` agree on every allocated order of the small and full datasets; the Datasette `shortage_list` returns the same rows as the first query.
   - **Accepted cost:** a reservation on a batch whose rooms are **all** held still drops out of the first query, as before (1 batch in the small dataset, 17 in the full one). Counting it as shortage would change both answer keys (small: product 4 short by 8). This stays **open** for Smit and the team.
 - **T-35 test note:** the generator is pre-quarantine, so the full dataset contains picks from rooms that a hold covers from 14 March. Case F of `ingest/test_reliability.py` now cuts a row recovery can reload; small and full pass 53/53 (PR #102).
+
+## Stock design decision: calculated versus stored (T-33, 14 December 2026)
+
+Chanbopha's [final benchmark](benchmarks/Plan%26Report/benchmark_t33_report.md) compared calculated stock (Design A, `SUM(stock_movement.qty)` at query time) with stored stock (Design B, a trigger-maintained `stock_summary`) on the full dataset with room-level holds, T-29 and the T-31 index: 3 executions x 5 runs, identical answers in both designs (17 shortage rows, insulin short by 40). Pooled medians: shortage query 30.5 ms (A) versus 6.4 ms (B), 4.79x; bulk write of 10,000 receipts 6 to 14% slower in B; storage +0.26% in B.
+
+**Decision: keep calculated stock (Design A).** Proposed by Roberto, agreed with Chanbopha and the team on 14 December 2026.
+
+- **Why:** stock stays a single source of truth that cannot drift from the ledger; with the covering index the query already takes about 30 ms for a list the planner opens a few times a day; the speed-up came from an index, not from a second copy of the data; B stays reversible because it can be rebuilt from the ledger at any time.
+- **Accepted cost:** reads about 5 times slower than B.
+- **Revisit if:** the data volume or the query rate grows until the shortage query is noticeably slow; then add B from [benchmark_design_b.sql](benchmarks/Implementation/benchmark_design_b.sql) with a periodic ledger check.
