@@ -12,16 +12,16 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 
 | | |
 |---|---|
-| **Your role** | Warehouse picker |
-| **Your lines** | 0:30 ("So I picked them, and we shipped them"), 1:45 to 2:10 (pick list shows HELD, the pick is refused), 4:40 and 4:50 (the new lot first, pick 40 for Practice Gütersloh 3) |
-| **You answer first** | What did AI do for you? (your own example from `docs/ai-log.md`). Also order rules and first expiring first out. |
+| **Your role** | Narrator of the problem minute and warehouse picker |
+| **Your lines** | 0:00 to 0:55 (you narrate the whole problem minute on slides 1 and 2: who we are, the failed compressor, the warm insulin that was shipped, "Let's play the same weekend again"), 1:45 to 2:10 (pick list shows HELD, the pick is refused), 4:40 and 4:50 (the new lot first, pick 40 for Practice Gütersloh 3) |
+| **Good questions for you** | What did AI do for you? (your own example from `docs/ai-log.md`). Also order rules and first expiring first out. |
 
 - Point at the red error when the pick is refused: that refusal comes from the database, not from the screen.
 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 

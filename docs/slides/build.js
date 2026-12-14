@@ -45,7 +45,7 @@ function title(s, t, dark, sub) {
   });
   s.addText("Databases (10D) · HSBI · Winter semester 2026/27 · Table fair, 17 December 2026",
     { x: 0.9, y: 6.2, w: 9, h: 0.35, fontFace: B, fontSize: 13, color: "9FB3C8", margin: 0 });
-  s.addNotes("Ian: We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and it must stay between 2 and 8 degrees.");
+  s.addNotes("Anshpreet (narrator): We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and they must stay between 2 and 8 degrees.");
 }
 
 // 2 Problem ----------------------------------------------------------------
@@ -67,7 +67,7 @@ function title(s, t, dark, sub) {
     s.addText(t, { x: 6.0, y, w: 6.6, h: 0.4, fontFace: H, fontSize: 18, bold: true, color: i === 3 ? "FF8A98" : "BFD3E6", margin: 0 });
     s.addText(d, { x: 6.0, y: y + 0.42, w: 6.6, h: 0.6, fontFace: B, fontSize: 16, color: C.white, margin: 0 });
   });
-  s.addNotes("Ian: Saturday, 3 a.m. The compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says we have 100.\nAnshpreet: So I picked them, and we shipped them. The system said they were fine.\nRoberto (upset): Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew.\nIan: Let's play the same weekend again. This time with ShelfWise.");
+  s.addNotes("Anshpreet (narrator): Picture a normal weekend without our system. Saturday, 3 a.m.: the compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. On Monday, Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says there are 100, so the picker takes them and they are shipped.\nOn Tuesday the practice calls our quality manager: the pens were warm. Now every patient who got one has to be called. Spoiled insulin left the building, and nobody knew.\nNow let's play the same weekend again, this time with ShelfWise.");
 }
 
 // 3 Live demo holding slide -------------------------------------------------
@@ -91,7 +91,7 @@ function title(s, t, dark, sub) {
   s.addShape(p.ShapeType.rect, { x: 0.6, y: 5.2, w: 12.15, h: 1.2, fill: { color: C.ice } });
   s.addText([
     { text: "Ian ", options: { bold: true, color: C.navy } },
-    { text: "drives the screen and narrates. ", options: { color: C.ink } },
+    { text: "drives the demo screen. ", options: { color: C.ink } },
     { text: "The cold-room sensor ", options: { bold: true, color: C.navy } },
     { text: "sends a reading every 5 minutes; nobody has to be awake.", options: { color: C.ink } },
   ], { x: 0.9, y: 5.35, w: 11.6, h: 0.9, fontFace: B, fontSize: 17, margin: 0, valign: "middle" });
@@ -229,7 +229,7 @@ function title(s, t, dark, sub) {
     s.addText(n, { x: x + 0.25, y: y + 0.25, w: 3.4, h: 0.85, fontFace: H, fontSize: 40, bold: true, color: col, margin: 0 });
     s.addText(d, { x: x + 0.25, y: y + 1.1, w: 3.4, h: 0.8, fontFace: B, fontSize: 13.5, color: C.ink, margin: 0, valign: "top" });
   });
-  s.addNotes("Smit: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against bound parameters returned nothing.");
+  s.addNotes("Chanbopha: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against bound parameters returned nothing.");
 }
 
 // 8 What we did not show ----------------------------------------------------

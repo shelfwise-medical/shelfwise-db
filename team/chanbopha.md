@@ -18,9 +18,9 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 
 | | |
 |---|---|
-| **Your role** | Slides and time |
-| **Your lines** | no spoken part in the 10 minutes; you own the benchmark questions |
-| **You answer first** | Calculated or stored stock? Team decision: calculated (design A). Answer: "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." Reasons in section 6 of your [T-33 report](../docs/benchmarks/Plan%26Report/benchmark_t33_report.md). |
+| **Your role** | Slides, time and proof |
+| **Your lines** | 8:15 (slide 8: the shortage query and the proof numbers) |
+| **Good questions for you** | Calculated or stored stock? Team decision: calculated (design A). Answer: "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." Reasons in section 6 of your [T-33 report](../docs/benchmarks/Plan%26Report/benchmark_t33_report.md). |
 
 - Drive the slide laptop (Screen 1): `docs/slides/shelfwise-fair.pptx` (PDF copy beside it). Slide 3 stays on screen during the live demo.
 - Keep time with signals the speakers can see: 1:00 (problem over), 3:30 (story 1 over), 6:30 (stories over), 9:00 (closing). Agree the signal at rehearsal 1.
@@ -29,7 +29,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 
