@@ -12,8 +12,8 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 
 | | |
 |---|---|
-| **Your role** | Opening and warehouse picker |
-| **Your lines** | 0:00 and 0:15 (opening and the story, slides 1 and 2), 0:30 ("So I picked them, and we shipped them"), 0:55 ("Let's play the same weekend again"), 1:45 to 2:10 (pick list shows HELD, the pick is refused), 4:40 and 4:50 (the new lot first, pick 40 for Practice Gütersloh 3) |
+| **Your role** | Narrator of the problem minute and warehouse picker |
+| **Your lines** | 0:00 to 0:55 (you narrate the whole problem minute on slides 1 and 2: who we are, the failed compressor, the warm insulin that was shipped, "Let's play the same weekend again"), 1:45 to 2:10 (pick list shows HELD, the pick is refused), 4:40 and 4:50 (the new lot first, pick 40 for Practice Gütersloh 3) |
 | **Good questions for you** | What did AI do for you? (your own example from `docs/ai-log.md`). Also order rules and first expiring first out. |
 
 - Point at the red error when the pick is refused: that refusal comes from the database, not from the screen.

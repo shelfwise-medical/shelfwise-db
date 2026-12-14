@@ -26,8 +26,8 @@
 | **Ian** | Demo driver | Clicks every step on the demo laptop; no spoken lines |
 | **Leviscus** | Inventory planner (main person) | Narrates the sensor night; finds the insulin gap and orders new stock; hands over to geek time; closes with the "Team" slide |
 | **Erick** | Receiving clerk | Books the emergency delivery; tries to release a hold and is refused |
-| **Roberto** | Quality manager | Is upset in the problem minute; destroys the warm insulin, releases a safe lot, shows the audit trail |
-| **Anshpreet** | Opening and warehouse picker | Opens the play and sets the scene; is stopped from picking held insulin; picks from the new lot |
+| **Roberto** | Quality manager | Destroys the warm insulin, releases a safe lot, shows the audit trail |
+| **Anshpreet** | Narrator and warehouse picker | Narrates the problem minute before the play starts; is stopped from picking held insulin; picks from the new lot |
 | **Chengpu** | Geek time, part 1 | How the database made it happen: triggers, room-level holds, audit |
 | **Smit** | Geek time, part 2 | The ER and data model |
 | **Chanbopha** | Slides, time and proof | Drives the slide laptop and shows the time signals; presents the shortage query and the proof numbers |
@@ -64,13 +64,14 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 ### Minute 0: the problem (0:00 to 1:00) · slides 1 and 2
 
+One narrator tells the story before the play starts: no dialogue, the others do not act yet.
+
 | Time | Who | Line | Screen |
 |---|---|---|---|
-| 0:00 | Anshpreet | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and it must stay between 2 and 8 degrees." | Slide 1 |
-| 0:15 | Anshpreet | "Saturday, 3 a.m. The compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says we have 100." | Slide 2 |
-| 0:30 | Anshpreet | "So I picked them, and we shipped them. The system said they were fine." | Slide 2 |
-| 0:38 | Roberto (upset) | "Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew." | Slide 2 |
-| 0:55 | Anshpreet | "Let's play the same weekend again. This time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
+| 0:00 | Anshpreet (narrator) | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and they must stay between 2 and 8 degrees." | Slide 1 |
+| 0:15 | Anshpreet (narrator) | "Picture a normal weekend without our system. Saturday, 3 a.m.: the compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. On Monday, Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says there are 100, so the picker takes them and they are shipped." | Slide 2 |
+| 0:35 | Anshpreet (narrator) | "On Tuesday the practice calls our quality manager: the pens were warm. Now every patient who got one has to be called. Spoiled insulin left the building, and nobody knew." | Slide 2 |
+| 0:55 | Anshpreet (narrator) | "Now let's play the same weekend again, this time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
 
 ### Story 1: the night the fridge failed (1:00 to 3:30)
 

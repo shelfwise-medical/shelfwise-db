@@ -13,7 +13,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 | | |
 |---|---|
 | **Your role** | Quality manager |
-| **Your lines** | 0:38 (upset: "We shipped spoiled insulin, and nobody knew"), 5:00 to 6:10 (Erick refused, destruction, close as destroyed, tetanus release room by room, audit trail) |
+| **Your lines** | 5:00 to 6:10 (Erick refused, destruction, close as destroyed, tetanus release room by room, audit trail) |
 | **Good questions for you** | What was the hardest part? Why SQLite and not a server database? |
 
 - If the round is late at 5:40, skip the tetanus release and go straight to the audit trail.
