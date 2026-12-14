@@ -1,15 +1,15 @@
-T-27 verification receipt — 9 December 2026
+T-27 verification receipt — 13 December 2026 (integrated build, after T-28)
 Command: uv run python integrity/test_t27.py
-Source: supplied local terminal output; shell prompts removed and temporary paths redacted.
-Console line wrapping retained; no results or timings altered.
+Source: local terminal output on Erick's machine; temporary paths redacted.
+No results or timings altered. Replaces the 9 December pre-quarantine receipt (27/27 then; 19/27 on main since the cold chain was switched on, because the test compared the build with holds against the generator database without holds).
 
 SQLite 3.53.1
-Scope: pre-quarantine baseline, canonical schema, single-run elapsed times.
+Scope: integrated build (cold chain installed by ingest.py, T-28), canonical schema, single-run elapsed times.
 PASS | canonical negative-stock trigger installed once | 1
 PASS | duplicate SQL file removed
 PASS | composite index columns | ['batch_id', 'location_id']
-PLAN BEFORE | [(4, 0, 61, 'SEARCH stock_movement USING INDEX ix_movement_location (location_id=?)')]
-PASS | lookup uses composite index | [(4, 0, 60, 'SEARCH stock_movement USING INDEX ix_movement_batch_location (batch_id=? AND location_id=?)')]
+PLAN BEFORE | [(3, 0, 53, 'SEARCH stock_movement USING COVERING INDEX ix_movement_batch_location_qty (batch_id=? AND location_id=?)')]
+PASS | lookup uses composite index | [(3, 0, 53, 'SEARCH stock_movement USING COVERING INDEX ix_movement_batch_location_qty (batch_id=? AND location_id=?)')]
 RUN | integrity/test_integrity_corrections.py
 SQLite 3.53.1
 PASS | batch.expiry_date: valid leap-day value | accepted
@@ -67,7 +67,8 @@ PASS | customer_order.created_at: '2026-02-30T12:00:00' rejected | CHECK constra
 PASS | customer_order.created_at: '2026-03-16T24:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
 PASS | customer_order.created_at: '2026-03-16T12:60:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
 PASS | customer_order.created_at: '2026-03-16 12:00:00' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
-PASS | customer_order.created_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')PASS | customer_order.created_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:00:00Z' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
+PASS | customer_order.created_at: '2026-03-16T12:00:00.123' rejected | CHECK constraint failed: created_at IS strftime('%Y-%m-%dT%H:%M:%S', created_at, '+0 seconds')
 PASS | customer_order.status_changed_at: valid leap-day value | accepted
 PASS | customer_order.status_changed_at: NULL | accepted
 PASS | customer_order.status_changed_at: 'not-a-time' rejected | CHECK constraint failed: status_changed_at IS NULL OR status_changed_at IS strftime('%Y-%m-%dT%H:%M:%S', status_changed_at, '+0 seconds')
@@ -106,7 +107,7 @@ PASS | schema: new negative pick still rejected | Negative stock: movement excee
 PASS | schema: foreign keys intact
 PASS | schema: integrity ok
 Checks: 94/94 PASS; failed: 0
-ELAPSED | 0.578 s | exit 0
+ELAPSED | 0.105 s | exit 0
 PASS | canonical focused regression suite
 
 === SMALL ===
@@ -144,7 +145,7 @@ Planted cases (see generator/README.md):
   case 1, shortage: product 8 (Ibuprofen 400 mg tablets, pack of 5) is short by 20
   case 3, expired batches with stock left: 4
   case 4, batches expiring within 30 days: 4
-  case 5, cold room 2 readings above 8.0 °C on 14 March: 47 (peak 14.0 °C)
+  case 5, cold room 2 readings above 8.0 ░C on 14 March: 47 (peak 14.0 ░C)
   case 6, Monday insulin order: order 50, 40 x Insulin glargine 100 U/ml pen, pack of 5; its only batch (1) is in cold room 2. Not short before the quarantine, short by 40 after it
   case 7, replayed deliveries: 1 re-sent, 0 stored twice
   case 8, replayed sensor readings: 1 re-sent, 1 absorbed
@@ -155,12 +156,12 @@ Planted cases (see generator/README.md):
 Check: batch/location pairs with negative stock: 0
 Check: movements that push a batch/location below zero when inserted in time order: 0
 Check: products short in SQL (before quarantine): [(2, 32), (7, 50), (8, 20)]; planted: [(2, 32), (7, 50), (8, 20)]; match: True
-ELAPSED | 21.486 s | exit 0
+ELAPSED | 0.443 s | exit 0
 PASS | small generator internal checks
 PASS | small generated expected shortages | ([(2, 32), (7, 50), (8, 20)], [(2, 32), (7, 50), (8, 20)])
 PASS | small generated stock/FK/integrity | (0, 0, [], [('ok',)])
-RUN | ingest/ingest.py --rebuild --db <temporary-directory>/ingested.db
-Built ingested.db from schema/schema.sql
+RUN | ingest/ingest.py --rebuild --db <temporary-directory>\ingested.db
+Built ingested.db from schema/schema.sql + integrity/cold-chain.sql
 Loading data/raw into ingested.db
 
   table               read  inserted  updated  absorbed  rejected  rows now
@@ -177,10 +178,12 @@ Loading data/raw into ingested.db
 
 Foreign key check: 0 problems
 Rejected rows: 0
-ELAPSED | 12.380 s | exit 0
+Cold chain: 11 quarantine holds (11 open), 11 hold audit rows
+Rejected rows written to data/rejects.csv
+ELAPSED | 0.227 s | exit 0
 PASS | small rebuild zero rejects/FK
-PASS | small rebuild matches generator counts/shortages/checks | ({'allocation': 4, 'audit_log': 0, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 0, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(2, 32), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
-RUN | ingest/ingest.py --db <temporary-directory>/ingested.db
+PASS | small rebuild matches generator counts/checks; insulin short 40 from the holds | ({'allocation': 4, 'audit_log': 11, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 11, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --db <temporary-directory>\ingested.db
 Loading data/raw into ingested.db
 
   table               read  inserted  updated  absorbed  rejected  rows now
@@ -197,22 +200,24 @@ Loading data/raw into ingested.db
 
 Foreign key check: 0 problems
 Rejected rows: 0
-ELAPSED | 0.254 s | exit 0
+Cold chain: 11 quarantine holds (11 open), 11 hold audit rows
+Rejected rows written to data/rejects.csv
+ELAPSED | 0.113 s | exit 0
 PASS | small replay zero rejects/FK
-PASS | small replay counts/shortages/checks unchanged | ({'allocation': 4, 'audit_log': 0, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 0, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(2, 32), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
+PASS | small replay counts/shortages/checks unchanged | ({'allocation': 4, 'audit_log': 11, 'batch': 50, 'customer': 10, 'customer_order': 50, 'location': 4, 'order_line': 170, 'order_status_transition': 8, 'product': 20, 'quarantine_hold': 11, 'sensor_reading': 288, 'staff': 1, 'stock_movement': 1002, 'supplier': 3}, [(1, 40), (2, 207), (3, 12), (5, 20), (6, 21), (7, 50), (8, 20)], 0, 0, [], [('ok',)])
 PASS | small replayed table contents match generator
-RUN | integrity/test_t10.py <temporary-directory>/ingested.db
-Using batch 1, location 4, on hand 100
+RUN | integrity/test_t10.py <temporary-directory>\ingested.db
+Using batch 2, location 1, on hand 250
 OK, rejected: Negative stock: movement exceeds stock of this batch in this location
 OK, exact pick accepted
-ELAPSED | 0.395 s | exit 0
+ELAPSED | 0.081 s | exit 0
 PASS | small original T-10 test uses installed trigger
-RUN | integrity/test_t11.py <temporary-directory>/ingested.db
+RUN | integrity/test_t11.py <temporary-directory>\ingested.db
 Using order 12 (status created)
 OK, created -> shipped rejected: Invalid order status transition
 OK, created -> allocated accepted
 OK, allocated -> created rejected: Invalid order status transition
-ELAPSED | 0.330 s | exit 0
+ELAPSED | 0.078 s | exit 0
 PASS | small T-11 status regression
 
 === FULL ===
@@ -249,14 +254,16 @@ Planted cases (see generator/README.md):
   case 1, shortage: product 5 (Adalimumab 40 mg syringe, pack of 5) is short by 60
   case 1, shortage: product 16 (Etanercept 50 mg pen, pack of 10) is short by 14
   case 1, shortage: product 37 (Epoetin alfa 4000 IU syringe, pack of 50) is short by 42
-  case 1, shortage: product 76 (Surgical mask type IIR, pack of 5) is short by 40  case 1, shortage: product 90 (Nitrile gloves size M, pack of 10) is short by 51  case 1, shortage: product 94 (Omeprazole 20 mg capsules, pack of 10) is short by 22
+  case 1, shortage: product 76 (Surgical mask type IIR, pack of 5) is short by 40
+  case 1, shortage: product 90 (Nitrile gloves size M, pack of 10) is short by 51
+  case 1, shortage: product 94 (Omeprazole 20 mg capsules, pack of 10) is short by 22
   case 1, shortage: product 103 (Cotton wool 200 g, pack of 10) is short by 27
   case 1, shortage: product 125 (Infusion set 150 cm, pack of 20) is short by 43
   case 1, shortage: product 130 (Nitrile gloves size M, pack of 50) is short by 59
   case 1, shortage: product 176 (Surgical mask type IIR, pack of 3) is short by 56
   case 3, expired batches with stock left: 21
   case 4, batches expiring within 30 days: 30
-  case 5, cold room 2 readings above 8.0 °C on 14 March: 47 (peak 14.0 °C)
+  case 5, cold room 2 readings above 8.0 ░C on 14 March: 47 (peak 14.0 ░C)
   case 6, Monday insulin order: order 3000, 40 x Insulin glargine 100 U/ml pen, pack of 5; its only batch (1) is in cold room 2. Not short before the quarantine, short by 40 after it
   case 7, replayed deliveries: 15 re-sent, 0 stored twice
   case 8, replayed sensor readings: 321 re-sent, 321 absorbed
@@ -267,13 +274,13 @@ Planted cases (see generator/README.md):
 Check: batch/location pairs with negative stock: 0
 Check: movements that push a batch/location below zero when inserted in time order: 0
 Check: products short in SQL (before quarantine): [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; planted: [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)]; match: True
-ELAPSED | 38.268 s | exit 0
+ELAPSED | 6.514 s | exit 0
 PASS | full generator internal checks
-PASS | full generator <60 s | 38.268 s
+PASS | full generator <60 s | 6.514 s
 PASS | full generated expected shortages | ([(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)])
 PASS | full generated stock/FK/integrity | (0, 0, [], [('ok',)])
-RUN | ingest/ingest.py --rebuild --db <temporary-directory>/ingested.db
-Built ingested.db from schema/schema.sql
+RUN | ingest/ingest.py --rebuild --db <temporary-directory>\ingested.db
+Built ingested.db from schema/schema.sql + integrity/cold-chain.sql
 Loading data/raw into ingested.db
 
   table               read  inserted  updated  absorbed  rejected  rows now
@@ -290,11 +297,13 @@ Loading data/raw into ingested.db
 
 Foreign key check: 0 problems
 Rejected rows: 0
-ELAPSED | 34.478 s | exit 0
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+Rejected rows written to data/rejects.csv
+ELAPSED | 7.772 s | exit 0
 PASS | full rebuild zero rejects/FK
-PASS | full rebuild <60 s | 34.478 s
-PASS | full rebuild matches generator counts/shortages/checks | ({'allocation': 865, 'audit_log': 0, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 0, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
-RUN | ingest/ingest.py --db <temporary-directory>/ingested.db
+PASS | full rebuild <60 s | 7.772 s
+PASS | full rebuild matches generator counts/checks; insulin short 40 from the holds | ({'allocation': 865, 'audit_log': 96, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 96, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(1, 40), (5, 60), (12, 9), (15, 8), (16, 137), (30, 38), (37, 76), (45, 3), (49, 19), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
+RUN | ingest/ingest.py --db <temporary-directory>\ingested.db
 Loading data/raw into ingested.db
 
   table               read  inserted  updated  absorbed  rejected  rows now
@@ -311,21 +320,23 @@ Loading data/raw into ingested.db
 
 Foreign key check: 0 problems
 Rejected rows: 0
-ELAPSED | 3.222 s | exit 0
+Cold chain: 96 quarantine holds (96 open), 96 hold audit rows
+Rejected rows written to data/rejects.csv
+ELAPSED | 1.680 s | exit 0
 PASS | full replay zero rejects/FK
-PASS | full replay counts/shortages/checks unchanged | ({'allocation': 865, 'audit_log': 0, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 0, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(5, 60), (16, 14), (37, 42), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
+PASS | full replay counts/shortages/checks unchanged | ({'allocation': 865, 'audit_log': 96, 'batch': 1500, 'customer': 120, 'customer_order': 3000, 'location': 8, 'order_line': 14755, 'order_status_transition': 8, 'product': 200, 'quarantine_hold': 96, 'sensor_reading': 64227, 'staff': 1, 'stock_movement': 117993, 'supplier': 15}, [(1, 40), (5, 60), (12, 9), (15, 8), (16, 137), (30, 38), (37, 76), (45, 3), (49, 19), (67, 50), (76, 40), (90, 51), (94, 22), (103, 27), (125, 43), (130, 59), (176, 56)], 0, 0, [], [('ok',)])
 PASS | full replayed table contents match generator
-RUN | integrity/test_t10.py <temporary-directory>/ingested.db
-Using batch 1, location 7, on hand 100
+RUN | integrity/test_t10.py <temporary-directory>\ingested.db
+Using batch 2, location 1, on hand 250
 OK, rejected: Negative stock: movement exceeds stock of this batch in this location
 OK, exact pick accepted
-ELAPSED | 0.113 s | exit 0
+ELAPSED | 0.050 s | exit 0
 PASS | full original T-10 test uses installed trigger
-RUN | integrity/test_t11.py <temporary-directory>/ingested.db
+RUN | integrity/test_t11.py <temporary-directory>\ingested.db
 Using order 61 (status created)
 OK, created -> shipped rejected: Invalid order status transition
 OK, created -> allocated accepted
 OK, allocated -> created rejected: Invalid order status transition
-ELAPSED | 0.122 s | exit 0
+ELAPSED | 0.048 s | exit 0
 PASS | full T-11 status regression
 Checks: 27/27 PASS; failed: 0
