@@ -264,31 +264,24 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
 
-#### Entry 09: Cold-chain excursion trigger, audit trigger and named queries
+#### Entry 009 — Cold-chain excursion trigger, audit trigger and named queries
 
-Date: 12 December 2026
-Member: Chengpu Li
-AI tool: Doubao
-Task: Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_batches and UC4 recall_trace for cold-chain integrity rules.
+Date: 12 December 2026 
+Member: Chengpu Li 
+AI tool: Doubao 
+Task: Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_batches and UC4 recall_trace for cold-chain integrity.
 
-What AI produced:
-PL/pgSQL trigger functions for temperature excursion detection and audit logging, plus two named SQL queries for listing quarantined batches and recall trace. The code followed the agreed room-level quarantine rule and matched the table structure from schema v2.
+**What AI produced:** A candidate PL/pgSQL temperature excursion trigger, audit trigger for quarantine hold changes, and two named queries for excursion batches and recall trace. The initial draft implemented batch-level quarantine.
 
-What was wrong, uncertain or incomplete:
-The initial draft assumed batch-level quarantine. This conflicted with the team decision that quarantine should be room-level instead of whole-batch. The first version also did not properly join the audit log with quarantine holds for recall tracing.
+**What was uncertain or incomplete:** A syntactically valid trigger was not enough to prove correct room-level quarantine behaviour. The first version followed batch-level quarantine, which conflicted with the agreed rule. The early recall-trace query also failed to properly join quarantine holds and audit records to support full traceability.
 
-What I accepted, corrected or rejected:
-I rejected the batch-level logic and adjusted the trigger so only stock inside the affected cold room gets held. I kept the core trigger and audit framework, then revised UC4 to LEFT JOIN quarantine_hold with audit_log to capture the full history of each hold.
+**What I accepted, corrected or rejected:** I kept the core trigger and audit framework, but rejected the batch-level quarantine logic and rewrote the trigger so only stock inside the affected cold room is placed on hold. I revised the recall trace query to correctly join quarantine_hold and audit logs.
 
-How I verified the result:
-Ran the cold-chain test suite on small and full datasets. Small dataset returns 11 quarantine holds, full dataset returns 96 holds, and the insulin shortage result is consistently 40. UC3 and UC4 produce expected rows and match the team’s acceptance criteria. All tests passed.
+**How I verified the result:** Ran the cold-chain test suite on small and full datasets. Small dataset: 11 quarantine holds; full dataset: 96 holds. Insulin shortage remains 40. UC3 and UC4 return expected rows, all regression tests pass.
 
-Evidence links:
-https://github.com/shelfwise-medical/shelfwise-db/pull/16
+Evidence: PR #16, cold-chain rules review, sprint 1 validation.
 
-
-Lesson learned:
-Always align generated database logic with the team’s agreed decision before committing. Double-check business rules (room-level vs batch-level) instead of only checking syntax. Named queries need to be tested together with the trigger outputs to guarantee consistent traceability.
+Lesson: Always validate generated database logic against the team’s agreed business rule. Room-level vs batch-level quarantine is a critical difference; passing syntax checks alone is not enough. Named queries must be tested together with the trigger behaviour to guarantee reliable audit traceability.
 
 
 ## 3. Team contributions — awaiting individual entries
@@ -328,7 +321,3 @@ Each member should contribute at least one genuine example from their own projec
 **Evidence links:**
 
 **Lesson learned:**
-
----
-
-**Completion rule:** An AI entry is accepted only when it describes an actual interaction and a real verification action. Do not invent mistakes, test results or conversations to fill the log.
