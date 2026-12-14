@@ -167,9 +167,20 @@ function title(s, t, dark, sub) {
   s.addNotes("Chengpu: Five cold-chain triggers. The excursion trigger counts seven readings in 30 minutes outside the product's own range, then opens one hold per batch and room, never per whole batch. The held-pick trigger refuses a pick on held stock. Only staff with the quality role can close a hold, only with a reason, and only after destruction is booked. Every open and close writes an audit row.");
 }
 
-// 6 Data model --------------------------------------------------------------
+// 6 ER diagram (docs/slides/er-diagram.mmd, relationships of schema/er-diagram.md)
 {
-  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 6);
+  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 6);
+  title(s, "The ER model", false, "14 tables; every line is a foreign key in schema.sql");
+  const path = require("path");
+  // image 3000 x 1602 px
+  const h = 5.35, w = h * 3000 / 1602;
+  s.addImage({ path: path.join(__dirname, "er-diagram.png"), x: (13.333 - w) / 2 + 0.1, y: 1.6, w, h });
+  s.addNotes("Smit (or Erick if asked): the ER model. Batch and location meet in stock_movement (the ledger) and in quarantine_hold (per batch AND room). Orders: customer_order, order_line, allocation. order_status_transition is a rule table the status trigger reads.");
+}
+
+// 7 Data model --------------------------------------------------------------
+{
+  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 7);
   title(s, "14 tables, one fact in one place", false, "13 tables in third normal form, one exception on purpose");
   const groups = [
     ["Catalogue", ["product", "supplier", "batch"], C.grey],
@@ -201,12 +212,12 @@ function title(s, t, dark, sub) {
 
 // 7 Proof -------------------------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 7);
+  const s = p.addSlide(); s.background = { color: C.white }; frame(s, 8);
   title(s, "We know the answers are right", false, "Seeded data with planted answers, checked by test scripts");
   const stats = [
     ["40", "packs of insulin short after the excursion: the planted answer, every build", C.red],
     ["96", "holds open automatically, each with one audit row", C.red],
-    ["66", "constraint tests: every key and CHECK refuses bad data", C.blue],
+    ["67", "constraint tests: every key and CHECK refuses bad data", C.blue],
     ["9/9", "injection attempts blocked: bound parameters return nothing", C.blue],
     ["0", "locks with 4 writers at once, about 100 times our busiest minute", C.green],
     ["8.6x", "faster shortage query with one covering index (median of 5 runs: 256 to 30 ms)", C.green],
@@ -223,7 +234,7 @@ function title(s, t, dark, sub) {
 
 // 8 What we did not show ----------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 8);
+  const s = p.addSlide(); s.background = { color: C.frost }; frame(s, 9);
   title(s, "What we did not show you", false, "Built or decided, but not in the 10 minutes");
   const left = [
     ["Order lifecycle", "picking an order books its movements in one transaction (the demo form books the movement only)"],
@@ -251,7 +262,7 @@ function title(s, t, dark, sub) {
 
 // 9 Team --------------------------------------------------------------------
 {
-  const s = p.addSlide(); s.background = { color: C.navy }; frame(s, 9, true);
+  const s = p.addSlide(); s.background = { color: C.navy }; frame(s, 10, true);
   title(s, "The team", true);
   const team = [
     ["Roberto Navia Guillen", "Product Owner: story, data generator, ingestion, reliability, concurrency"],
