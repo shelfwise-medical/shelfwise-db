@@ -23,16 +23,16 @@
 
 | Person | Role in the play | Does |
 |---|---|---|
-| **Ian** | Narrator and demo driver | Opens the play, narrates the transitions, clicks every step on the demo laptop |
-| **Leviscus** | Inventory planner (main person) | Finds the insulin gap and orders new stock; closes with the "Team" slide |
+| **Ian** | Demo driver | Clicks every step on the demo laptop; no spoken lines |
+| **Leviscus** | Inventory planner (main person) | Narrates the sensor night; finds the insulin gap and orders new stock; hands over to geek time; closes with the "Team" slide |
 | **Erick** | Receiving clerk | Books the emergency delivery; tries to release a hold and is refused |
 | **Roberto** | Quality manager | Is upset in the problem minute; destroys the warm insulin, releases a safe lot, shows the audit trail |
-| **Anshpreet** | Warehouse picker | Is stopped from picking held insulin; picks from the new lot |
+| **Anshpreet** | Opening and warehouse picker | Opens the play and sets the scene; is stopped from picking held insulin; picks from the new lot |
 | **Chengpu** | Geek time, part 1 | How the database made it happen: triggers, room-level holds, audit |
-| **Smit** | Geek time, part 2 | The data model, the shortage query, and the proof numbers |
-| **Chanbopha** | Slides and time | Drives the slide laptop and shows the time signals; answers benchmark questions |
+| **Smit** | Geek time, part 2 | The ER and data model |
+| **Chanbopha** | Slides, time and proof | Drives the slide laptop and shows the time signals; presents the shortage query and the proof numbers |
 
-Ian drives the demo laptop for everyone, so the actors only speak and point. Proposed by the Product Owner on 10 December; swap people in this table if the team agrees, but keep one person per line.
+Ian drives the demo laptop for everyone, so the actors only speak and point. Proposed by the Product Owner on 10 December; lines reassigned by the team on 14 December (opening to Anshpreet, sensor night and hand-over to Leviscus, proof numbers to Chanbopha).
 
 ## Table setup (before the first round)
 
@@ -66,18 +66,18 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 
 | Time | Who | Line | Screen |
 |---|---|---|---|
-| 0:00 | Ian | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and it must stay between 2 and 8 degrees." | Slide 1 |
-| 0:15 | Ian | "Saturday, 3 a.m. The compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says we have 100." | Slide 2 |
+| 0:00 | Anshpreet | "We are ShelfWise Medical. We supply 120 pharmacies and clinics around Bielefeld. A third of our products are insulin, vaccines and biologics, and it must stay between 2 and 8 degrees." | Slide 1 |
+| 0:15 | Anshpreet | "Saturday, 3 a.m. The compressor of cold room 2 fails. Up to 14 degrees, about four hours above 8, and nobody is in the building. Monday, 7:30: Practice Gütersloh 3 orders 40 packs of insulin pens. The old system says we have 100." | Slide 2 |
 | 0:30 | Anshpreet | "So I picked them, and we shipped them. The system said they were fine." | Slide 2 |
 | 0:38 | Roberto (upset) | "Tuesday the practice calls me: the pens were warm. Now I have to call every patient who got one. We shipped spoiled insulin, and nobody knew." | Slide 2 |
-| 0:55 | Ian | "Let's play the same weekend again. This time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
+| 0:55 | Anshpreet | "Let's play the same weekend again. This time with ShelfWise." | Switch to Screen 2; slide 3 stays on Screen 1 |
 
 ### Story 1: the night the fridge failed (1:00 to 3:30)
 
 | Time | Who | Line | Click (Ian) | Screen must show | Plan B |
 |---|---|---|---|---|---|
-| 1:00 | Ian | "Saturday, 3:05. The sensor in cold room 2 sends a reading every five minutes. Tonight it says 14 degrees." | **1** Sensor feed, then **Run SQL** | Green: "Readings received" | 01, 02 |
-| 1:20 | Ian | "After 30 minutes out of range, the database put every cold-chain batch in that room on hold. 96 holds, at 3:35 in the morning. Nobody had to be awake." | **2** Quarantine queue | 96 rows; first row insulin, lot L001-01, Cold room 2, 100, held since 03:05, opened by Sensor system | 03 |
+| 1:00 | Leviscus | "Saturday, 3:05. The sensor in cold room 2 sends a reading every five minutes. Tonight it says 14 degrees." | **1** Sensor feed, then **Run SQL** | Green: "Readings received" | 01, 02 |
+| 1:20 | Leviscus | "After 30 minutes out of range, the database put every cold-chain batch in that room on hold. 96 holds, at 3:35 in the morning. Nobody had to be awake." | **2** Quarantine queue | 96 rows; first row insulin, lot L001-01, Cold room 2, 100, held since 03:05, opened by Sensor system | 03 |
 | 1:45 | Anshpreet | "Monday, 7:45. Order 3000, Practice Gütersloh 3, 40 packs of insulin pens. My pick list shows the only lot as HELD." | **3** Pick list insulin | One row: HELD, L001-01, Cold room 2 | 04 |
 | 2:00 | Anshpreet | "Let me try to pick it anyway." | **4** Record pick (held lot), **Run SQL** | Red: "Cannot pick stock under active quarantine hold" | 05 |
 | 2:10 | Anshpreet | "The warm insulin cannot leave the building, even if I make a mistake." | | | |
@@ -101,7 +101,7 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 | 5:40 | Roberto | "Not everything is lost. This tetanus vaccine lot was split between two rooms. Only the part in cold room 2 is held; the boxes in cold room 1 stay available." | **15** Pick list tetanus | L048-05 Cold room 1: PICK; L048-05 Cold room 2: HELD | 17 |
 | 5:55 | Roberto | "The manufacturer's data says it is stable up to 25 degrees for 72 hours. I release it." | **16** Close hold released, **Run SQL**; **15** again | L048-05 Cold room 2: PICK | 18 |
 | 6:10 | Roberto | "And every decision has a name, a time and a reason." | **17** Audit trail | Roberto: destroyed, released; Sensor system: open | 19 |
-| 6:25 | Ian | "That was the front end. Now, what made it work." | Switch to Screen 1 | | |
+| 6:25 | Leviscus | "That was the front end. Now, what made it work." | Switch to Screen 1 | | |
 
 **If the run is late at 5:40**, skip the tetanus release (5:40 to 6:05) and go straight to the audit trail.
 
@@ -112,32 +112,27 @@ Times are targets for a 9:30 run. **Lines are what the person says**, in their o
 | 6:30 | Chengpu | "Everything you saw being refused or allowed was decided by the **database itself**, not by the interface. The interface is Datasette: every screen is a SQL query with bound parameters, and the forms simply insert or update." | 4 Architecture |
 | 6:50 | Chengpu | "Five cold-chain triggers. The excursion trigger counts seven readings in 30 minutes outside the product's own range, then opens one hold per **batch and room**, never per whole batch. The held-pick trigger refuses a pick on held stock. Only staff with the quality role can close a hold, only with a reason, and only after destruction is booked. Every open and close writes an audit row." | 5 Triggers |
 | 7:45 | Smit | "This is our ER model: 14 tables, and every line is a foreign key. Thirteen are in third normal form; the one exception is on purpose: an allocation repeats the product, so a foreign key can check that the batch really is the product that was ordered. Stock is not a number we overwrite: it is a ledger of movements, so every pick, delivery and destruction is a row with who and when. Quarantine lives in one table, per batch and room. Denormalizing would put the same fact in two places, and in a cold chain the two places will disagree." | 6 ER model, then 7 Data model |
-| 8:15 | Smit | "Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero `database is locked` with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against our bound parameters all returned nothing." | 8 Proof |
+| 8:15 | Chanbopha | "Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero `database is locked` with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against our bound parameters all returned nothing." | 8 Proof |
 | 8:50 | Leviscus | "What we did not show you" (read two items) "and the team that built it." | 9 and 10 |
 | 9:15 | Leviscus | "Thank you. Questions?" | 10 |
 
-## Who answers which question
+## Possible questions
 
-| Question | First answer | Short answer |
-|---|---|---|
-| What was the hardest part? | Roberto | Turning a real cold-chain problem into one 10-minute story; and agreeing the rules (what is safe stock, when a hold opens, who may close it) before writing code |
-| Why 14 tables? Why not denormalize? | Erick | Each table holds one kind of fact; stock is a movement ledger and quarantine is per batch and room. A denormalized copy would have to be kept in sync by hand, and the shortage list must never be wrong. We denormalized once, on purpose: `allocation` keeps `product_id` so a composite foreign key can check that the batch belongs to the ordered product (`schema/notes.md`). |
-| How did you build the front end? Is it React? | Ian | Datasette: a web interface generated from the SQLite database. Our screens are canned SQL queries in `interface/metadata.yml`, the dashboard is plain JavaScript and CSS; no framework, no separate server. |
-| Show us the code or the architecture | Chengpu (triggers), Erick (schema) | `integrity/cold-chain.sql`, `schema/schema.sql`; slides 4 and 6 |
-| How do you know the numbers are right? | Smit | Seeded data with planted answers: we know insulin must be short by 40 and that 96 holds must open, and our tests check it |
-| Why SQLite and not a server database? | Roberto | A cold chain must work when the internet is down, so one file on one machine; we measured four writers at once: zero locks with WAL and a 5 s timeout |
-| Calculated or stored stock? | Chanbopha | "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." ([T-33 report](benchmarks/Plan%26Report/benchmark_t33_report.md), section 6) |
-| What happens to stock already reserved for an order when it is quarantined? | Smit | It counts as shortage: a reservation can only be covered by stock we can ship, so the part above the eligible stock of its batch is `unsafe_reserved_qty`. If every room of the batch is held, the whole reservation is short. We fixed that last case on 14 December, before the freeze ([decision record](decision-record.md#t-29-reservations-on-batches-whose-rooms-are-all-held-14-december-2026)). |
-| What if the sensor stops sending? | Chengpu | A missing reading never confirms an excursion (we need seven in a row); an alarm for missing readings is not built yet |
-| Your pick form only books a movement. Where is the order? | Anshpreet | The demo form books the pick movement only, to keep the story short. In the full order flow, moving an order from allocated to picked writes its pick movements in the same transaction and refuses held or expired stock (T-30, `integrity/test_t30.py`) |
-| What did AI do for you? | each person, own example | From our AI log (`docs/ai-log.md`): what it suggested, what was wrong, how we checked |
+There is no fixed order for the questions: whoever knows the answer best takes it.
 
-## When something goes wrong
-
-1. **A screen is wrong or an error appears that is not in the script:** say "that is a bug, here is what you would see", open the plan B screenshot with the number in the table, and continue with the next line. Do not debug at the table.
-2. **Datasette does not start or the page does not load:** run the reset and start commands again (under 10 seconds). If it still fails, do the whole round with the screenshots.
-3. **You are late:** skip the tetanus release (5:40 to 6:05). Never skip the problem minute or the "Team" slide.
-4. **A form shows empty fields:** that is normal after **Run SQL**; to repeat a step, use browser Back or click its bookmark again.
+| Question | Short answer |
+|---|---|
+| What was the hardest part? | Turning a real cold-chain problem into one 10-minute story; and agreeing the rules (what is safe stock, when a hold opens, who may close it) before writing code |
+| Why 14 tables? Why not denormalize? | Each table holds one kind of fact; stock is a movement ledger and quarantine is per batch and room. A denormalized copy would have to be kept in sync by hand, and the shortage list must never be wrong. We denormalized once, on purpose: `allocation` keeps `product_id` so a composite foreign key can check that the batch belongs to the ordered product (`schema/notes.md`). |
+| How did you build the front end? Is it React? | Datasette: a web interface generated from the SQLite database. Our screens are canned SQL queries in `interface/metadata.yml`, the dashboard is plain JavaScript and CSS; no framework, no separate server. |
+| Show us the code or the architecture | `integrity/cold-chain.sql`, `schema/schema.sql`; slides 4 and 6 |
+| How do you know the numbers are right? | Seeded data with planted answers: we know insulin must be short by 40 and that 96 holds must open, and our tests check it |
+| Why SQLite and not a server database? | A cold chain must work when the internet is down, so one file on one machine; we measured four writers at once: zero locks with WAL and a 5 s timeout |
+| Calculated or stored stock? | "We measured both. Stored reads almost 5 times faster (30 ms to 6 ms) and costs 6 to 14% more per write. We kept calculated: it can never disagree with its history, which matters for medicines, and with the covering index 30 ms is already instant. Stored is ready if the volume grows." ([T-33 report](benchmarks/Plan%26Report/benchmark_t33_report.md), section 6) |
+| What happens to stock already reserved for an order when it is quarantined? | It counts as shortage: a reservation can only be covered by stock we can ship, so the part above the eligible stock of its batch is `unsafe_reserved_qty`. If every room of the batch is held, the whole reservation is short. We fixed that last case on 14 December, before the freeze ([decision record](decision-record.md#t-29-reservations-on-batches-whose-rooms-are-all-held-14-december-2026)). |
+| What if the sensor stops sending? | A missing reading never confirms an excursion (we need seven in a row); an alarm for missing readings is not built yet |
+| Your pick form only books a movement. Where is the order? | The demo form books the pick movement only, to keep the story short. In the full order flow, moving an order from allocated to picked writes its pick movements in the same transaction and refuses held or expired stock (T-30, `integrity/test_t30.py`) |
+| What did AI do for you? | From our AI log (`docs/ai-log.md`): what it suggested, what was wrong, how we checked |
 
 ## Step links
 
@@ -171,5 +166,5 @@ The writing forms are canned queries with `write: true` in [interface/metadata.y
 |---|---|---|
 | By Sat 12 Dec | Everyone reads this playbook and says their lines aloud once, with a timer | each person |
 | Mon 14 Dec, 12:00 | Rehearsal 1 from the frozen `main`: two full rounds with a reset in between; note every step that runs late. Round 1 starts at 12:00 sharp with everyone; Leviscus leaves at 12:30 for a tutor meeting, so in round 2 Chanbopha reads Leviscus's lines | Ian (Chanbopha keeps time) |
-| Wed 16 Dec | Rehearsal 2: the **whole 15 minutes twice**, with 5 minutes of questions asked by the team (use the questions table), and one of the two runs with a deliberate failure to practise plan B | Ian (Chanbopha keeps time) |
+| Tue 15 Dec, 19:00, online | Rehearsal 2: the **whole 15 minutes twice**, with 5 minutes of questions asked by the team (use the possible questions), and one of the two runs with a deliberate failure to practise plan B | Ian (Chanbopha keeps time) |
 | Thu 17 Dec | 30 minutes before: prepare, one silent click-through, reset | Ian |

@@ -95,8 +95,8 @@ Sprint 2 closed on 7 December with explicit carry-over ([evidence review](meetin
 | Day | What |
 |---|---|
 | Mon 14 Dec | Acceptance review (T-45), **feature freeze**: nothing new after this, only fixes. Rehearsal 1 with a timer, two rounds with a reset (T-46; no video, see the [playbook](playbook.md)) |
-| Tue 15 Dec | Fix what the rehearsal showed; fresh-clone verification of the frozen `main` (T-47) |
-| Wed 16 Dec | Rehearsal 2 and README final (T-48); every member can explain their part and answer "how do you know?"; reflections (T-49) |
+| Tue 15 Dec | Fix what the rehearsal showed; fresh-clone verification of the frozen `main` (T-47); rehearsal 2 at 19:00, online |
+| Wed 16 Dec | README final (T-48); every member can explain their part and answer "how do you know?"; reflections (T-49) |
 | **Thu 17 Dec** | **Presentation** (table fair) |
 
 ## Rules for every sprint

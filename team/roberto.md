@@ -14,7 +14,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 |---|---|
 | **Your role** | Quality manager |
 | **Your lines** | 0:38 (upset: "We shipped spoiled insulin, and nobody knew"), 5:00 to 6:10 (Erick refused, destruction, close as destroyed, tetanus release room by room, audit trail) |
-| **You answer first** | What was the hardest part? Why SQLite and not a server database? |
+| **Good questions for you** | What was the hardest part? Why SQLite and not a server database? |
 
 - If the round is late at 5:40, skip the tetanus release and go straight to the audit trail.
 - Check before the fair that the PR with the playbook, slides and forms is merged and the frozen `main` runs on the demo laptop.
@@ -22,7 +22,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 

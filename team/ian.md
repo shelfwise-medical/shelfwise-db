@@ -12,9 +12,9 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 
 | | |
 |---|---|
-| **Your role** | Narrator and demo driver |
-| **Your lines** | 0:00 and 0:15 (opening, slides 1 and 2), 0:55 ("Let's play the same weekend again"), 1:00 and 1:20 (sensor feed and quarantine queue), 6:25 (hand-over to geek time) |
-| **You answer first** | How did you build the front end? Is it React? |
+| **Your role** | Demo driver |
+| **Your lines** | no spoken lines: you click every step while the others speak |
+| **Good questions for you** | How did you build the front end? Is it React? |
 
 - You click every step on the demo laptop (Screen 2), so the actors only speak. Make the 17 bookmarks in [Step links](../docs/playbook.md#step-links), named 1 to 17.
 - Before every round: Ctrl+C, `uv run python demo/prepare.py --reset`, start Datasette again (commands in the playbook). Check that step 1 shows Cold room 2, 03:05 to 06:55, 14.0.
@@ -25,7 +25,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 

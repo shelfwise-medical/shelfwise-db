@@ -13,16 +13,16 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 | | |
 |---|---|
 | **Your role** | Geek time, part 2 |
-| **Your lines** | 7:45 to 8:50 (slides 6 to 8: the ER model, 14 tables with one deliberate exception to third normal form, the shortage query, the proof numbers) |
-| **You answer first** | How do you know the numbers are right? Also indexes and the injection test. |
+| **Your lines** | 7:45 to 8:15 (slides 6 and 7: the ER model, 14 tables with one deliberate exception to third normal form) |
+| **Good questions for you** | How do you know the numbers are right? Also indexes and the injection test. |
 
-- Stay inside 65 seconds: the data model (30 s) and the proof numbers (35 s).
+- Stay inside 30 seconds: the data model. Chanbopha follows with the proof numbers.
 - Be ready to show the shortage query in `queries/` if asked.
 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 

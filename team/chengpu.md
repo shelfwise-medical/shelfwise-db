@@ -14,7 +14,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 |---|---|
 | **Your role** | Geek time, part 1 |
 | **Your lines** | 6:30 to 7:45 (slides 4 and 5: architecture, then the triggers with the code on screen) |
-| **You answer first** | Show us the code or the architecture. What if the sensor stops sending? |
+| **Good questions for you** | Show us the code or the architecture. What if the sensor stops sending? |
 
 - Your message: everything the audience saw refused or allowed was decided by the database itself, not by the interface.
 - Be ready to open `integrity/cold-chain.sql` if the professor asks to see the real code.
@@ -22,7 +22,7 @@ The [playbook](../docs/playbook.md) is the director: it says who says what, who 
 **Everyone, in this order:**
 
 1. Read the [playbook](../docs/playbook.md) by **Sat 12 Dec** and say your lines aloud once with a timer. Use your own words, but keep every number.
-2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Wed 16 Dec)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
+2. Come to **rehearsal 1 (Mon 14 Dec)** and **rehearsal 2 (Tue 15 Dec, 19:00, online)**. Our slot is 15 minutes: 10 minutes of pitch plus 5 minutes of questions, on a hard clock. In rehearsal 2 we run the whole 15 minutes twice, once with a deliberate failure.
 3. If something breaks at the table: say "that is a bug, here is what you would see", Ian shows the plan B screenshot, and you carry on. No video at the table.
 4. **Portfolio:** ready by **Sat 9 Jan 2027**, uploaded on Ilias, with a link to this repository and `Reflections/ref07.md` (T-49).
 

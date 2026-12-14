@@ -91,7 +91,7 @@ function title(s, t, dark, sub) {
   s.addShape(p.ShapeType.rect, { x: 0.6, y: 5.2, w: 12.15, h: 1.2, fill: { color: C.ice } });
   s.addText([
     { text: "Ian ", options: { bold: true, color: C.navy } },
-    { text: "drives the screen and narrates. ", options: { color: C.ink } },
+    { text: "drives the demo screen. ", options: { color: C.ink } },
     { text: "The cold-room sensor ", options: { bold: true, color: C.navy } },
     { text: "sends a reading every 5 minutes; nobody has to be awake.", options: { color: C.ink } },
   ], { x: 0.9, y: 5.35, w: 11.6, h: 0.9, fontFace: B, fontSize: 17, margin: 0, valign: "middle" });
