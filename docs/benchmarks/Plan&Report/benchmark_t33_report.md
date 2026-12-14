@@ -2,7 +2,7 @@
 
 **Project:** ShelfWise Medical · **Date:** 12 December 2026  
 **Task:** T-33 ·  
-**Status:** Measurements complete; architecture recommendation proposed for team review.
+**Status:** Measurements complete. **Team decision (14 December 2026): keep Design A (calculated stock)**; Design B is the measured, documented alternative (section 6).
 
 ## 1. Purpose and designs
 
@@ -93,9 +93,16 @@ The final read and storage results exceed the original prediction; the comparabl
 
 ## 6. Recommendation
 
-**Recommend Design B for the tested inventory-planning workload**, subject to team acceptance. It consistently reduces shortage-query latency, with very small storage overhead and an additional, variable write cost. Keep the movement ledger as the source of truth and the summary as derived data maintained in the same transaction. Retain periodic ledger-to-summary verification and a documented rebuild procedure.
+**Benchmark result:** Design B reads faster in every paired run (4.79x pooled median: 30.5 ms to 6.4 ms), costs 6 to 14% more per bulk write and 0.26% more storage. On read speed alone, B wins.
 
-Design A remains a reasonable simpler alternative if reads are infrequent or write throughput and maintenance simplicity dominate. Both designs have low absolute read latency on the tested dataset. The benchmark does not establish an actual production read/write mix.
+**Team decision (14 December 2026): keep Design A, calculated stock.** Reviewed by the team; proposed by Roberto, agreed with Chanbopha. Reasons:
+
+1. **One source of truth.** In A, stock is the sum of the ledger, so it cannot disagree with its history. In B, `stock_summary` is a second copy: any write that bypasses the trigger (a manual `UPDATE` or `DELETE`, a bulk load, a bug) leaves it wrong without an error (see the append-only limitation in section 7). For medicines, a wrong stock figure means shipping stock that does not exist or missing units in a recall.
+2. **A is already fast enough.** With the T-31 covering index the shortage query takes about 30 ms (256 ms before the index), well below what a user notices, and the planner opens the list a few times a day. Saving 24 ms does not change any user's work.
+3. **We optimised without duplicating data.** An index first, and denormalise only if that is not enough. B would be a second documented exception to 3NF next to `allocation`, with no real performance problem behind it.
+4. **Reversible.** `stock_summary` is derived from the ledger, so B can be added later (setup in [benchmark_design_b.sql](../Implementation/benchmark_design_b.sql)) without losing data, for example if the volume grows or the list is queried far more often.
+
+**Accepted cost:** reads stay about 5 times slower than B (still about 30 ms on the full dataset).
 
 ## 7. Limitations
 
@@ -104,7 +111,7 @@ Design A remains a reasonable simpler alternative if reads are infrequent or wri
 - T-29's all-held reservation limitation remains. Query equivalence is not a proof of complete business correctness.
 - The summary depends on the append-only movement convention; direct edits/deletes would require additional maintenance or prevention.
 - One machine and one seeded full dataset were tested. T-34 concurrency results are separate evidence and do not compare A with B.
-- T-33 is a benchmark recommendation, not a production schema migration or a recorded team acceptance.
+- T-33 is a benchmark, not a production schema migration. The team decision is recorded in the [decision record](../../decision-record.md).
 
 ## 8. Reproduction and evidence
 
