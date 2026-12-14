@@ -61,9 +61,9 @@ This table records contributions visible in the repository as of 3 December 2026
 
 **Presentation:** 17 December 2026.
 
-Every member must be able to identify a real contribution they built, tested, reviewed, debugged or presented, with supporting evidence. The final live-demonstration speaking roles will be coordinated through Ian's `docs/demo-plan.md` (T-19).
+Every member must be able to identify a real contribution they built, tested, reviewed, debugged or presented, with supporting evidence. The current speaking roles and demo responsibilities are in [the playbook](playbook.md), introduced in PR #97 after the 10 December briefing. The earlier demo plan remains historical.
 
-**Presentation assignments:** [Demo plan v0](demo-plan.md) merged in PR #55 with proposed speaking segments for all eight members. Final assignments and rehearsal acceptance remain pending.
+**Presentation assignments:** [Demo plan v0](demo-plan.md) merged in PR #55 with proposed speaking segments for all eight members. Current assignments are recorded in the playbook; rehearsal acceptance remains pending.
 
 ## 5. Team confirmation
 
@@ -74,7 +74,7 @@ Before T-20 is marked Done:
 - Missing or incorrectly attributed contributions are corrected.
 - This document is merged through a PR.
 
-**Confirmation status:** Team-wide agreement confirmed by the project coordinator on 3 December 2026. Individual technical contributions will continue to be updated as new PRs and evidence are merged. Final presentation assignments remain pending.
+**Confirmation status:** Team-wide agreement confirmed by the project coordinator on 3 December 2026. Individual technical contributions will continue to be updated as new PRs and evidence are merged. Current presentation assignments are recorded in the playbook; rehearsal acceptance remains pending.
 
 ## Sprint 2 contribution evidence — 7 December 2026
 
@@ -108,6 +108,23 @@ This update supersedes earlier pending-PR descriptions, without altering origina
 
 All eight setup checkboxes are now checked on main. Report section ownership and deadlines are in [report.md](report.md). Individual AI-log entries and reflections must be supplied by their actual authors. See the [integration handover](meetings/2026-12-09.md).
 
+## Sprint 3 contribution reconciliation — 10 December 2026
+
+Evidence snapshot at `5cfe3fd`; supersedes earlier pending descriptions. Merged work is credited to its contributors. Review execution is credited separately from implementation; future presentation roles are not yet completed performances. Individual confirmation at the fair and final owner evidence remain required.
+
+| Member | Delivered contribution | Evidence | Fair role / outstanding work |
+| --- | --- | --- | --- |
+| Leviscus Njeru | Process keeper; governance, work-package tracking, report skeleton, decision/evidence integration; collaborative date/trigger fixes and independent tests. | [PR #57](https://github.com/shelfwise-medical/shelfwise-db/pull/57), [PR #83](https://github.com/shelfwise-medical/shelfwise-db/pull/83), [PR #84](https://github.com/shelfwise-medical/shelfwise-db/pull/84), [PR #85](https://github.com/shelfwise-medical/shelfwise-db/pull/85), [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91); 66/66 on PR #92, 67/67 on open PR #96, 53/53 T-35; issue review comments. | Inventory planner; closes pitch. T-44, report final edit, T-48 pending. |
+| Erick Liebisch | Pod 16 lead; schema v2, ER diagram, room-level model and constraint tests; Decision D documentation. | [PR #39](https://github.com/shelfwise-medical/shelfwise-db/pull/39), [PR #87](https://github.com/shelfwise-medical/shelfwise-db/pull/87), [PR #90](https://github.com/shelfwise-medical/shelfwise-db/pull/90), [PR #92](https://github.com/shelfwise-medical/shelfwise-db/pull/92), [PR #93](https://github.com/shelfwise-medical/shelfwise-db/pull/93); AI log Entry 010. | Receiving clerk; PR #96 open, report section 2 and final T-33 link pending. |
+| Roberto Navia Guillen | Product Owner; seeded generator, idempotent ingestion, normal trigger activation, reliability, concurrency, report sections and new fair playbook. | [PR #25](https://github.com/shelfwise-medical/shelfwise-db/pull/25), [PR #37](https://github.com/shelfwise-medical/shelfwise-db/pull/37), [PR #41](https://github.com/shelfwise-medical/shelfwise-db/pull/41), [PR #59](https://github.com/shelfwise-medical/shelfwise-db/pull/59), [PR #86](https://github.com/shelfwise-medical/shelfwise-db/pull/86), [PR #94](https://github.com/shelfwise-medical/shelfwise-db/pull/94), [PR #95](https://github.com/shelfwise-medical/shelfwise-db/pull/95), [PR #97](https://github.com/shelfwise-medical/shelfwise-db/pull/97). | Quality manager; T-45 and T-47 acceptance, charter agreement pending. |
+| Anshpreet Singh | Pod 06 lead; lifecycle/FEFO rules and negative-stock/status triggers. | [PR #21](https://github.com/shelfwise-medical/shelfwise-db/pull/21), [PR #53](https://github.com/shelfwise-medical/shelfwise-db/pull/53), [PR #54](https://github.com/shelfwise-medical/shelfwise-db/pull/54); canonical trigger integration [PR #83](https://github.com/shelfwise-medical/shelfwise-db/pull/83). | Picker; T-30/T-36/T-37 and personal AI entry pending. |
+| Chengpu Li | Cold-chain policy and trigger/audit work; room-level hold and Decision D agreement; collaborative SQLite adaptation preserves original authorship. | [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), [PR #56](https://github.com/shelfwise-medical/shelfwise-db/pull/56), [PR #93](https://github.com/shelfwise-medical/shelfwise-db/pull/93); [regression receipt](../integrity/tests-cold-chain-integrated.out). | Technical explanation of triggers; T-38 and personal AI entry pending. |
+| Smit Vekariya | Safe-stock and strict-expiry definitions, shortage query, preliminary index timing, room-level filter. | [PR #47](https://github.com/shelfwise-medical/shelfwise-db/pull/47), [PR #48](https://github.com/shelfwise-medical/shelfwise-db/pull/48), [PR #52](https://github.com/shelfwise-medical/shelfwise-db/pull/52); [baseline](benchmarks/Plan%26Report/first-query-baseline.md). | Technical data model/query proof; T-29/T-31/T-32/T-40 pending. |
+| Chanbopha Rin | Benchmark methodology, numerical prediction, preliminary measured calculated/stored comparison. | [PR #19](https://github.com/shelfwise-medical/shelfwise-db/pull/19), [PR #35](https://github.com/shelfwise-medical/shelfwise-db/pull/35), [PR #49](https://github.com/shelfwise-medical/shelfwise-db/pull/49); [preliminary report](benchmarks/Plan%26Report/benchmark_report.md). | Slides and time signals; T-33 final benchmark/recommendation pending. |
+| Ian Okach | Datasette startup, interface views, initial canned shortage query and demo plan. | [PR #20](https://github.com/shelfwise-medical/shelfwise-db/pull/20), [PR #38](https://github.com/shelfwise-medical/shelfwise-db/pull/38), [PR #55](https://github.com/shelfwise-medical/shelfwise-db/pull/55); independent interface evidence [PR #91](https://github.com/shelfwise-medical/shelfwise-db/pull/91). | Narrator/demo driver; reviews Roberto-authored PR #97 playbook; T-41/T-43/T-46 pending. |
+
+Shared AI log: six of eight individual entries are present; Anshpreet and Chengpu still supply their own entries. [Evidence register](backlog.md#t-44-issue-to-evidence-register--10-december-2026).
+
 ## Individual reflections (T-49)
 
 Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82)).
@@ -122,3 +139,25 @@ Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](http
 | Smit | [Reflections/ref07.md](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
 | Chanbopha | Pending |
 | Ian | Pending |
+
+## Contribution reconciliation - 14 December 2026
+
+This update supplements the historical 10 December table
+and preserves individual authorship.
+
+| Member | Additional delivered contribution and evidence |
+| --- | --- |
+| Leviscus | Independent schema, reservation, lifecycle, ingestion and live-demo verification; T-44 documentation reconciliation. |
+| Erick | Final schema refinements, normalization rationale, report section 2 and integrated regression correction (PRs #96, #111, #112). |
+| Roberto | Revised playbook, ER presentation slide and T-33 decision communication (PRs #114, #115, #116). |
+| Anshpreet | Atomic picking, cancellation, FEFO, reservation correction, integrity report and AI entry (PRs #99-#103, #107, #108). |
+| Chengpu | Cold-chain policy and quarantine/audit implementation retained; final owner evidence and individual AI entry remain to be confirmed. |
+| Smit | Index proof, injection tests, seven named queries, report evidence and individual reflection (PRs #104, #105, #109, #110). |
+| Chanbopha | Final equivalent-output benchmark and calculated-stock recommendation (PR #106). |
+| Ian | Final interface query coverage, evidence screenshots and fair mode (PR #113). |
+
+The shared AI log now contains Anshpreet's entry 012.
+Chengpu's individual entry remains pending in the log.
+Individual reflection links are maintained in the T-49
+table above. Rehearsal and final acceptance remain
+separate from implementation delivery.
