@@ -78,8 +78,7 @@ def query_pair():
     a = path_a.read_text(encoding="utf-8-sig")
     b = path_b.read_text(encoding="utf-8-sig")
     changes = [("SUM(sm.qty)", "SUM(sm.on_hand_qty)"),
-               ("JOIN stock_movement AS sm", "JOIN stock_summary AS sm"),
-               ("FROM stock_movement AS sm", "FROM stock_summary AS sm")]
+               ("JOIN stock_movement AS sm", "JOIN stock_summary AS sm")]
     expected = a
     for old, new in changes:
         require(expected.count(old) == 1,
@@ -237,21 +236,22 @@ def correctness_fixture(con, sql, design):
                 "Failed pick changed order or movement ledger")
         print(f"{design}: room hold + cap (30/50/20) + partial demand + rejected partial pick: PASS")
 
-        # Deliberately exercise the team's documented unresolved all-held case.
+        # All-held case: fixed on 14 Dec (T-29), the reservation now counts as shortage.
         held_pid, held_batch = batch_product("all-held")
         movement(held_batch, room2, 10, "receipt", "all-held")
         con.execute("INSERT INTO quarantine_hold(batch_id,location_id,from_ts,reason) VALUES (?,?,?,?)",
                     (held_batch, room2, "2026-03-15T08:00:00", "T33 all-held test"))
         held_order = order(held_pid, 8, held_batch, 8)
-        require(product_row(held_pid) is None,
-                "All-held reservation behavior changed; review T-29 scope and answer keys")
+        held_row = product_row(held_pid)
+        require(held_row is not None and held_row[3:] == (0, 0, 0, 0, 8, 8),
+                f"{design}: all-held reservation is not counted as shortage: {held_row}")
         before = one(con, "SELECT COUNT(*) FROM stock_movement")
         expect_rejection(lambda: con.execute("UPDATE customer_order SET status='picked',status_changed_at=? WHERE order_id=?",
                                              (TS, held_order)), "Held order incorrectly picked")
         require(one(con, "SELECT status FROM customer_order WHERE order_id=?", (held_order,)) == "allocated"
                 and one(con, "SELECT COUNT(*) FROM stock_movement") == before,
                 "Failed held pick changed status or ledger")
-        print(f"{design}: all-held reservation omitted (known T-29 limitation); held pick refused: PASS")
+        print(f"{design}: all-held reservation counted as shortage (T-29, 14 Dec); held pick refused: PASS")
 
         exp_pid, exp_batch = batch_product("expiry-boundary", "2026-03-16")
         movement(exp_batch, room1, 100, "receipt", "expired")
@@ -459,7 +459,7 @@ def main():
         print(f"{label}: predicted {predicted}%; actual {ratio*100:.2f}%; change {(ratio-1)*100:+.2f}%")
     print(f"Read speedup: {1/read_ratio:.2f}x")
     print(f"Additional write time per 10,000 receipts: {write_stats['B']['median_ms']-write_stats['A']['median_ms']:.3f} ms")
-    print("Known scope: reservations on batches whose rooms are all held remain excluded by T-29.")
+    print("Reservations on batches whose rooms are all held count as shortage (T-29, fixed 14 Dec).")
     require(equivalent(paths, sql) == rows, "Timed source copies changed")
     receipt = {"git_head": git_head(), "python": sys.version, "sqlite": sqlite3.sqlite_version,
                "platform": platform.platform(), "processor": platform.processor(), "query_sha256": hashes,

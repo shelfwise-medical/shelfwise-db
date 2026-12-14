@@ -62,7 +62,7 @@
       act: 3,
       title: "Review the planner dashboard",
       role: "Inventory planner",
-      cue: "The seeded playbook shows 17 products in shortage, 9 cold-chain shortages, and a 40-pen insulin glargine deficit.",
+      cue: "The seeded playbook shows 17 products in shortage, 9 cold-chain shortages, and a 40-pack insulin glargine deficit.",
       outcome: "These are the dashboard's reference-date figures before the replacement delivery.",
       kind: "info",
       href: "/shelfwise#fair-step-5",

@@ -138,9 +138,9 @@ The inventory planner's primary question (*"Which products have insufficient saf
 | Build mode | Small dataset (`seed 42`) shortage key `(product_id, shortage_qty)` | Full dataset (`seed 42`) |
 |---|---|---|
 | **Pre-quarantine baseline** (generator DB, no cold-chain triggers) | `(2, 32), (7, 50), (8, 20)` | 11 planted shortages (`(5, 60)` highest; insulin product 1 not yet short) |
-| **Integrated build** (`ingest.py --rebuild`, triggers active) | `(2, 207), (7, 50), (1, 40), (6, 21), (5, 20), (8, 20), (3, 12)` | Cold room 2 excursion opens 96 holds; Monday insulin order (product 1) is short by **40** |
+| **Integrated build** (`ingest.py --rebuild`, triggers active) | `(2, 207), (7, 50), (1, 40), (6, 21), (5, 20), (8, 20), (3, 12), (4, 8)` | Cold room 2 excursion opens 96 holds; Monday insulin order (product 1) is short by **40** |
 
-**Limitation (T-29 open edge case):** a reservation on a batch whose rooms are **all** under an open quarantine hold still drops out of `reserved_by_batch` (1 batch on small, 17 on full), preserving the published generator answer keys; counting those reservations as shortage would shift the small key (product 4 short by 8).
+**T-29 edge case, fixed on 14 December 2026:** a reservation on a batch whose rooms are **all** under an open quarantine hold used to drop out of `reserved_by_batch` (1 batch on small, 17 on full). It now counts in full as `unsafe_reserved_qty`, because that stock cannot be picked. The small key gains product 4 (short by 8); the full key keeps 17 rows and the insulin shortage of 40, and its total deficit goes from 738 to 827 units ([decision record](decision-record.md#t-29-reservations-on-batches-whose-rooms-are-all-held-14-december-2026)).
 
 ### Named queries UC1–UC7 (`queries/queries.sql`)
 
