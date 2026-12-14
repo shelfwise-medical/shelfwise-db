@@ -12,7 +12,7 @@ databases:
       <section class="shelfwise-dashboard" aria-labelledby="shelfwise-dashboard-title">
         <header class="sw-dashboard-header">
           <div class="sw-heading-copy">
-            <p class="sw-eyebrow">ShelfWise Medical · Inventory intelligence</p>
+            <p class="sw-eyebrow">ShelfWise Medical &middot; Inventory intelligence</p>
             <h2 id="shelfwise-dashboard-title">Inventory overview</h2>
             <p>Review refrigerator excursions and affected batches, then monitor stock availability and fulfilment demand.</p>
           </div>
@@ -90,14 +90,14 @@ databases:
         </section>
 
         <section aria-labelledby="sw-use-case-queries-title">
-          <p class="sw-eyebrow">Charter queries · T-40</p>
+          <p class="sw-eyebrow">Charter queries &middot; T-40</p>
           <h3 id="sw-use-case-queries-title">Explore operational queries</h3>
           <nav class="sw-nav" aria-label="Charter use-case queries">
-            <a class="sw-nav-link" href="/shelfwise/shortage_list?as_of_date=2026-03-16">UC1 · Shortages</a>
-            <a class="sw-nav-link" href="/shelfwise/UC3_excursion_batches">UC3 · Excursion batches</a>
-            <a class="sw-nav-link" href="/shelfwise/UC4_recall_trace">UC4 · Recall trace</a>
-            <a class="sw-nav-link" href="/shelfwise/UC6_quarantine_queue">UC6 · Quarantine queue</a>
-            <a class="sw-nav-link" href="/shelfwise/UC7_stock_by_location">UC7 · Stock by location</a>
+            <a class="sw-nav-link" href="/shelfwise/shortage_list?as_of_date=2026-03-16">UC1 &middot; Shortages</a>
+            <a class="sw-nav-link" href="/shelfwise/UC3_excursion_batches">UC3 &middot; Excursion batches</a>
+            <a class="sw-nav-link" href="/shelfwise/UC4_recall_trace">UC4 &middot; Recall trace</a>
+            <a class="sw-nav-link" href="/shelfwise/UC6_quarantine_queue">UC6 &middot; Quarantine queue</a>
+            <a class="sw-nav-link" href="/shelfwise/UC7_stock_by_location">UC7 &middot; Stock by location</a>
           </nav>
         </section>
 
@@ -173,7 +173,7 @@ databases:
                   <p class="sw-eyebrow">Sensor evidence</p>
                   <h3>Temperature timeline</h3>
                 </div>
-                <span class="sw-chart-caption">°C by sample time</span>
+                <span class="sw-chart-caption">&deg;C by sample time</span>
               </div>
               <div class="sw-legend" aria-label="Temperature reading legend">
                 <span><i class="sw-legend-dot sw-safe"></i>Within limits</span>
@@ -693,7 +693,7 @@ databases:
           HAVING SUM(sm.qty) <> 0
           ORDER BY b.expiry_date ASC, b.batch_id ASC, l.location_id ASC;
 
-      # ── Presentation forms and views (docs/playbook.md) ─────────────────
+      # -- Presentation forms and views (docs/playbook.md) -----------------
       # Write forms (write: true) change the database; the triggers decide what is allowed.
       # Every value is a bound parameter (:name), never pasted into the SQL text.
       sensor_feed:
