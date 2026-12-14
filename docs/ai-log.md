@@ -264,12 +264,12 @@ I started Datasette with `uv run datasette shelfwise.db -m interface/metadata.ym
 
 **Lesson:** A useful review should help a colleague reach acceptance. Test the proposal on the shared schema and seeded data, preserve ownership, and distinguish a passing candidate from an integrated deliverable.
 
-#### Entry 009 — Cold-chain excursion trigger, audit trigger and named queries
+### Entry 009 — Cold-chain excursion trigger, audit trigger and named queries
 
-Date: 12 December 2026 
-Member: Chengpu Li 
-AI tool: Doubao 
-Task: Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_batches and UC4 recall_trace for cold-chain integrity.
+**Date:** 12 December 2026
+**Member:** Chengpu Li
+**AI tool:** Doubao
+**Task:** Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_batches and UC4 recall_trace for cold-chain integrity.
 
 **What AI produced:** A candidate PL/pgSQL temperature excursion trigger, audit trigger for quarantine hold changes, and two named queries for excursion batches and recall trace. The initial draft implemented batch-level quarantine.
 
@@ -277,11 +277,11 @@ Task: Implement T‑12 excursion trigger, T‑13 audit trigger, UC3 excursion_ba
 
 **What I accepted, corrected or rejected:** I kept the core trigger and audit framework, but rejected the batch-level quarantine logic and rewrote the trigger so only stock inside the affected cold room is placed on hold. I revised the recall trace query to correctly join quarantine_hold and audit logs.
 
-**How I verified the result:** Ran the cold-chain test suite on small and full datasets. Small dataset: 11 quarantine holds; full dataset: 96 holds. Insulin shortage remains 40. UC3 and UC4 return expected rows, all regression tests pass.
+**How I verified:** Ran the cold-chain test suite on small and full datasets. Small dataset: 11 quarantine holds; full dataset: 96 holds. Insulin shortage remains 40. UC3 and UC4 return expected rows, all regression tests pass.
 
-Evidence: PR #16, cold-chain rules review, sprint 1 validation.
+**Evidence:** [PR #16](https://github.com/shelfwise-medical/shelfwise-db/pull/16), cold-chain rules review, sprint 1 validation.
 
-Lesson: Always validate generated database logic against the team’s agreed business rule. Room-level vs batch-level quarantine is a critical difference; passing syntax checks alone is not enough. Named queries must be tested together with the trigger behaviour to guarantee reliable audit traceability.
+**Lesson:** Always validate generated database logic against the team’s agreed business rule. Room-level vs batch-level quarantine is a critical difference; passing syntax checks alone is not enough. Named queries must be tested together with the trigger behaviour to guarantee reliable audit traceability.
 
 
 ## 3. Team contributions — awaiting individual entries
