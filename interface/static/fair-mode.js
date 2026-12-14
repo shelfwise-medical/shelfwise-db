@@ -25,8 +25,8 @@
       act: 1,
       title: "Inspect the quarantine queue",
       role: "Quality manager",
-      cue: "Show the open batch-and-room holds created by the confirmed excursion.",
-      outcome: "The playbook screenshot shows 96 rows in the unfiltered open-hold queue; the incident dashboard is scoped to one room and time window.",
+      cue: "Open the queue and read the row count; each row represents a held batch in a room.",
+      outcome: "This counts open batch-and-room holds, not separate temperature excursions.",
       kind: "info",
       href: "/shelfwise/quarantine_queue?product_id=&_hide_sql=1#fair-step-2",
     },
@@ -236,11 +236,46 @@
   ];
 
   const acts = [
-    { number: 1, title: "The failure", firstStep: 1, lastStep: 2 },
-    { number: 2, title: "The system prevents harm", firstStep: 3, lastStep: 4 },
-    { number: 3, title: "The planner responds", firstStep: 5, lastStep: 6 },
-    { number: 4, title: "Safe stock returns", firstStep: 7, lastStep: 11 },
-    { number: 5, title: "Quality takes control", firstStep: 12, lastStep: 17 },
+    {
+      number: 1,
+      title: "The excursion makes stock unsafe",
+      summary: "An on-hand total alone cannot say whether stock is safe. The database must connect temperature history to the exact batch and room affected.",
+      flow: ["14 °C reading", "7 out-of-range samples / 30 min", "Open a batch-and-room hold"],
+      firstStep: 1,
+      lastStep: 2,
+    },
+    {
+      number: 2,
+      title: "A database rule blocks the unsafe pick",
+      summary: "A warning on screen is not enough. The check runs when a movement is written, so bypassing the interface cannot ship held stock.",
+      flow: ["40-pen pick submitted", "Trigger checks for an open hold", "Reject; write no movement"],
+      firstStep: 3,
+      lastStep: 4,
+    },
+    {
+      number: 3,
+      title: "The planner sees the real shortage",
+      summary: "The old lot still has 100 pens on the ledger, but held stock is not usable stock. The shortage query excludes it from eligible inventory.",
+      flow: ["100 affected pens on ledger", "Exclude held stock from supply", "Show the 40-pen gap"],
+      firstStep: 5,
+      lastStep: 6,
+    },
+    {
+      number: 4,
+      title: "The ledger restores safe fulfilment",
+      summary: "We record a replacement lot and receipt instead of editing the unsafe stock balance. The delivery-note key absorbs a duplicate; the picker uses the safe room.",
+      flow: ["Receive 100 safe pens", "Ignore a repeated delivery note", "Pick 40; 60 remain"],
+      firstStep: 7,
+      lastStep: 11,
+    },
+    {
+      number: 5,
+      title: "Quality resolves the hold and leaves evidence",
+      summary: "The close rule checks that the submitted staff record has the quality role; this demo does not authenticate names. Destruction is recorded before closure, and decisions are audited per batch and room.",
+      flow: ["Reject a non-quality role", "Record destruction first", "Audit the quality decision"],
+      firstStep: 12,
+      lastStep: 17,
+    },
   ];
 
   const timeline = [
@@ -316,6 +351,22 @@
   }
 
   function renderActs(container, currentNumber) {
+    const story = container.closest(".sw-fair-story");
+    if (story) {
+      const heading = story.querySelector(".sw-panel-heading h3");
+      const caption = story.querySelector(".sw-panel-heading .sw-chart-caption");
+      const panelHeading = story.querySelector(".sw-panel-heading");
+      if (heading) heading.textContent = "From unsafe stock to safe recovery";
+      if (caption) caption.textContent = "Each act explains a database safeguard; steps open demo screens";
+      if (panelHeading && !story.querySelector(".sw-fair-story-intro")) {
+        panelHeading.after(makeElement(
+          "p",
+          "sw-fair-story-intro",
+          "The underlying issue is a data-integrity gap: an on-hand quantity alone does not say whether stock is safe to pick. The database now detects the risk, blocks unsafe movements, and records the recovery."
+        ));
+      }
+    }
+
     container.replaceChildren();
     for (const act of acts) {
       const section = makeElement("section", "sw-fair-act");
@@ -323,6 +374,13 @@
         makeElement("p", "sw-eyebrow", `Act ${act.number}`),
         makeElement("h3", "", act.title)
       );
+      section.append(makeElement("p", "sw-fair-act-summary", act.summary));
+      const flow = makeElement("ol", "sw-fair-act-flow");
+      flow.setAttribute("aria-label", `Database response in act ${act.number}`);
+      for (const stage of act.flow) {
+        flow.append(makeElement("li", "", stage));
+      }
+      section.append(flow);
       const list = makeElement("ol", "sw-fair-step-list");
       for (const step of steps.filter((candidate) => candidate.act === act.number)) {
         const item = makeElement("li", `sw-fair-step-item sw-fair-step-${step.kind}`);
@@ -404,10 +462,24 @@
     title.id = "sw-fair-page-title";
     context.append(eyebrow, title, makeElement("p", "sw-fair-cue", step.cue));
 
+    let queueRowCount = null;
+    if (step.number === 2) {
+      for (const resultHeading of document.querySelectorAll(".content h3")) {
+        const match = resultHeading.textContent.match(/Custom SQL query returning\s+([\d,]+)\s+rows?/i);
+        if (match) {
+          queueRowCount = Number(match[1].replace(/,/g, ""));
+          break;
+        }
+      }
+    }
+
     const outcome = makeElement("div", "sw-fair-outcome-box");
+    const outcomeText = step.number === 2 && queueRowCount !== null
+      ? `The table below shows ${queueRowCount} open batch-and-room hold${queueRowCount === 1 ? "" : "s"}. One temperature excursion can create holds for many batches, so this is not the number of separate excursions.`
+      : step.outcome;
     outcome.append(
-      makeElement("strong", "sw-fair-outcome-label", step.kind === "blocked" ? "Expected blocked outcome" : step.kind === "success" ? "Expected recorded outcome" : "Presentation cue"),
-      makeElement("p", "sw-fair-outcome", step.outcome)
+      makeElement("strong", "sw-fair-outcome-label", step.number === 2 ? "Current queue result" : step.kind === "blocked" ? "Expected blocked outcome" : step.kind === "success" ? "Expected recorded outcome" : "Presentation cue"),
+      makeElement("p", "sw-fair-outcome", outcomeText)
     );
     context.append(outcome);
 
