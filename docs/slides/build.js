@@ -218,7 +218,7 @@ function title(s, t, dark, sub) {
     ["40", "packs of insulin short after the excursion: the planted answer, every build", C.red],
     ["96", "holds open automatically, each with one audit row", C.red],
     ["67", "constraint tests: every key and CHECK refuses bad data", C.blue],
-    ["9/9", "injection attempts blocked: bound parameters return nothing", C.blue],
+    ["6/6", "injection attempts blocked by bound parameters", C.blue],
     ["0", "locks with 4 writers at once, about 100 times our busiest minute", C.green],
     ["8.6x", "faster shortage query with one covering index (median of 5 runs: 256 to 30 ms)", C.green],
   ];
@@ -229,7 +229,7 @@ function title(s, t, dark, sub) {
     s.addText(n, { x: x + 0.25, y: y + 0.25, w: 3.4, h: 0.85, fontFace: H, fontSize: 40, bold: true, color: col, margin: 0 });
     s.addText(d, { x: x + 0.25, y: y + 1.1, w: 3.4, h: 0.8, fontFace: B, fontSize: 13.5, color: C.ink, margin: 0, valign: "top" });
   });
-  s.addNotes("Chanbopha: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; one covering index made the shortage query 8.6 times faster; nine injection attempts against bound parameters returned nothing.");
+  s.addNotes("Chanbopha: Our shortage list is one query: released, not expired, not held, minus what is already reserved. And we measured it: the full dataset loads in about 30 seconds; damaged files are refused before anything is written; four writers at once gave zero database-is-locked with WAL; one covering index made the shortage query 8.6 times faster; six injection attempts against our bound parameters: none of them worked.");
 }
 
 // 8 What we did not show ----------------------------------------------------
