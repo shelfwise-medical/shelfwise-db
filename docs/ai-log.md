@@ -317,16 +317,16 @@ I ran `uv run python schema/run_tests.py` myself on my machine: 49 of 49 tests a
 
 **Lesson learned:** I should check the result myself first, without the AI, before accepting what it says it did: open the file, run the test. The AI is there to help me learn and understand, not to do everything for me.
 
-### Entry 011 — Sprint 3 covering index proof (T-31), injection self-test (T-32), and named queries (T-40)
+### Entry 011 ï¿½ Sprint 3 covering index proof (T-31), injection self-test (T-32), and named queries (T-40)
 
 **Date:** 12 December 2026
 **Member:** Smit Vekariya
 **AI tool:** Gemini
-**Task:** T-29 review/confirmation, T-31 covering index benchmark, T-32 SQL injection self-test, T-40 named queries (`UC1`–`UC7`), and T-42 report Sections 4–5.
+**Task:** T-29 review/confirmation, T-31 covering index benchmark, T-32 SQL injection self-test, T-40 named queries (`UC1`ï¿½`UC7`), and T-42 report Sections 4ï¿½5.
 
 **What AI produced:**
 
-Generated `docs/benchmarks/IndexProof/index_proof.py` to benchmark `ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty)` across 5 interleaved runs on the full dataset, `docs/benchmarks/Injection/test_injection.py` for T-32, and `queries/queries.sql` + `queries/run_queries.py` for all seven charter use cases (`UC1`–`UC7`).
+Generated `docs/benchmarks/IndexProof/index_proof.py` to benchmark `ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty)` across 5 interleaved runs on the full dataset, `docs/benchmarks/Injection/test_injection.py` for T-32, and `queries/queries.sql` + `queries/run_queries.py` for all seven charter use cases (`UC1`ï¿½`UC7`).
 
 **What was wrong, uncertain or incomplete:**
 
@@ -341,7 +341,7 @@ I corrected `test_injection.py` to filter on `product.name`, removed the nonexis
 **How I verified the result:**
 
 - **T-29:** Verified 29/29 checks in `integrity/tests-t29.out` and merged `anshpreet/T-29-reservation-cap` into `main` (`9f7af08`).
-- **T-31:** Executed `uv run python docs/benchmarks/IndexProof/index_proof.py` on `--full` (`117,993` movements), confirming `USING COVERING INDEX ix_movement_batch_location_qty`, 8.63× median speedup (`256.227 ms` -> `29.701 ms`), +2.56 MiB storage delta, and identical 11 shortage rows (`58f0652`).
+- **T-31:** Executed `uv run python docs/benchmarks/IndexProof/index_proof.py` on `--full` (`117,993` movements), confirming `USING COVERING INDEX ix_movement_batch_location_qty`, 8.63ï¿½ median speedup (`256.227 ms` -> `29.701 ms`), +2.56 MiB storage delta, and identical 11 shortage rows (`58f0652`).
 - **T-32:** Executed `uv run python docs/benchmarks/Injection/test_injection.py`, passing 9/9 checks (`20/20` and `170/170` rows leaked on unsafe string-built queries vs. `0` rows leaked and intact schema on bound parameters).
 - **T-40:** Executed `uv run python queries/run_queries.py` across both integrated small and full builds, passing 21/21 checks and writing `queries/outputs/UC1_shortage_list.txt` through `queries/outputs/UC7_stock_by_location.txt`.
 
@@ -386,6 +386,26 @@ I ran `integrity/test_t30.py` myself in my own terminal on 10 December: 23/23 PA
 - [PR #101: T-37 fefo_pick_list](https://github.com/shelfwise-medical/shelfwise-db/pull/101)
 
 **Lesson learned:** A test result is only as good as what the check really proves. The T-10 test failed, but the code was right: the test had become wrong when the cold chain was switched on. And in T-37 two of the AI's expected results would have made a correct query look broken, while its "injection" check would have passed without testing anything. So before I accept a PASS or a FAIL, from the AI or from my own script, I read the check and ask what situation it actually puts the database in. I also run the same test on `main`, because that shows whether a failure comes from my change or was already there.
+
+### Entry 013 â€” T-38 incident replay, UC3 and UC4 named queries
+
+**Date:** 14 December 2026
+**Member:** Chengpu Li
+**AI tool:** Doubao
+**Task:** Prepare incident replay script and named queries UC3 excursion_batches, UC4 recall_trace for cold-chain traceability as part of Tâ€‘38.
+
+**What AI produced:** PostgreSQL incident replay script, parameterised SQL drafts for UC3 and UC4, plus guidance for running and validating the cold-chain workflow.
+
+**What was uncertain or incomplete:** The replay script relied on PostgreSQL-specific features such as timestamptz, functions and \i includes; it referenced tables and files not present in our SQLite schema. The first UC3 draft lacked bind parameters and returned all holds, while the early UC4 query used the wrong audit column name and did not match the required customer recall scope.
+
+**What I accepted, corrected or rejected:** The core UC3 / UC4 query ideas were retained and later collected into queries/queries.sql in Tâ€‘40. The PostgreSQL replay script was not merged, since the incident flow is already covered by the existing demo and test suite.
+
+**How I verified:** The final UC3 and UC4 versions pass the Tâ€‘40 test suite with bound parameters and Datasette integration. The cold-chain ingestion and excursion tests still produce the expected 96 holds and insulin shortage of 40.
+
+**Evidence:** [PR #XXX](https://github.com/shelfwise-medical/shelfwise-db/pull/XXX), Tâ€‘40 query collection, cold-chain test outputs.
+
+**Lesson:** Scripts must match the target database engine (SQLite in our project). Draft queries need to align with agreed schema column names, bind parameters and the exact business definition of each use case before merging.
+
 
 ## 3. Team contributions â€” awaiting individual entries
 
