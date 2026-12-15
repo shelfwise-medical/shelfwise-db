@@ -77,7 +77,7 @@ See the [sprint plan](docs/sprint-plan.md).
 
 **Data location:** generated CSVs are in `data/raw/`; `shelfwise.db` is a local generated database. The isolated full fair dataset is generated in `data/demo/` by `demo/prepare.py`. Do not commit generated databases or raw datasets. See the rebuild commands below and the [fair reset instructions](docs/playbook.md).
 
-**Evidence and AI:** [fair evidence index](docs/evidence.md), [engineering decisions](docs/decision-record.md), [contributions](docs/team.md), [AI verification log](docs/ai-log.md). AI assisted implementation and documentation; individual members record the actual suggestions, corrections and verification. The outstanding individual AI-log entry is not claimed complete.
+**Evidence and AI:** [fair evidence index](docs/evidence.md), [engineering decisions](docs/decision-record.md), [contributions](docs/team.md), [AI verification log](docs/ai-log.md). AI assisted implementation and documentation; individual members record the actual suggestions, corrections and verification. All eight members have at least one entry in the log.
 
 ## How we work
 

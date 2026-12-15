@@ -229,7 +229,7 @@ issue closure and final acceptance.
 
 | Issue / package | Updated evidence |
 | --- | --- |
-| #27 / T-22 | Anshpreet AI entry delivered in PR #107; Chengpu entry pending. |
+| #27 / T-22 | Anshpreet AI entry delivered in PR #107; Chengpu entry delivered in PR #120. |
 | #30 | Closed; lifecycle and AI evidence delivered. |
 | #60 / T-27 | PR #112 merged; [integrated receipt](../integrity/tests-t27.out); issue remains open. |
 | #62 / T-29 | Closed; PRs #102/#103; all-held case fixed on 14 Dec (PR #117); [30/30 receipt](../integrity/tests-t29.out). |
