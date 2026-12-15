@@ -317,16 +317,16 @@ I ran `uv run python schema/run_tests.py` myself on my machine: 49 of 49 tests a
 
 **Lesson learned:** I should check the result myself first, without the AI, before accepting what it says it did: open the file, run the test. The AI is there to help me learn and understand, not to do everything for me.
 
-### Entry 011 � Sprint 3 covering index proof (T-31), injection self-test (T-32), and named queries (T-40)
+### Entry 011 — Sprint 3 covering index proof (T-31), injection self-test (T-32), and named queries (T-40)
 
 **Date:** 12 December 2026
 **Member:** Smit Vekariya
 **AI tool:** Gemini
-**Task:** T-29 review/confirmation, T-31 covering index benchmark, T-32 SQL injection self-test, T-40 named queries (`UC1`�`UC7`), and T-42 report Sections 4�5.
+**Task:** T-29 review/confirmation, T-31 covering index benchmark, T-32 SQL injection self-test, T-40 named queries (`UC1`–`UC7`), and T-42 report Sections 4–5.
 
 **What AI produced:**
 
-Generated `docs/benchmarks/IndexProof/index_proof.py` to benchmark `ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty)` across 5 interleaved runs on the full dataset, `docs/benchmarks/Injection/test_injection.py` for T-32, and `queries/queries.sql` + `queries/run_queries.py` for all seven charter use cases (`UC1`�`UC7`).
+Generated `docs/benchmarks/IndexProof/index_proof.py` to benchmark `ix_movement_batch_location_qty ON stock_movement(batch_id, location_id, qty)` across 5 interleaved runs on the full dataset, `docs/benchmarks/Injection/test_injection.py` for T-32, and `queries/queries.sql` + `queries/run_queries.py` for all seven charter use cases (`UC1`–`UC7`).
 
 **What was wrong, uncertain or incomplete:**
 
@@ -341,7 +341,7 @@ I corrected `test_injection.py` to filter on `product.name`, removed the nonexis
 **How I verified the result:**
 
 - **T-29:** Verified 29/29 checks in `integrity/tests-t29.out` and merged `anshpreet/T-29-reservation-cap` into `main` (`9f7af08`).
-- **T-31:** Executed `uv run python docs/benchmarks/IndexProof/index_proof.py` on `--full` (`117,993` movements), confirming `USING COVERING INDEX ix_movement_batch_location_qty`, 8.63� median speedup (`256.227 ms` -> `29.701 ms`), +2.56 MiB storage delta, and identical 11 shortage rows (`58f0652`).
+- **T-31:** Executed `uv run python docs/benchmarks/IndexProof/index_proof.py` on `--full` (`117,993` movements), confirming `USING COVERING INDEX ix_movement_batch_location_qty`, 8.63× median speedup (`256.227 ms` -> `29.701 ms`), +2.56 MiB storage delta, and identical 11 shortage rows (`58f0652`).
 - **T-32:** Executed `uv run python docs/benchmarks/Injection/test_injection.py`, passing 9/9 checks (`20/20` and `170/170` rows leaked on unsafe string-built queries vs. `0` rows leaked and intact schema on bound parameters).
 - **T-40:** Executed `uv run python queries/run_queries.py` across both integrated small and full builds, passing 21/21 checks and writing `queries/outputs/UC1_shortage_list.txt` through `queries/outputs/UC7_stock_by_location.txt`.
 
@@ -402,7 +402,7 @@ I ran `integrity/test_t30.py` myself in my own terminal on 10 December: 23/23 PA
 
 **How I verified:** The final UC3 and UC4 versions pass the T‑40 test suite with bound parameters and Datasette integration. The cold-chain ingestion and excursion tests still produce the expected 96 holds and insulin shortage of 40.
 
-**Evidence:** [PR #XXX](https://github.com/shelfwise-medical/shelfwise-db/pull/XXX), T‑40 query collection, cold-chain test outputs.
+**Evidence:** [PR #120](https://github.com/shelfwise-medical/shelfwise-db/pull/120), T‑40 query collection, cold-chain test outputs.
 
 **Lesson:** Scripts must match the target database engine (SQLite in our project). Draft queries need to align with agreed schema column names, bind parameters and the exact business definition of each use case before merging.
 
@@ -417,7 +417,7 @@ Each member should contribute at least one genuine example from their own projec
 | Erick Liebisch | Schema and constraints | Entry 010 |
 | Roberto Navia Guillen | Generator and ingestion | Entries 002, 003 |
 | Anshpreet Singh | Order and stock integrity | Entry 012 |
-| Chengpu Li | Cold-chain integrity | Pending |
+| Chengpu Li | Cold-chain integrity | Entry 013 |
 | Smit Vekariya | Queries and indexes | Entries 004, 011 |
 | Chanbopha Rin | Benchmarking | Entry 005 |
 | Ian Okach | Interface and demonstration | Entry 006 |
