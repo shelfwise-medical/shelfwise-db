@@ -81,7 +81,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | T-20 | done | PR #44 | |
 | T-21 | partly | Decision D still open | T-04, T-44 |
 | T-22 | partly, 5 of 8 | Erick, Anshpreet, Chengpu have no entry yet | carried, Fri 11 |
-| T-23 | merged, confirmation pending | PR #37; the team has not confirmed the cut list | T-45 |
+| T-23 | done | PR #37; cut list recorded as a Product Owner decision on 17 Dec (T-45) | T-45 |
 | T-24 | done | PR #26 | |
 | T-25 | done late (due Sun 6) | this table | T-45 for Sprint 3 |
 | T-26 | 7 of 8 | Chengpu's box is not ticked | carried, Thu 10 |
@@ -157,7 +157,7 @@ Roberto checked every Sprint 2 package against its acceptance line, using the [e
 | Nightly Parquet export | **Deferred** to a stretch item for Roberto, only if T-34 and T-35 are done by Sat 12 | Not one of the seven must-haves; the charter says "only if measured to help", and no measurement asks for it |
 | Backup and restore test | **Deferred**, same condition | Useful for reliability, but T-35 already covers the must-have |
 | `app.py` | **Cut** | The brief accepts Datasette as the interface; parameters go through canned queries |
-| Anything in the charter's cut list | **Cut** | Confirmed by the team in T-45 |
+| Anything in the charter's cut list | **Cut** | Recorded as a Product Owner decision in T-45 (17 Dec) |
 
 ## Dated implementation status — 9 December 2026
 
@@ -213,7 +213,7 @@ Snapshot against `5cfe3fd` and the issue reconciliation on 10 December; 39 track
 | [#75](https://github.com/shelfwise-medical/shelfwise-db/issues/75) | Leviscus | T-42 | Closed; report skeleton | [PR #84](https://github.com/shelfwise-medical/shelfwise-db/pull/84); [report](report.md); final section edit remains. |
 | [#76](https://github.com/shelfwise-medical/shelfwise-db/issues/76) | Ian | T-43 | Merged playbook; review pending | [PR #97](https://github.com/shelfwise-medical/shelfwise-db/pull/97); [playbook](playbook.md); Ian review and independent story regression outstanding. |
 | [#77](https://github.com/shelfwise-medical/shelfwise-db/issues/77) | Leviscus | T-44 | In preparation | [Decisions](decision-record.md), [contributions](team.md), this register; final #66 recommendation pending. |
-| [#78](https://github.com/shelfwise-medical/shelfwise-db/issues/78) | Roberto | T-45 | Pending | [PR #95](https://github.com/shelfwise-medical/shelfwise-db/pull/95) added Appendix B sentence; [charter](charter.md) cut-list agreement and final issue reviews outstanding. |
+| [#78](https://github.com/shelfwise-medical/shelfwise-db/issues/78) | Roberto | T-45 | Done | [PR #95](https://github.com/shelfwise-medical/shelfwise-db/pull/95) added Appendix B sentence; cut list recorded in the [charter](charter.md#agreement) as a Product Owner decision on 17 Dec. |
 | [#79](https://github.com/shelfwise-medical/shelfwise-db/issues/79) | Ian | T-46 | Pending | [Playbook](playbook.md); two timed runs/reset/screenshots, no video; Chanbopha times, Leviscus records. |
 | [#80](https://github.com/shelfwise-medical/shelfwise-db/issues/80) | Roberto | T-47 | Pending | Frozen-main fresh-clone receipts, small/full and all tests. |
 | [#81](https://github.com/shelfwise-medical/shelfwise-db/issues/81) | Leviscus | T-48 | Pending | Final README and second rehearsal evidence. |
@@ -252,6 +252,6 @@ issue closure and final acceptance.
 | #82 / T-49 | Anshpreet and Smit links delivered; see [reflection table](team.md#individual-reflections-t-49). |
 
 Current remaining gates include owner acceptance,
-charter and scope confirmation, final documentation,
+final documentation,
 frozen-main verification and rehearsals. The final
 T-33 architecture decision is no longer a blocker.

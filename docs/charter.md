@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md) · [Story](story.md) · [Requirements](requirements.md) · [Backlog](backlog.md) · Owner: Roberto Navia Guillen (Product Owner) · Backlog: T-23
 
-**Status:** draft of 3 December 2026. The **cut list** (section 7) is a proposal until the team agrees on it at the Monday meeting (7 December); the agreement is recorded at the end of this page.
+**Status:** written on 3 December 2026. The **cut list** (section 7) was applied throughout the project and recorded as a Product Owner decision on 17 December 2026 (see the agreement at the end of this page).
 
 ## 1. The organisation
 
@@ -108,7 +108,7 @@ We do **not** turn SQLite into a server and do **not** put the operational datab
 
 ## 7. Cut list: what we will not build
 
-**Proposal, to be agreed on Monday 7 December.**
+**Decided:** recorded as a Product Owner decision on 17 December 2026.
 
 | We will not build | Instead |
 |---|---|
@@ -131,4 +131,4 @@ Roles (Product Owner, process keeper, pod leads) and who built, tested, reviewed
 
 | Date | What was agreed | Who |
 |---|---|---|
-| _Mon 7 Dec_ | _Cut list (section 7)_ | _to fill at the meeting_ |
+| Thu 17 Dec | Cut list (section 7): the cut list was applied throughout the project and presented at the fair on 17 December (slide 8, "What we did not show you"). Recorded as a Product Owner decision (T-45). | Roberto (Product Owner) |

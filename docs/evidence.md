@@ -21,7 +21,6 @@
 
 - T-47: Roberto's fresh-clone verification receipt for the frozen implementation.
 - T-46/T-48: timed rehearsals, reset, fallback, Q&A and rehearsal notes. The initial quick rehearsal is not evidence that all criteria passed.
-- T-45: final owner reviews and explicit charter/cut-list confirmation.
 - T-49 and T-22: individual reflections. The last outstanding AI entry (Chengpu, entry 013) arrived with PR #120.
 - T-38: UC3 and UC4 are already integrated in the named queries. The existing incident demonstration and cold-chain tests provide replay evidence. Separate replay-script acceptance remains with the owner and Product Owner; do not merge obsolete branch implementations.
 
