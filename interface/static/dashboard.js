@@ -5,6 +5,7 @@
     if (!dashboard || !dateInput) return;
 
     const refreshButton = document.getElementById("sw-refresh");
+    const shortageCountButton = document.getElementById("sw-shortage-count");
     const exportLink = document.getElementById("sw-export");
     const status = document.getElementById("sw-status");
     const errorMessage = document.getElementById("sw-error");
@@ -146,6 +147,11 @@
         option.value = location.location_id;
         roomSelect.append(option);
       }
+      const defaultLocation =
+        locations.find(
+          (location) => String(location.name).trim().toLowerCase() === "cold room 2"
+        ) || locations[0];
+      roomSelect.value = String(defaultLocation.location_id);
 
       productSelect.replaceChildren();
       for (const product of products) {
@@ -171,6 +177,10 @@
         document.getElementById(valueId).textContent = formatNumber(value);
         document.getElementById(cardId).classList.toggle("is-alert", value > 0);
       }
+      shortageCountButton.setAttribute(
+        "aria-label",
+        `Open the shortage list for ${formatNumber(rows.length)} products`
+      );
     }
 
     function renderShortageChart(rows) {
@@ -744,6 +754,15 @@
     }
 
     refreshButton.addEventListener("click", refresh);
+    shortageCountButton.addEventListener("click", () => {
+      const params = new URLSearchParams({
+        as_of_date: dateInput.value,
+        _hide_sql: "1",
+      });
+      const nextStep = dashboard.dataset.fairStep === "5" ? "#fair-step-6" : "";
+      if (nextStep) sessionStorage.setItem("sw-fair-step", "6");
+      window.location.href = `${databasePath}/shortage_list?${params}${nextStep}`;
+    });
     dateInput.addEventListener("change", refresh);
     incidentRefreshButton.addEventListener("click", refreshIncident);
     for (const control of [roomSelect, productSelect, fromInput, toInput]) {
