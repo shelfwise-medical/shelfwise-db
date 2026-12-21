@@ -97,7 +97,7 @@
       act: 4,
       title: "Book the replacement delivery",
       role: "Receiving clerk · demo identity",
-      cue: "Book 100 pens into Cold room 1 using delivery note DN-WP-0316-01. Resend this same form once before moving to step 9.",
+      cue: "Register WP-INS-0316 in Step 07 first. Run this form once to book 100 pens, then run it again to verify the duplicate is ignored before Step 09.",
       outcome: "The receipt adds 100 pens before the later 40-pen pick.",
       kind: "success",
       href: queryHref("/shelfwise/book_delivery", {
@@ -211,7 +211,7 @@
       act: 5,
       title: "Release eligible tetanus stock",
       role: "Quality manager · demo identity",
-      cue: "Roberto uses the manufacturer's stability assessment to release the Cold room 2 hold.",
+      cue: "Confirm Step 15 shows L048-05 as HELD in Cold room 2, then release it as Roberto. If this reports 0 rows, reset the full demo database and replay Step 01 to create the hold.",
       outcome: "The released lot becomes eligible in that room; the decision is audited.",
       kind: "success",
       href: queryHref("/shelfwise/close_hold", {
@@ -362,7 +362,7 @@
         panelHeading.after(makeElement(
           "p",
           "sw-fair-story-intro",
-          "The underlying issue is a data-integrity gap: an on-hand quantity alone does not say whether stock is safe to pick. The database now detects the risk, blocks unsafe movements, and records the recovery."
+          "The underlying issue is a data-integrity gap: an on-hand quantity alone does not say whether stock is safe to pick. The database now detects the risk, blocks unsafe movements, and records the recovery. The 17-step play requires the full demo database from demo/prepare.py; the regular small database lacks Cold room 1, lot L048-05 and demo staff."
         ));
       }
     }
@@ -414,9 +414,28 @@
       makeElement("p", "sw-fair-outcome-label", statusLabel),
       makeElement("p", "sw-fair-outcome", step.outcome)
     );
-    const link = makeElement("a", "sw-fair-open-screen", "Open this demo screen");
-    link.href = step.href;
-    panel.append(link);
+    const navigation = makeElement("nav", "sw-fair-page-nav");
+    navigation.setAttribute("aria-label", "Fair Mode step navigation");
+    const previous = steps.find((candidate) => candidate.number === step.number - 1);
+    if (previous) {
+      const link = makeElement("a", "sw-fair-page-link", `← Step ${String(previous.number).padStart(2, "0")}`);
+      link.href = previous.href;
+      navigation.append(link);
+    }
+    const open = makeElement("a", "sw-fair-open-screen", "Open this demo screen");
+    open.href = step.href;
+    navigation.append(open);
+    const next = steps.find((candidate) => candidate.number === step.number + 1);
+    if (next) {
+      const link = makeElement(
+        "a",
+        "sw-fair-page-link",
+        `Next step · ${String(next.number).padStart(2, "0")} →`
+      );
+      link.href = next.href;
+      navigation.append(link);
+    }
+    panel.append(navigation);
     container.replaceChildren(panel);
   }
 
@@ -451,6 +470,39 @@
     const heading = document.querySelector(".content h1");
     if (!heading || document.querySelector(".sw-fair-page-context")) return;
 
+    const insulinRow = step.number === 6
+      ? Array.from(document.querySelectorAll(".content table tbody tr")).find((row) => {
+        const cells = row.querySelectorAll("td");
+        return cells.length > 1
+          && cells[0].textContent.trim() === "1"
+          && cells[1].textContent.includes("Insulin glargine");
+      })
+      : null;
+    const tetanusRows = step.number === 15
+      ? Array.from(document.querySelectorAll(".content table tbody tr")).filter((row) => {
+        const cells = row.querySelectorAll("td");
+        return cells.length > 2
+          && cells[1].textContent.trim() === "L048-05"
+          && ["Cold room 1", "Cold room 2"].includes(cells[2].textContent.trim());
+      })
+      : [];
+    const availableTetanusRow = tetanusRows.find((row) => row.querySelectorAll("td")[0].textContent.trim() === "PICK");
+    const heldTetanusRow = tetanusRows.find((row) => row.querySelectorAll("td")[0].textContent.trim() === "HELD");
+    const tetanusRowsReleased = step.number === 15
+      && tetanusRows.length === 2
+      && !heldTetanusRow
+      && tetanusRows.every((row) => row.querySelectorAll("td")[0].textContent.trim() === "PICK");
+    const qualityAuditRows = step.number === 17
+      ? Array.from(document.querySelectorAll(".content table tbody tr")).filter((row) => {
+        const cells = row.querySelectorAll("td");
+        return cells.length > 7
+          && cells[2].textContent.trim() === "Roberto"
+          && cells[5].textContent.trim() === "Cold room 2"
+          && cells[6].textContent.trim() === "open"
+          && ((cells[4].textContent.trim() === "L001-01" && cells[7].textContent.trim() === "destroyed")
+            || (cells[4].textContent.trim() === "L048-05" && cells[7].textContent.trim() === "released"));
+      })
+      : [];
     const context = makeElement("aside", `sw-fair-page-context sw-fair-current-${step.kind}`);
     context.setAttribute("aria-labelledby", "sw-fair-page-title");
     const eyebrow = makeElement(
@@ -460,7 +512,21 @@
     );
     const title = makeElement("h2", "", step.title);
     title.id = "sw-fair-page-title";
-    context.append(eyebrow, title, makeElement("p", "sw-fair-cue", step.cue));
+    let stepCue = step.cue;
+    if (step.number === 6) {
+      stepCue = insulinRow
+        ? "Before replacement stock arrives, insulin glargine has a 40-unit deficit."
+        : "After the replacement delivery, verify insulin glargine no longer appears in the shortage list.";
+    } else if (step.number === 15 && availableTetanusRow && heldTetanusRow) {
+      stepCue = "Compare the same lot in both rooms: Cold room 1 is PICK, while Cold room 2 is HELD.";
+    } else if (tetanusRowsReleased) {
+      stepCue = "The Cold room 2 hold has already been released; compare this screen before Step 16 to see HELD beside PICK.";
+    } else if (step.number === 15) {
+      stepCue = "The split tetanus lot should appear once in each room with different pick states.";
+    } else if (step.number === 17 && qualityAuditRows.length > 0) {
+      stepCue = "Roberto's recorded destruction and release decisions are highlighted.";
+    }
+    context.append(eyebrow, title, makeElement("p", "sw-fair-cue", stepCue));
 
     let queueRowCount = null;
     if (step.number === 2) {
@@ -474,11 +540,36 @@
     }
 
     const outcome = makeElement("div", "sw-fair-outcome-box");
-    const outcomeText = step.number === 2 && queueRowCount !== null
-      ? `The table below shows ${queueRowCount} open batch-and-room hold${queueRowCount === 1 ? "" : "s"}. One temperature excursion can create holds for many batches, so this is not the number of separate excursions.`
-      : step.outcome;
+    let outcomeLabel = step.number === 2
+      ? "Current queue result"
+      : step.kind === "blocked"
+        ? "Expected blocked outcome"
+        : step.kind === "success"
+          ? "Expected recorded outcome"
+          : "Presentation cue";
+    let outcomeText = step.outcome;
+    if (step.number === 2 && queueRowCount !== null) {
+      outcomeText = `The table below shows ${queueRowCount} open batch-and-room hold${queueRowCount === 1 ? "" : "s"}. One temperature excursion can create holds for many batches, so this is not the number of separate excursions.`;
+    } else if (step.number === 6) {
+      outcomeLabel = "Current shortage result";
+      outcomeText = insulinRow
+        ? "Insulin glargine appears in the shortage list with a 40-unit deficit; its row is highlighted."
+        : "Insulin glargine is absent from the current shortage results after replenishment.";
+    } else if (step.number === 15) {
+      outcomeLabel = "Current pick-list result";
+      if (availableTetanusRow && heldTetanusRow) {
+        outcomeText = "The highlighted rows show that only Cold room 2 is held; Cold room 1 remains available to pick.";
+      } else if (tetanusRowsReleased) {
+        outcomeText = "Both rows are PICK because the Cold room 2 hold has already been released. View this step before Step 16 to compare HELD and PICK.";
+      } else {
+        outcomeText = `Expected the split tetanus lot in both rooms; found ${tetanusRows.length} matching rows.`;
+      }
+    } else if (step.number === 17) {
+      outcomeLabel = "Current audit result";
+      outcomeText = `Found ${qualityAuditRows.length} of 2 expected Roberto disposition entries; matching rows are highlighted.`;
+    }
     outcome.append(
-      makeElement("strong", "sw-fair-outcome-label", step.number === 2 ? "Current queue result" : step.kind === "blocked" ? "Expected blocked outcome" : step.kind === "success" ? "Expected recorded outcome" : "Presentation cue"),
+      makeElement("strong", "sw-fair-outcome-label", outcomeLabel),
       makeElement("p", "sw-fair-outcome", outcomeText)
     );
     context.append(outcome);
@@ -518,7 +609,11 @@
     home.href = `/shelfwise#fair-step-${step.number}`;
     navigation.append(home);
     if (next) {
-      const link = makeElement("a", "sw-fair-page-link", `Step ${String(next.number).padStart(2, "0")} →`);
+      const link = makeElement(
+        "a",
+        "sw-fair-page-link",
+        `Next step · ${String(next.number).padStart(2, "0")} →`
+      );
       link.href = next.href;
       navigation.append(link);
     }
@@ -528,6 +623,22 @@
     navigation.append(operational);
     context.append(navigation);
     heading.after(context);
+
+    if (insulinRow) {
+      insulinRow.classList.add("sw-fair-highlight-row");
+      insulinRow.scrollIntoView({ block: "center" });
+    }
+    if (availableTetanusRow && heldTetanusRow) {
+      availableTetanusRow.classList.add("sw-fair-pick-row");
+      heldTetanusRow.classList.add("sw-fair-held-row");
+      availableTetanusRow.scrollIntoView({ block: "center" });
+    } else if (tetanusRows.length > 0 && tetanusRows[0]) {
+      tetanusRows[0].scrollIntoView({ block: "center" });
+    }
+    if (qualityAuditRows.length > 0) {
+      qualityAuditRows.forEach((row) => row.classList.add("sw-fair-highlight-row"));
+      qualityAuditRows[0].scrollIntoView({ block: "center" });
+    }
   }
 
   function initialize() {

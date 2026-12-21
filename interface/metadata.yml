@@ -224,7 +224,7 @@ databases:
           <section class="sw-metrics" aria-label="Shortage summary">
             <article class="sw-metric sw-metric-critical" id="sw-metric-count">
               <p class="sw-metric-label">Products in shortage</p>
-              <p class="sw-metric-value" id="sw-shortage-count">-</p>
+              <button class="sw-metric-value sw-shortage-drilldown" id="sw-shortage-count" type="button" aria-label="Open the shortage list">-</button>
               <p class="sw-metric-note">Products with unmet created-order demand</p>
             </article>
             <article class="sw-metric sw-metric-warning" id="sw-metric-deficit">

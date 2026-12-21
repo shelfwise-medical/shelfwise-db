@@ -64,13 +64,20 @@ show the current stock blocked in that room. A single out-of-range reading is
 not treated as a confirmed excursion—the database trigger requires seven
 consecutive five-minute samples.
 
-The default incident window shows the seeded Cold room 2 event on 14 March
-2026. Cold-room and product selectors are populated from the database, so the
-dashboard does not rely on fixed IDs. The two interface-owned canned queries,
-`cold_room_temperature_log` and `cold_room_affected_batches`, support the
-timeline and hold-history display. The dashboard also links to the T-40
-charter queries, including the canonical UC1 shortage query and UC3 excursion
-batch query.
+The dashboard defaults to Cold room 2 and the incident window shows its seeded
+14 March 2026 event when using the integrated database built by the
+prerequisite commands above. Cold-room and product selectors are populated
+from the database, so the dashboard does not rely on fixed IDs. The two
+interface-owned canned queries, `cold_room_temperature_log` and
+`cold_room_affected_batches`, support the timeline and hold-history display.
+The dashboard also links to the T-40 charter queries, including the canonical
+UC1 shortage query and UC3 excursion batch query.
+
+The presentation database created by `demo/prepare.py` intentionally starts
+before the compressor failure; its incident readings and holds appear only
+after the sensor-feed steps are played. To see the completed seeded incident
+immediately, rebuild `shelfwise.db` using the prerequisite commands above
+instead of resetting the presentation database.
 
 The T-40 query bundle is available as Datasette canned queries:
 
@@ -107,11 +114,24 @@ open holds.
 
 ## Fair Mode
 
+For the 17-step Fair Mode, first stop Datasette and run
+`uv run python demo/prepare.py`. This builds the full presentation database
+and adds the demo staff identities. The regular small database does not include
+Cold room 1, the Step 16 tetanus lot, or the receiving/quality staff required by
+the presentation steps. Start Datasette again after preparation. Before
+another round, stop it and run `uv run python demo/prepare.py --reset` to
+restore the initial state.
+
 Select **Start Fair Mode** on `/shelfwise` to open the presentation story:
 an illustrative incident timeline followed by five acts and 17 numbered links
 to the existing Datasette forms and read screens. Each linked screen includes
 its demo cue, expected outcome, and previous/next navigation. Select **Return
 to operational dashboard** to leave presentation mode.
+On Step 5, the shortage-count button opens Step 6; the insulin glargine row is
+highlighted and brought into view on the shortage list.
+Step 9 shows the stock-by-room list and links forward to Step 10. Step 15
+highlights the tetanus lot's PICK and HELD room rows in different colors; Step
+17 highlights the insulin destruction and tetanus release audit rows.
 
 The timeline is explicitly a playbook scenario, not a live feed. Its 03:05
 event is the first out-of-range reading; the database confirms the excursion
