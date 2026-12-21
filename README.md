@@ -73,6 +73,8 @@ A **nightly Parquet export** is **proposed** for historical reporting, if perfor
 
 See the [sprint plan](docs/sprint-plan.md).
 
+**Demo video:** [demo/video/shelfwise-demo.mp4](demo/video/shelfwise-demo.mp4) (9 minutes, 41 MiB): the full pitch with the slides and the live interface.
+
 **Cut list / limitations:** no real sensor hardware, authenticated accounts, multi-warehouse support, automated purchasing, prices/payments, transport/returns, customer portal, custom mobile app, actual patient data or regulatory forms. The demo pick form records a movement rather than invoking the full order transition; the database implementation of atomic picking is separate. Historical export and tested backup/restore are not delivered. The [charter](docs/charter.md) records the proposed cut list; final explicit Product Owner/team confirmation is still required.
 
 **Data location:** generated CSVs are in `data/raw/`; `shelfwise.db` is a local generated database. The isolated full fair dataset is generated in `data/demo/` by `demo/prepare.py`. Do not commit generated databases or raw datasets. See the rebuild commands below and the [fair reset instructions](docs/playbook.md).
