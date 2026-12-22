@@ -255,3 +255,26 @@ Current remaining gates include owner acceptance,
 final documentation,
 frozen-main verification and rehearsals. The final
 T-33 architecture decision is no longer a blocker.
+
+## Final submission reconciliation — 22 December 2026
+
+The historical sprint plans and evidence snapshots above remain intact. This is the post-fair reconciliation against `00f1b351` and actual repository artefacts; it does not rewrite issue history. The formal ILIAS submission deadline in Ulno's 20 December announcement is **8 January 2027 at 23:55**, superseding the earlier 9 January planning date.
+
+| Open issue at review | Evidence-based disposition |
+|---|---|
+| #7 | Governance, eight issues and asynchronous [Sprint 1 review](meetings/2026-11-30.md) documented; all setup checkboxes checked. Process keeper confirmed on 22 December that all eight members accessed the GitHub project tracker. Eligible for closure after this reconciliation merges. |
+| #27 | T-20 roles, T-21 decision record and all eight T-22 AI entries delivered; [team](team.md), [AI log](ai-log.md), [decisions](decision-record.md). Eligible for closure. |
+| #29, #31 | Charter cut list agreed in #122; T-25 review recorded in earlier sprint history. Chengpu's final AI entry in #120 completes T-22; integrated cold-chain and hold audit checks passed. Reconcile grouped checklists using owner evidence. |
+| #60 / T-27 | PR #112; 94/94 focused and 27/27 integrated checks rerun in [22 Dec source review](../ingest/evidence/source-snapshot-review-2026-12-22.md). Eligible for closure. |
+| #64 / T-31, #65 / T-32 | [Index proof](benchmarks/IndexProof/index-proof-full.txt) and [injection proof](benchmarks/Injection/injection-small.txt); latest source repeat also passed. Eligible for closure. |
+| #66 / T-33 | Final [benchmark and recommendation](benchmarks/Plan%26Report/benchmark_t33_report.md) plus revised answer equivalence following #117. Eligible for closure. |
+| #71 / T-38 | Integrated UC3/UC4, tested SQLite incident replay and entry 013 in #120. Existing replay serves the same acceptance purpose; obsolete PostgreSQL script rejected. Eligible for closure with this documented scope adjustment. |
+| #72 / T-39 | [ER diagram](../schema/er-diagram.md), [3NF notes](../schema/notes.md) and final T-33 decision; eligible for closure. |
+| #73 / T-40 | Seven bound named queries and [committed outputs](../queries/outputs/); latest source 21/21 checks passed. Eligible for closure. |
+| #74 / T-41, #76 / T-43 | Final named views and screenshots, [interface instructions](../interface/README.md), playbook and delivered pitch; PRs #113, #118, #123, #124. Eligible for closure. |
+| #79 / T-46 | Process keeper confirmed on 22 December that two timed rehearsals were completed before the fair, the database was reset between runs and the screenshot fallback was checked. [Factual notes](meetings/2026-12-15.md); exact elapsed times not retained. Eligible for closure after this reconciliation merges. |
+| #80 / T-47 | [Actual Python 3.14 fresh-clone receipt](../ingest/evidence/fresh-clone-2026-12-22.txt) records the selected verification suite and reachable interface; eligible for closure. |
+| #81 / T-48 | PR #119 plus [rehearsal record](meetings/2026-12-15.md), final README and evidence index. Eligible for closure after this documentation merges. |
+| #82 / T-49 | [Individual reflection links](team.md#individual-reflections-t-49), including Leviscus, Erick and Chengpu, Anshpreet and Smit. Remains shared until verified links are supplied by remaining authors. |
+
+No new implementation was added during this documentation reconciliation. [Latest video](../demo/video/shelfwise-demo.mp4) is in the main README as requested by the professor.
