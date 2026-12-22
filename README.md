@@ -14,7 +14,7 @@ The inventory planner, **Leviscus**, has a second problem. The planning spreadsh
 
 Their question to us: *"Can the database refuse to ship what is not safe to ship, and tell us what we are short of before an order fails?"*
 
-Full story and cast: [docs/story.md](docs/story.md)
+**Why it matters:** temperature damage is not necessarily visible on a package, yet it affects the patients receiving it. For Roberto, this realistic industrial-engineering scenario is useful preparation for his professional work. See the [story and cast](docs/story.md) and [report](docs/report.md#story-and-scope-roberto-navia-guillen-product-owner).
 
 ## The first query
 
@@ -34,32 +34,38 @@ A **nightly Parquet export** is **proposed** for historical reporting, if perfor
 
 ## Team and roles
 
-| Role | Member | Instructions |
+**Product Owner:** Roberto Navia Guillen · **Process keeper:** Leviscus Njeru · **Pod 16 lead:** Erick Liebisch · **Pod 06 lead:** Anshpreet Singh.
+
+| Role / delivered contribution | Member | Instructions |
 |---|---|---|
-| Coordination & documentation | Leviscus Njeru | [team/leviscus.md](team/leviscus.md) |
-| Data model | Erick Liebisch | [team/erick.md](team/erick.md) |
-| Data generator | Roberto Navia Guillen | [team/roberto.md](team/roberto.md) |
-| Integrity & transactions: order lifecycle | Anshpreet Singh | [team/anshpreet.md](team/anshpreet.md) |
-| Integrity & transactions: cold chain | Chengpu Li | [team/chengpu.md](team/chengpu.md) |
-| Queries & indexes | Smit Vekariya | [team/smit.md](team/smit.md) |
-| Benchmark (our measured decision) | Chanbopha Rin | [team/chanbopha.md](team/chanbopha.md) |
-| Interface & demo | Ian Okach | [team/ian.md](team/ian.md) |
+| Governance, tracking, review, evidence, fair documentation | Leviscus Njeru | [team/leviscus.md](team/leviscus.md) |
+| Schema, ER diagram, 3NF and rejection tests | Erick Liebisch | [team/erick.md](team/erick.md) |
+| Generator, ingestion, reliability, engine decision and video | Roberto Navia Guillen | [team/roberto.md](team/roberto.md) |
+| Atomic picking, lifecycle and FEFO | Anshpreet Singh | [team/anshpreet.md](team/anshpreet.md) |
+| Cold-chain policy, quarantine and recall queries | Chengpu Li | [team/chengpu.md](team/chengpu.md) |
+| Named queries, index and injection proof | Smit Vekariya | [team/smit.md](team/smit.md) |
+| Calculated-vs-stored benchmark, presentation proof | Chanbopha Rin | [team/chanbopha.md](team/chanbopha.md) |
+| Datasette views, fair mode and refined interface | Ian Okach | [team/ian.md](team/ian.md) |
 
-**Sprint plan:** [docs/sprint-plan.md](docs/sprint-plan.md) · **[Live Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)** · [Sprint 1 issues and evidence index](docs/coordination/sprint1-issue-plan.md) · **[Backlog (T-xx work packages)](docs/backlog.md)** · [Requirements (Module 7 plan)](docs/requirements.md) · [Charter](docs/charter.md) · [Report skeleton](docs/report.md) · [9 December integration handover](docs/meetings/2026-12-09.md)
+**Sprint plan:** [docs/sprint-plan.md](docs/sprint-plan.md) · **[Live Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)** · [Sprint 1 issues and evidence index](docs/coordination/sprint1-issue-plan.md) · **[Backlog (T-xx work packages)](docs/backlog.md)** · [Requirements (Module 7 plan)](docs/requirements.md) · [Charter](docs/charter.md) · [Project report](docs/report.md) · [9 December integration handover](docs/meetings/2026-12-09.md)
 
-## Fair delivery and implementation status (draft, 14 December 2026)
+## Final delivery plan and status — 22 December 2026
 
-**Frozen implementation:** the team agreed on 14 December to stop further coding changes before the fair. Presentation updates are in [PR #118](https://github.com/shelfwise-medical/shelfwise-db/pull/118). This documentation draft does not alter the database or interface. Final acceptance and fresh-clone evidence remain separate.
+The 14 December feature freeze protected the fair presentation. The 17 December fair is complete; Ian's post-fair interface refinement ([PR #123](https://github.com/shelfwise-medical/shelfwise-db/pull/123)) and the 21 December recorded pitch ([PR #124](https://github.com/shelfwise-medical/shelfwise-db/pull/124)) are merged. This documentation close-out makes no further code or schema changes.
 
-**Technologies:** Python and uv for deterministic synthetic data and ingestion; SQLite for the operational database, SQL queries, constraints and triggers; Datasette with parameterized canned queries, HTML/CSS and JavaScript for the browser interface. No custom React application or external database server is needed for the demo.
+**Technologies:** Python and uv for deterministic synthetic CSV data and ingestion; SQLite for SQL, constraints and triggers; Datasette with parameterized canned queries and HTML/CSS/JavaScript. No custom React app or separate database server is needed.
 
-| Workstream | Delivered implementation | Remaining fair acceptance |
-|---|---|---|
-| Schema and integrity | Schema v2, ER diagram, strict expiry, room-level quarantine, audit, atomic picking and cancellation | Owner acceptance and frozen-main checks |
-| Data and ingestion | Seeded small/full CSV generation, idempotent ingestion and reliability checks | T-47 fresh-clone receipt |
-| Queries and evaluation | Seven named queries, index and injection evidence, concurrency and stock-design decisions | Owner acceptance and evidence review |
-| Interface and fair | Datasette views, demo write forms, Fair Mode, slides and screenshot fallback | Full rehearsals and reset/fallback verification |
-| Documentation | Decision record, contribution table, report and evidence register | README/evidence draft review; reflections and final portfolio polish |
+| Workbook must-have | Owner(s) | Planned milestone | Delivered evidence |
+|---|---|---|---|
+| 1. Embedded schema and enforced relationship | Erick | 13 Dec | [Schema/ER](schema/er-diagram.md), [67/67 constraint checks](schema/tests-output.txt) |
+| 2. Reproducible, idempotent ingestion | Roberto | 10 Dec | [T-28 pipeline](ingest/README.md), deterministic seed 42, small/full and replay receipts |
+| 3. Measured index proof | Smit | 12 Dec | [Full dataset plans and interleaved timings](docs/benchmarks/IndexProof/index-proof-full.txt) |
+| 4. Bound parameters and injection demonstration | Smit | 12 Dec | [Named queries](queries/queries.sql), [9/9 checks](docs/benchmarks/Injection/injection-small.txt) |
+| 5. Integrity and automation | Chengpu, Anshpreet, Erick | 12–13 Dec | [Cold-chain and lifecycle evidence](docs/evidence.md), [atomic picking](integrity/tests-t30.out) |
+| 6. Evaluation | Chanbopha, Smit, Roberto | 13 Dec | [Measured stock decision](docs/benchmarks/Plan%26Report/benchmark_t33_report.md), [concurrency/reliability](docs/evidence.md) |
+| 7. Reliability and reachable interface | Roberto, Ian | 13 Dec | [Reliability](ingest/evidence/reliability-small-2026-12-10.txt), [Datasette](interface/README.md), [demo video](demo/video/shelfwise-demo.mp4) |
+
+These are the seven architecture criteria from the syllabus, not seven separate points. The implementation and evidence are delivered; formal acceptance status is recorded separately in the [evidence index](docs/evidence.md) and [final backlog reconciliation](docs/backlog.md#final-submission-reconciliation--22-december-2026). See the [contribution record](docs/team.md).
 
 **Fair roles:** Anshpreet opens and plays the picker; Leviscus narrates the sensor incident, plays the planner and closes; Erick plays receiving; Roberto plays quality; Chengpu explains architecture and triggers; Smit explains the ER/data model; Chanbopha presents proof numbers and manages slides/time; Ian drives the demo. See the [current playbook](docs/playbook.md).
 
@@ -69,15 +75,18 @@ A **nightly Parquet export** is **proposed** for historical reporting, if perfor
 | 15 Dec | Fresh-clone verification (T-47); online rehearsal at 19:00 | Roberto; Ian and team |
 | 16 Dec | Documentation and individual reflections | Leviscus and team |
 | 17 Dec | Table fair | Team |
-| 9 Jan 2027 | Final portfolio delivery | Each member |
+| 21 Dec | Record final pitch / live interface video; merge after interface refinements | Team, Ian and Roberto |
+| 8 Jan 2027, 23:55 | Submit portfolio and project URLs individually in ILIAS (Ulno, 20 Dec) | Each member |
 
 See the [sprint plan](docs/sprint-plan.md).
 
 **Demo video:** [demo/video/shelfwise-demo.mp4](demo/video/shelfwise-demo.mp4) (9 minutes, 41 MiB): the full pitch with the slides and the live interface.
 
-**Cut list / limitations:** no real sensor hardware, authenticated accounts, multi-warehouse support, automated purchasing, prices/payments, transport/returns, customer portal, custom mobile app, actual patient data or regulatory forms. The demo pick form records a movement rather than invoking the full order transition; the database implementation of atomic picking is separate. Historical export and tested backup/restore are not delivered. The [charter](docs/charter.md) records the proposed cut list; final explicit Product Owner/team confirmation is still required.
+**Cut list / limitations:** no real sensor hardware, authenticated accounts, multi-warehouse support, automated purchasing, prices/payments, transport/returns, customer portal, custom mobile app, actual patient data or regulatory forms. The demo pick form records a movement rather than invoking the full order transition; the database implementation of atomic picking is separate. Historical export and tested backup/restore are not delivered. The [charter](docs/charter.md#agreement) records the cut list as Roberto's Product Owner decision on 17 December (PR #122).
 
 **Data location:** generated CSVs are in `data/raw/`; `shelfwise.db` is a local generated database. The isolated full fair dataset is generated in `data/demo/` by `demo/prepare.py`. Do not commit generated databases or raw datasets. See the rebuild commands below and the [fair reset instructions](docs/playbook.md).
+
+**Local-first examples:** GoToSocial removes the mandatory external database/cache stack by using embedded SQLite by default; Chatto uses embedded NATS JetStream instead of a separate database. Both simplify deployment but trade away parts of a multi-service architecture ([requirements, Appendix B](docs/requirements.md)).
 
 **Evidence and AI:** [fair evidence index](docs/evidence.md), [engineering decisions](docs/decision-record.md), [contributions](docs/team.md), [AI verification log](docs/ai-log.md). AI assisted implementation and documentation; individual members record the actual suggestions, corrections and verification. All eight members have at least one entry in the log.
 
@@ -144,4 +153,4 @@ Start the Datasette dashboard with:
 uv run datasette shelfwise.db -m interface/metadata.yml --static assets:interface/static --host 127.0.0.1 --port 8001
 ```
 
-Open `http://127.0.0.1:8001/shelfwise`. See [interface instructions](interface/README.md) and the [Sprint 2 review](docs/meetings/2026-12-07.md) for the verified scope and remaining blockers.
+Open `http://127.0.0.1:8001/shelfwise`. See [interface instructions](interface/README.md) and the [final evidence index](docs/evidence.md) for the verified scope and remaining acceptance documentation.

@@ -131,11 +131,11 @@ Each member links `Reflections/ref07.md` in their own portfolio ([T-49 #82](http
 
 | Member | Reflection |
 |---|---|
-| Leviscus | Pending |
-| Erick | Pending |
+| Leviscus | [Final Module 7 reflection](https://github.com/leviscusgnjeru/databases/blob/main/Reflections/ref07.md) |
+| Erick | [Reflections/ref07.md](https://github.com/ErickLiebisch/databases-portfolio/blob/main/Reflections/ref07.md) |
 | Roberto | Pending |
 | Anshpreet | [ref07.md](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07.md), one file per sprint: [7a](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07a.md), [7b](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07b.md), [7c](https://github.com/singhanshpreet269/databases-portfolio-ap/blob/main/Reflections/ref07c.md) |
-| Chengpu | Pending |
+| Chengpu | [Reflections/ref07.md](https://github.com/chengpuli-sketch/databases-portfolio/blob/main/Reflections/ref07.md) |
 | Smit | [Reflections/ref07.md](https://github.com/smitvekariyaa-code/databases-portfolio/blob/main/Reflections/ref07.md) |
 | Chanbopha | Pending |
 | Ian | Pending |
@@ -161,3 +161,13 @@ Chengpu's entry 013 was added on 15 December (PR #120).
 Individual reflection links are maintained in the T-49
 table above. Rehearsal and final acceptance remain
 separate from implementation delivery.
+
+## Final contribution update — 22 December 2026
+
+- Process keeper confirmed that each of the eight members accessed the organization GitHub project tracker during the project. This resolves the outstanding tracker-access confirmation (issue #7).
+
+- Leviscus: PR #119 fair README/evidence and feature-freeze meeting record; [final personal reflection](https://github.com/leviscusgnjeru/databases/blob/main/Reflections/ref07.md).
+- Roberto: PR #122 cut-list decision and PR #124 final video; Ian: refined fair-mode interface (PR #123). The team recorded the full pitch on 21 December following Ulno's final-submission announcement.
+- Chengpu: PR #120 delivered entry 013 and confirms the existing SQLite incident replay/UC3–UC4 approach. All eight members now have an AI-log entry.
+- The reflection links above include the personally verified Leviscus, Erick and Chengpu files on 22 December, plus previously linked Anshpreet and Smit. Other individual links remain to be supplied by their authors; lack of connector visibility does not prove that a private reflection is missing.
+- Ulno's email of 20 December requires both portfolio and project URLs individually in ILIAS by **8 January 2027, 23:55** and read access to both and the video. The public project and [video](../demo/video/shelfwise-demo.mp4) are accessible; each member checks their own portfolio permissions.

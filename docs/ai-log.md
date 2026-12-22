@@ -407,7 +407,7 @@ I ran `integrity/test_t30.py` myself in my own terminal on 10 December: 23/23 PA
 **Lesson:** Scripts must match the target database engine (SQLite in our project). Draft queries need to align with agreed schema column names, bind parameters and the exact business definition of each use case before merging.
 
 
-## 3. Team contributions — awaiting individual entries
+## 3. Team contributions — all eight entries delivered
 
 Each member should contribute at least one genuine example from their own project work.
 
@@ -422,7 +422,7 @@ Each member should contribute at least one genuine example from their own projec
 | Chanbopha Rin | Benchmarking | Entry 005 |
 | Ian Okach | Interface and demonstration | Entry 006 |
 
-**Target:** Monday, 7 December 2026.
+**Original target:** Monday, 7 December 2026. All eight individual entries are present as of PR #120 (15 December).
 
 ## 4. Template for additional entries
 
