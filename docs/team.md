@@ -7,6 +7,8 @@
 
 [Project home](../README.md) · [Requirements](requirements.md) · [Backlog](backlog.md) · [Sprint Tracker](https://github.com/orgs/shelfwise-medical/projects/1)
 
+**Current close-out status — 31 December 2026:** The technical, coordination, documentation and verification work packages are closed. [T-49 / #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82) is the only open issue: six of eight individual reflection links are recorded; Roberto's and Ian's links remain to be supplied or confirmed. All dated progress tables below retain their historical status as of the stated date; their earlier pending entries are not current blockers. See the [reflection register](#individual-reflections-t-49) and [final backlog reconciliation](backlog.md#final-submission-reconciliation--22-december-2026).
+
 ## 1. Team structure
 
 ShelfWise Medical combines two Task Pods into one eight-member project team.
@@ -78,7 +80,7 @@ Before T-20 is marked Done:
 
 ## Sprint 2 contribution evidence — 7 December 2026
 
-This dated update supersedes earlier pending-status descriptions in the contribution table; it does not claim final acceptance. See the [Sprint 2 review](meetings/2026-12-07.md) for evidence and limitations.
+This dated update supersedes earlier pending-status descriptions in the contribution table as of 7 December; it is a historical snapshot, not the current acceptance status. See the [Sprint 2 review](meetings/2026-12-07.md) for evidence and limitations.
 
 | Member | Additional contribution / evidence |
 |---|---|
@@ -153,7 +155,7 @@ and preserves individual authorship.
 | Anshpreet | Atomic picking, cancellation, FEFO, reservation correction, integrity report and AI entry (PRs #99-#103, #107, #108). |
 | Chengpu | Cold-chain policy and quarantine/audit implementation retained; AI entry 013 (PR #120); final owner evidence remains to be confirmed. |
 | Smit | Index proof, injection tests, seven named queries, report evidence and individual reflection (PRs #104, #105, #109, #110). |
-| Chanbopha | Final equivalent-output benchmark and calculated-stock recommendation (PR #106). |
+| Chanbopha | Final equivalent-output benchmark comparing calculated (A) and stored (B) stock ([PR #106](https://github.com/shelfwise-medical/shelfwise-db/pull/106)); individual recommendation favored B, while the team selected A for implementation on 14 December (clarified 31 December). See the [benchmark report](benchmarks/Plan%26Report/benchmark_t33_report.md). |
 | Ian | Final interface query coverage, evidence screenshots and fair mode (PR #113). |
 
 The shared AI log now contains Anshpreet's entry 012.
@@ -171,3 +173,9 @@ separate from implementation delivery.
 - Chengpu: PR #120 delivered entry 013 and confirms the existing SQLite incident replay/UC3–UC4 approach. All eight members now have an AI-log entry.
 - The reflection links above include the personally verified Leviscus, Erick and Chengpu files on 22 December, plus previously linked Anshpreet and Smit. Other individual links remain to be supplied by their authors; lack of connector visibility does not prove that a private reflection is missing.
 - Ulno's email of 20 December requires both portfolio and project URLs individually in ILIAS by **8 January 2027, 23:55** and read access to both and the video. The public project and [video](../demo/video/shelfwise-demo.mp4) are accessible; each member checks their own portfolio permissions.
+
+## Reflection and contribution status — 31 December 2026
+
+- [PR #126](https://github.com/shelfwise-medical/shelfwise-db/pull/126) merged Chanbopha's reflection link on 30 December: six of eight links are now recorded in the table above. Only Roberto's and Ian's links remain unconfirmed in this register; this does not establish that their private reflections are unwritten.
+- Chanbopha delivered the final benchmark in [PR #106](https://github.com/shelfwise-medical/shelfwise-db/pull/106); [T-33 / #66](https://github.com/shelfwise-medical/shelfwise-db/issues/66) is closed. Her individual recommendation favored stored stock (Design B), distinct from the team's retained calculated-stock implementation (Design A). The measured findings and collective decision are unchanged.
+- All other project issues are closed. Keep [#82](https://github.com/shelfwise-medical/shelfwise-db/issues/82) open until the remaining reflection links are recorded.

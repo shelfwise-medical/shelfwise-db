@@ -17,7 +17,7 @@
 - **Shruti's README list also asks for:** front-end and back-end technologies, current implementation status, outstanding features, key decisions, and where AI was used.
 - **Take an earlier train** on Thursday.
 
-- **Portfolio (separate from the fair):** ready by **9 January 2027**, with a link to this repository; upload on Ilias.
+- **Portfolio (separate from the fair):** Ulno's 20 December final-submission announcement supersedes the earlier 9 January planning date. Each member submits both direct repository URLs (personal portfolio and final project) in ILIAS by **8 January 2027, 23:55**; verify Ulno's read access to both and the linked final video.
 
 ## Cast
 
