@@ -95,7 +95,9 @@ The final read and storage results exceed the original prediction; the comparabl
 
 **Benchmark result:** Design B reads faster in every paired run (4.79x pooled median: 30.5 ms to 6.4 ms), costs 6 to 14% more per bulk write and 0.26% more storage. On read speed alone, B wins.
 
-**Team decision (14 December 2026): keep Design A, calculated stock.** Reviewed by the team; proposed by Roberto, agreed with Chanbopha. Reasons:
+**Individual recommendation (attribution clarified 31 December 2026):** Chanbopha favored Design B (stored stock). This is separate from the team's implementation decision.
+
+**Team decision (14 December 2026): keep Design A, calculated stock.** Proposed by Roberto and adopted by the team. Reasons:
 
 1. **One source of truth.** In A, stock is the sum of the ledger, so it cannot disagree with its history. In B, `stock_summary` is a second copy: any write that bypasses the trigger (a manual `UPDATE` or `DELETE`, a bulk load, a bug) leaves it wrong without an error (see the append-only limitation in section 7). For medicines, a wrong stock figure means shipping stock that does not exist or missing units in a recall.
 2. **A is already fast enough.** With the T-31 covering index the shortage query takes about 30 ms (256 ms before the index), well below what a user notices, and the planner opens the list a few times a day. Saving 24 ms does not change any user's work.

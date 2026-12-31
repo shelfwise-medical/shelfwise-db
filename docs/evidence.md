@@ -29,7 +29,9 @@
 
 **Integrity example:** a pick from a batch/location with an open quarantine hold is refused by `trg_no_held_pick` (see [trigger](../integrity/cold-chain.sql) and [actual held-pick refusal](../integrity/tests-cold-chain-integrated.out)). The role-field authorization is not authenticated access control.
 
-## Remaining acceptance
+## Final acceptance and remaining reflection links
+
+**Status — 31 December 2026:** The verification, benchmark and rehearsal work packages documented below are closed. [T-49 / #82](https://github.com/shelfwise-medical/shelfwise-db/issues/82) is the only open issue; see the [current reflection register](team.md#individual-reflections-t-49).
 
 - T-47: [actual fresh-clone receipt](../ingest/evidence/fresh-clone-2026-12-22.txt) verifies the reviewed video-commit source using uv and Python 3.14; all selected checks passed.
 - T-46/T-48: [15 December rehearsal and final fair record](meetings/2026-12-15.md), [final pitch video](../demo/video/shelfwise-demo.mp4). On 22 December the process keeper confirmed that the team completed two timed rehearsal rounds before the fair, reset the database between rounds and checked the screenshot fallback. Exact elapsed times and a separate deliberate-failure/phone-recording receipt were not retained.

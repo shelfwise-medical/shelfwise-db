@@ -1,5 +1,7 @@
 # Backlog
 
+**Status — 31 December 2026:** The 22 December reconciliation and subsequent issue closures supersede the earlier pending rows. [#82 / T-49](https://github.com/shelfwise-medical/shelfwise-db/issues/82) is the only open issue; see the [current contribution and reflection status](team.md#reflection-and-contribution-status--31-december-2026). The dated planning and acceptance snapshots remain historical.
+
 Back to the [README](../README.md) · [Sprint plan](sprint-plan.md) · [Requirements](requirements.md)
 
 Work packages of **at most half a day**, as the Module 7 brief asks. Each item names the delivery it serves, one owner and one acceptance line. **Reference the item in your commits and pull requests** (for example `T-09: idempotent ingest`), so the history shows who did what.
@@ -278,3 +280,5 @@ The historical sprint plans and evidence snapshots above remain intact. This is 
 | #82 / T-49 | [Individual reflection links](team.md#individual-reflections-t-49), including Leviscus, Erick and Chengpu, Anshpreet and Smit. Remains shared until verified links are supplied by remaining authors. |
 
 No new implementation was added during this documentation reconciliation. [Latest video](../demo/video/shelfwise-demo.mp4) is in the main README as requested by the professor.
+
+**31 December status update:** Following the merge of PR #125, all 16 issues eligible for closure listed above were closed as completed. PR #126 subsequently linked Chanbopha's personal reflection. Six of eight reflection links are now recorded; Roberto's and Ian's links remain unconfirmed. Keep [#82](https://github.com/shelfwise-medical/shelfwise-db/issues/82) open until they are linked. The [reflection register](team.md#individual-reflections-t-49) is the current record.

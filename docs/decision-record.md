@@ -207,7 +207,7 @@ Coordinator review against `main` at `5cfe3fd`. The earlier dated records remain
 
 Chanbopha's [final benchmark](benchmarks/Plan%26Report/benchmark_t33_report.md) compared calculated stock (Design A, `SUM(stock_movement.qty)` at query time) with stored stock (Design B, a trigger-maintained `stock_summary`) on the full dataset with room-level holds, T-29 and the T-31 index: 3 executions x 5 runs, identical answers in both designs (17 shortage rows, insulin short by 40). Pooled medians: shortage query 30.5 ms (A) versus 6.4 ms (B), 4.79x; bulk write of 10,000 receipts 6 to 14% slower in B; storage +0.26% in B.
 
-**Decision: keep calculated stock (Design A).** Proposed by Roberto, agreed with Chanbopha and the team on 14 December 2026.
+**Decision: keep calculated stock (Design A).** Proposed by Roberto and adopted as the team's implementation decision on 14 December 2026. **Attribution clarification (31 December):** Chanbopha's individual recommendation favored stored stock (Design B); this is distinct from the collective choice to implement A. Neither the benchmark results nor the team decision has changed.
 
 - **Why:** stock stays a single source of truth that cannot drift from the ledger; with the covering index the query already takes about 30 ms for a list the planner opens a few times a day; the speed-up came from an index, not from a second copy of the data; B stays reversible because it can be rebuilt from the ledger at any time.
 - **Accepted cost:** reads about 5 times slower than B.
